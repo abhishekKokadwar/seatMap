@@ -168,6 +168,10 @@ This uses the demo fixture above.
 5. Visualize exactly which guests need to move.
 6. Introduce an impossible wheelchair requirement and show the explanation while the published plan stays intact.
 
+**Before recording:** the frontend currently shows a hand-made v2 (validated by the checker) for the successful replan. The submitted demo must use real solver output for both the successful replan and the blocked one. Replace `v2` in `frontend/src/demo/scenario.json` once RSVP repair lands on Day 3.
+
+**Recording notes:** record at 1600 × 1000. The hero moment is "4 added · 1 existing guest moved": the camera zooms into T03 and T12 and the arrow shows the one guest who moves. Replan only creates a v2 preview, and publishing is a separate step.
+
 ## Constraint specification
 
 `x[g,t] = 1` when guest `g` sits at table `t`. Tests and the checker use these IDs.

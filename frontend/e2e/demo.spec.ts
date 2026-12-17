@@ -1,0 +1,62 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+
+/** Download the usher roster: the full published plan as ushers receive it. */
+async function publishedRoster(page: Page) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download published roster' }).click(),
+  ])
+  return { file: download.suggestedFilename(), csv: await readFile(await download.path(), 'utf8') }
+}
+
+test('replanning a late RSVP previews v2 without touching published v1', async ({ page }) => {
+  await page.goto('/')
+  await press(page, 'Generate seating')
+  await expect(page.getByTestId('seated')).toHaveText('396 / 396')
+  await expect(page.getByTestId('available')).toHaveText('4')
+
+  await press(page, 'Publish v1')
+  const v1 = await publishedRoster(page)
+  expect(v1.file).toBe('seatsutra-published-v1.csv')
+
+  await press(page, 'Receive late RSVP')
+  await expect(page.getByTestId('seated')).toHaveText('396 / 400')
+
+  await press(page, 'Replan')
+  await expect(page.getByRole('heading', { name: '4 added · 1 existing guest moved' })).toBeVisible()
+  await expect(page.getByTestId('seated')).toHaveText('400 / 400')
+  await expect(page.locator('[data-table].changed')).toHaveCount(2)
+  await expect(page.locator('[data-table="T03"]')).toHaveClass(/changed/)
+  await expect(page.locator('[data-table="T12"]')).toHaveClass(/changed/)
+
+  // A preview is not a publish: ushers still get exactly v1.
+  await expect(page.getByText('v1 Published', { exact: true })).toBeVisible()
+  expect(await publishedRoster(page)).toEqual(v1)
+
+  await press(page, 'Publish v2')
+  const v2 = await publishedRoster(page)
+  expect(v2.file).toBe('seatsutra-published-v2.csv')
+  expect(v2.csv).not.toEqual(v1.csv)
+})
+
+test('a blocked replan leaves the published plan exactly as it was', async ({ page }) => {
+  await page.goto('/')
+  for (const step of ['Generate seating', 'Publish v1', 'Receive late RSVP', 'Replan', 'Publish v2'])
+    await press(page, step)
+  const before = await publishedRoster(page)
+  expect(before.csv.trim().split('\n')).toHaveLength(401) // header + 400 seated guests
+
+  await press(page, 'Add wheelchair request')
+  await expect(page.getByText('9 guests need a wheelchair space; the venue has 8.')).toBeVisible()
+  await expect(page.getByText('Replan blocked · published plan protected')).toBeVisible()
+
+  expect(await publishedRoster(page)).toEqual(before)
+  await expect(page.getByText('v2 Published', { exact: true })).toBeVisible()
+  await expect(page.getByText(/v3/)).toHaveCount(0)
+
+  await page.getByLabel('Find a guest').fill('Harish Kapoor')
+  await expect(page.getByText('No seated guest matches')).toBeVisible()
+})
