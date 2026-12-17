@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import type { Scenario } from '../src/demo/scenario'
+import type { Assignment } from '../src/lib/event'
+
+const scenario: Scenario = JSON.parse(
+  await readFile(new URL('../src/demo/scenario.json', import.meta.url), 'utf8'),
+)
 
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 
@@ -12,6 +18,14 @@ async function publishedRoster(page: Page) {
   return { file: download.suggestedFilename(), csv: await readFile(await download.path(), 'utf8') }
 }
 
+function expectedRoster(assignment: Assignment) {
+  const rows = scenario.guests
+    .filter(({ id }) => id in assignment)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ id, name }) => `${name},${assignment[id]}`)
+  return ['Guest,Table', ...rows].join('\n') + '\n'
+}
+
 test('replanning a late RSVP previews v2 without touching published v1', async ({ page }) => {
   await page.goto('/#/demo')
   await press(page, 'Generate seating')
@@ -20,6 +34,7 @@ test('replanning a late RSVP previews v2 without touching published v1', async (
 
   await press(page, 'Publish v1')
   const v1 = await publishedRoster(page)
+  expect(v1.csv).toBe(expectedRoster(scenario.v1.assignment))
   expect(v1.file).toBe('seatmap-published-v1.csv')
 
   await press(page, 'Receive late RSVP')
@@ -39,7 +54,7 @@ test('replanning a late RSVP previews v2 without touching published v1', async (
   await press(page, 'Publish v2')
   const v2 = await publishedRoster(page)
   expect(v2.file).toBe('seatmap-published-v2.csv')
-  expect(v2.csv).not.toEqual(v1.csv)
+  expect(v2.csv).toBe(expectedRoster(scenario.v2.assignment))
 })
 
 test('a blocked replan leaves the published plan exactly as it was', async ({ page }) => {
@@ -47,6 +62,7 @@ test('a blocked replan leaves the published plan exactly as it was', async ({ pa
   for (const step of ['Generate seating', 'Publish v1', 'Receive late RSVP', 'Replan', 'Publish v2'])
     await press(page, step)
   const before = await publishedRoster(page)
+  expect(before.csv).toBe(expectedRoster(scenario.v2.assignment))
   expect(before.csv.trim().split('\n')).toHaveLength(401) // header + 400 seated guests
 
   await press(page, 'Add wheelchair request')
