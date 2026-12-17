@@ -99,6 +99,10 @@ def _event_route(event: dict) -> dict:
     if route == "GET /events":
         return _reply(200, events.list_all(owner))
     event_id = _event_id(event["pathParameters"]["id"])
+    if route == "GET /events/{id}/published":
+        return _reply(200, events.published(owner, event_id))
+    if route == "POST /events/{id}/published":
+        return _reply(200, events.publish(owner, event_id, _request_body(event)))
     if route == "GET /events/{id}":
         return _reply(200, events.load(owner, event_id))
     if route == "PUT /events/{id}":
