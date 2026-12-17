@@ -1,0 +1,135 @@
+"""Unit tests for the event routes, with an in-memory DynamoDB table."""
+
+import importlib
+import json
+
+import pytest
+from botocore.exceptions import ClientError
+
+EVENT = {"name": "Mehta wedding", "date": "2026-12-20", "venue": "Jaipur"}
+EVENT |= {"guests": [{"id": "a"}], "tables": [{"id": "T01"}, {"id": "T02"}]}
+
+
+class FakeTable:
+    def __init__(self):
+        self.items = {}
+
+    def get_item(self, Key, **_):
+        item = self.items.get((Key["owner"], Key["event_id"]))
+        return {"Item": item} if item else {}
+
+    def put_item(self, Item, ConditionExpression, ExpressionAttributeValues=None):
+        key = (Item["owner"], Item["event_id"])
+        wanted = (ExpressionAttributeValues or {}).get(":rev")
+        if self.items.get(key, {}).get("rev") != wanted:
+            raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
+        self.items[key] = Item
+
+    def delete_item(self, Key):
+        self.items.pop((Key["owner"], Key["event_id"]), None)
+
+    def query(self, ExpressionAttributeValues, ExclusiveStartKey=None, **_):
+        """One item per page, so the caller has to follow LastEvaluatedKey."""
+        owner = ExpressionAttributeValues[":owner"]
+        mine = [i for (o, _), i in sorted(self.items.items()) if o == owner]
+        at = ExclusiveStartKey or 0
+        more = {"LastEvaluatedKey": at + 1} if at + 1 < len(mine) else {}
+        return {"Items": mine[at : at + 1]} | more
+
+
+@pytest.fixture
+def call(monkeypatch):
+    monkeypatch.setenv("STATE_MACHINE_ARN", "arn")
+    monkeypatch.setenv("EVENTS_TABLE", "events")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+    app = importlib.import_module("app")
+    monkeypatch.setattr(app.events, "table", FakeTable())
+
+    def send(route, event_id=None, body=None, user="asha"):
+        reply = app.handler(
+            {
+                "routeKey": route,
+                "pathParameters": {"id": event_id},
+                "body": json.dumps(body),
+                "requestContext": {"authorizer": {"jwt": {"claims": {"sub": user}}}},
+            }
+        )
+        return reply["statusCode"], json.loads(reply["body"])
+
+    return send
+
+
+def save(call, rev=0, event=EVENT, event_id="e1", **extra):
+    return call("PUT /events/{id}", event_id, {"rev": rev, "event": event}, **extra)
+
+
+def test_an_event_round_trips(call):
+    assert save(call) == (200, {"rev": 1})
+    assert call("GET /events/{id}", "e1") == (200, {"rev": 1, "event": EVENT})
+
+
+def test_the_list_summarises_every_event_by_date(call):
+    save(call, event_id="later")
+    save(call, event_id="sooner", event=EVENT | {"date": "2026-12-01", "seating": {"a": "T01"}})
+    status, reply = call("GET /events")
+    assert status == 200
+    assert [(e["id"], e["seated"]) for e in reply["events"]] == [("sooner", True), ("later", False)]
+    assert reply["events"][1] == {
+        "id": "later",
+        "rev": 1,
+        "name": "Mehta wedding",
+        "date": "2026-12-20",
+        "venue": "Jaipur",
+        "guests": 1,
+        "tables": 2,
+        "seated": False,
+    }
+
+
+def test_a_stale_save_is_refused(call):
+    save(call)
+    assert save(call, rev=1, event=EVENT | {"name": "Newer"}) == (200, {"rev": 2})
+    for stale in (0, 1):
+        assert save(call, rev=stale, event=EVENT | {"name": "Stale"})[0] == 409
+    assert call("GET /events/{id}", "e1")[1]["event"]["name"] == "Newer"
+
+
+def test_users_only_reach_their_own_events(call):
+    save(call)
+    assert call("GET /events", user="ravi") == (200, {"events": []})
+    assert call("GET /events/{id}", "e1", user="ravi")[0] == 404
+    call("DELETE /events/{id}", "e1", user="ravi")
+    assert call("GET /events/{id}", "e1")[0] == 200
+
+
+def test_a_deleted_event_is_gone(call):
+    save(call)
+    assert call("DELETE /events/{id}", "e1") == (200, {})
+    assert call("GET /events/{id}", "e1")[0] == 404
+
+
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [
+        ([], 400),
+        ({"rev": 0}, 400),
+        ({"rev": True, "event": EVENT}, 400),
+        ({"rev": -1, "event": EVENT}, 400),
+        ({"rev": 0, "event": EVENT | {"name": "  "}}, 400),
+        ({"rev": 0, "event": EVENT | {"name": "x" * 101}}, 400),
+        ({"rev": 0, "event": EVENT | {"venue": 5}}, 400),
+        ({"rev": 0, "event": EVENT | {"date": "20 December"}}, 400),
+        ({"rev": 0, "event": EVENT | {"date": None}}, 400),
+        ({"rev": 0, "event": EVENT | {"guests": 3}}, 400),
+        ({"rev": 0, "event": EVENT | {"notes": "x" * 400_000}}, 413),
+    ],
+)
+def test_bad_events_are_not_saved(call, body, status):
+    got, reply = call("PUT /events/{id}", "e1", body)
+    assert got == status
+    assert reply["error"]
+    assert call("GET /events") == (200, {"events": []})
+
+
+def test_event_ids_are_checked(call):
+    assert save(call, event_id="a/b")[0] == 400
