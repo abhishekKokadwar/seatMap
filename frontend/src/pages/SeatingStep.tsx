@@ -3,10 +3,14 @@ import { useEffect, useState } from 'react'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
+import { usePublication } from '../lib/usePublication'
 import { PublishedRoster } from '../components/PublishedRoster'
 import { places, sameSolverInput, wishes, type WeddingEvent } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
+
+import { diff, summary } from '../lib/plan'
+import type { Change } from '../lib/eventDoc'
 
 export type Run =
   | { state: 'idle'; fresh?: boolean }
@@ -14,9 +18,11 @@ export type Run =
   | { state: 'blocked'; messages: string[]; input: WeddingEvent }
   | { state: 'failed'; message: string }
 
-type Props = { eventId: string; savedRev: number | null; event: WeddingEvent; run: Run; generate: () => void; base: string }
+type Props = { eventId: string; savedRev: number | null; event: WeddingEvent; run: Run; generate: (version?: number) => void; update: (change: Change) => void; base: string }
 
-export function SeatingStep({ eventId, savedRev, event, run, generate, base }: Props) {
+export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
+  const { plan, loading, error, retry, publish } = usePublication(eventId)
+  const [overview, setOverview] = useState(false)
   const { seating, guests, tables } = event
   const [table, setTable] = useState<string | null>(null)
   const [hallBox, width] = useHallWidth()
@@ -26,11 +32,38 @@ export function SeatingStep({ eventId, savedRev, event, run, generate, base }: P
   const current = !!seating && !seating.stale
   const blocked = run.state === 'blocked' && sameSolverInput(run.input, event) ? run.messages : null
 
+  const preview = plan && current && seating.baseVersion === plan.version && !solving
+  const changes = preview ? diff(plan.assignment, assignment) : null
+  const names = new Map([...(plan?.guests ?? []), ...guests].map((g) => [g.id, g.name]))
+  const arrivals: Record<string, number> = {}
+  for (const id of changes?.added ?? []) {
+    const destination = assignment[id]
+    arrivals[destination] = (arrivals[destination] ?? 0) + 1
+  }
+  const moves = (changes?.moved ?? [])
+    .filter((move) => tables.some((t) => t.id === move.from))
+    .map((move) => ({ ...move, name: names.get(move.id) ?? move.id }))
+  const focus = [...new Set(moves.flatMap((move) => [move.from, move.to]))]
+
+  function discard() {
+    if (!plan) return
+    setTable(null)
+    update((now) => ({
+      ...now,
+      seating: { status: 'feasible', assignment: plan.assignment, stale: true, seconds: 0 },
+    }))
+  }
+
   return (
     <div className="split">
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
-          <h2 id="plan-title">Seating plan</h2>
+          <h2 id="plan-title">{preview ? `v${plan.version + 1} Preview` : 'Seating plan'}</h2>
+          {focus.length > 0 && (
+            <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
+              {overview ? 'Zoom to changes' : 'Show whole hall'}
+            </button>
+          )}
           <p className="muted">{seating ? 'Click a table to see who sits there' : 'Seats fill in when you generate'}</p>
         </div>
         <div ref={hallBox}>
@@ -40,13 +73,17 @@ export function SeatingStep({ eventId, savedRev, event, run, generate, base }: P
             tables={tables}
             guests={guests}
             assignment={assignment}
-            stagger={run.state === 'idle' && run.fresh}
+            arrivals={arrivals}
+            moves={moves}
+            focus={overview || !focus.length ? null : focus}
+            zoomDelayMs={overview ? 0 : 500}
+            stagger={!plan && run.state === 'idle' && run.fresh}
             selected={new Set(table ? [table] : [])}
             onToggle={seating ? (id) => setTable(table === id ? null : id) : undefined}
             busy={solving}
           />
         </div>
-        <HallLegend also="taken" />
+        <HallLegend also={preview ? 'changed' : 'taken'} />
       </section>
 
       <aside className="panel">
@@ -55,6 +92,33 @@ export function SeatingStep({ eventId, savedRev, event, run, generate, base }: P
           <div><dt>seats available</dt><dd data-testid="available">{places(tables) - seated}</dd></div>
         </dl>
 
+        {error && (
+          <div role="alert" className="card">
+            <p>{error}</p>
+            <button type="button" className="secondary" onClick={retry}>Check published roster again</button>
+          </div>
+        )}
+        {preview && changes && (
+          <section className="card moment review" aria-label="Review changes">
+            <h2>{summary(changes)}</h2>
+            <p>Ushers still see v{plan.version} until you publish.</p>
+            {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
+            <ul>
+              {changes.moved.map(({ id, from, to }) => (
+                <li key={id}><strong>{names.get(id)}</strong> {from} &rarr; {to}</li>
+              ))}
+              {changes.added.map((id) => (
+                <li key={id}>{names.get(id)} &middot; New &rarr; {assignment[id]}</li>
+              ))}
+              {changes.removed.map((id) => (
+                <li key={id}>{names.get(id)} &middot; Departed from {plan.assignment[id]}</li>
+              ))}
+            </ul>
+            <button type="button" className="primary wide" disabled={loading || !!error || savedRev === null}
+              onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
+            <button type="button" className="secondary wide" disabled={loading} onClick={discard}>Discard preview</button>
+          </section>
+        )}
         {solving ? (
           <Solving started={run.started} guests={guests.length} />
         ) : !guests.length ? (
@@ -75,7 +139,7 @@ export function SeatingStep({ eventId, savedRev, event, run, generate, base }: P
             {seating?.stale && !blocked && (
               <div className="notice">
                 <CircleAlert size={18} aria-hidden />
-                <p>The hall, guests or rules changed since this plan was made. Generate again to update it.</p>
+                <p>The hall, guests or rules changed since this plan was made. {plan ? 'Replan' : 'Generate again'} to update it.</p>
               </div>
             )}
             {!seating && run.state === 'idle' && (
@@ -85,13 +149,22 @@ export function SeatingStep({ eventId, savedRev, event, run, generate, base }: P
               </section>
             )}
             {current && <Result event={event} />}
-            <button type="button" className={`${current ? 'secondary' : 'primary'} wide`} onClick={generate}>
-              {seating ? <><RefreshCw size={18} aria-hidden /> Generate again</> : <><Sparkles size={18} aria-hidden /> Generate seating</>}
-            </button>
+            {!preview && (
+              <button type="button" className={`${current ? 'secondary' : 'primary'} wide`}
+                disabled={loading || !!error}
+                onClick={() => { setOverview(false); setTable(null); generate(plan?.version) }}>
+                {run.state === 'failed' ? 'Retry' : plan ? 'Replan' : seating
+                  ? <><RefreshCw size={18} aria-hidden /> Generate again</>
+                  : <><Sparkles size={18} aria-hidden /> Generate seating</>}
+              </button>
+            )}
           </>
         )}
 
-        <PublishedRoster key={eventId} eventId={eventId} revision={savedRev} ready={current && !solving} />
+        {plan ? <PublishedRoster key={plan.version} plan={plan} /> : (
+          <button type="button" className="primary wide" disabled={loading || !!error || !current || solving || savedRev === null}
+            onClick={() => publish(savedRev)}>Publish plan</button>
+        )}
         {seating && !solving && <TableGuests event={event} table={table} onTable={setTable} />}
       </aside>
     </div>
@@ -141,7 +214,9 @@ function Blocked({ messages, base, kept }: { messages: string[]; base: string; k
       ) : (
         <p className="reason">Together, the rules and needs leave no valid seating. Try removing your newest rule.</p>
       )}
-      <p>{kept && 'Your last seating plan is unchanged. '}Make a change, then generate again.</p>
+      <p>{kept && 'Your last seating plan is unchanged. '} {messages.some((m) => m.includes('wheelchair'))
+        ? 'Check the wheelchair spaces with the venue and update the hall before retrying.'
+        : 'Review the rules and hall before retrying.'}</p>
       <div className="pills">
         <a className="pill" href={`${base}/hall`}>Change the hall</a>
         <a className="pill" href={`${base}/guests`}>Change guests</a>

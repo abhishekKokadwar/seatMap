@@ -49,8 +49,8 @@ export async function createEvent(event: WeddingEvent): Promise<string> {
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /** Start a run on AWS and poll until it finishes. */
-export async function solve(eventId: string, event: WeddingEvent, signal: AbortSignal): Promise<SolverResult> {
-  const { id } = await call<{ id: string }>('POST', '/seatings', { event_id: eventId, ...solverInput(event) }, signal)
+export async function solve(eventId: string, event: WeddingEvent, signal: AbortSignal, baseVersion?: number): Promise<SolverResult> {
+  const { id } = await call<{ id: string }>('POST', '/seatings', { event_id: eventId, ...solverInput(event), repair: !!baseVersion, baseVersion }, signal)
   const deadline = Date.now() + GIVE_UP_MS
   while (Date.now() < deadline) {
     await wait(POLL_MS)
@@ -62,10 +62,8 @@ export async function solve(eventId: string, event: WeddingEvent, signal: AbortS
   throw new ApiError(500, 'The solver did not finish. Your event is safe; try generating again.')
 }
 
-
-
 export const loadPublished = (id: string, signal?: AbortSignal) =>
   call<{ publication: Publication | null }>('GET', `/events/${id}/published`, undefined, signal)
 
-export const publishPlan = (id: string, rev: number) =>
-  call<{ publication: Publication }>('POST', `/events/${id}/published`, { rev })
+export const publishPlan = (id: string, rev: number, baseVersion = 0) =>
+  call<{ publication: Publication }>('POST', `/events/${id}/published`, { rev, baseVersion })
