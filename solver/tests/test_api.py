@@ -113,3 +113,19 @@ def test_result_reports_the_run_state(api, run, expected):
 @pytest.mark.parametrize("run_id", ["f" * 32, "not-an-id"])
 def test_unknown_result_is_404(api, run_id):
     assert get(api, run_id) == (404, {"error": "seating not found"})
+
+
+def test_repair_uses_only_the_callers_published_plan(api, monkeypatch):
+    context = {"authorizer": {"jwt": {"claims": {"sub": "asha"}}}}
+    body = BODY | {"repair": True}
+
+    def published(owner, event_id):
+        assert (owner, event_id) == ("asha", "demo")
+        return {"publication": {"assignment": {"a": "T1"}}}
+
+    monkeypatch.setattr(api.events, "published", published)
+    assert post(api, body, requestContext=context)[0] == 202
+    assert json.loads(api.sfn.started[0]["input"])["previous"] == {"a": "T1"}
+    assert post(api, body | {"previous": {}})[0] == 400
+    monkeypatch.setattr(api.events, "published", lambda *_: {"publication": None})
+    assert post(api, body, requestContext=context)[0] == 409

@@ -71,7 +71,19 @@ def _workflow_input(body: dict) -> str:
 
 
 def start(event: dict) -> dict:
-    text = _workflow_input(_request_body(event))
+    body = _request_body(event)
+    if "previous" in body:
+        raise BadRequest("Use repair to load the published assignment")
+    repair = body.pop("repair", False)
+    if not isinstance(repair, bool):
+        raise BadRequest("repair must be a boolean")
+    if repair:
+        owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+        snapshot = events.published(owner, _event_id(body.get("event_id")))["publication"]
+        if snapshot is None:
+            raise BadRequest("Publish a seating before requesting a repair.", 409)
+        body["previous"] = snapshot["assignment"]
+    text = _workflow_input(body)
     run_id = uuid.uuid4().hex
     sfn.start_execution(stateMachineArn=STATE_MACHINE_ARN, name=run_id, input=text)
     return _reply(202, {"id": run_id})
