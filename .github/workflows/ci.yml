@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t seatsutra-solver solver
-      - run: docker run -d --name solver -p 9000:8080 seatsutra-solver
+      - run: docker build -t seatmap-solver solver
+      - run: docker run -d --name solver -p 9000:8080 seatmap-solver
       - name: Invoke the worked example
         run: |
           out=$(curl -sf --retry 10 --retry-connrefused --retry-delay 1 \
