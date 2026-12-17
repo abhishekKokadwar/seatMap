@@ -1,0 +1,99 @@
+"""CP-SAT table assignment. Constraint IDs H1-H9 / S1-S2 match WEDDING-SEATING-PLAN.md."""
+
+import time
+
+from ortools.sat.python import cp_model
+
+from .check import penalty
+from .domain import Event, Result, eligible, validate
+from .precheck import precheck
+
+NO_SEATING = (
+    "No seating satisfies all required rules together. Review separation, companion and lock rules."
+)
+TIMED_OUT = "No seating found in the time limit. Run again."
+
+
+def _solver(seconds: float) -> cp_model.CpSolver:
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = seconds
+    solver.parameters.num_workers = 8
+    return solver
+
+
+def solve(event: Event, time_limit: float = 20.0) -> Result:
+    """Find any valid seating first, then spend the remaining time on preferences.
+
+    A large event can yield no solution at all if optimised from the start, so the
+    first valid seating is kept as the fallback.
+    """
+    validate(event)
+    if problems := precheck(event):
+        return Result("infeasible", messages=problems)
+
+    m = cp_model.CpModel()
+    x = {
+        (g.id, t.id): m.new_bool_var(f"x_{g.id}_{t.id}")
+        for g in event.guests
+        for t in event.tables
+        if eligible(g, t, event.locks)
+    }
+
+    def at(g, t):  # 0 when the pair is ineligible
+        return x.get((g, t), 0)
+
+    for g in event.guests:  # H1
+        m.add_exactly_one(x[g.id, t.id] for t in event.tables if (g.id, t.id) in x)
+    for t in event.tables:  # H2, H3
+        m.add(sum(at(g.id, t.id) for g in event.guests if not g.wheelchair) <= t.seats)
+        m.add(sum(at(g.id, t.id) for g in event.guests if g.wheelchair) <= t.wheelchair_spaces)
+    for t in event.tables:
+        for a, b in event.together:  # H8
+            m.add(at(a, t.id) == at(b, t.id))
+        for a, b in event.apart:  # H9
+            m.add(at(a, t.id) + at(b, t.id) <= 1)
+
+    penalties = [  # S1: one point per missed warmth preference
+        x[g.id, t.id]
+        for g in event.guests
+        for t in event.tables
+        if g.prefers_warm and not t.warm and (g.id, t.id) in x
+    ]
+    households: dict[str, list[str]] = {}
+    for g in event.guests:
+        if g.household:
+            households.setdefault(g.household, []).append(g.id)
+    for name, members in households.items():  # S2: one point per extra table used
+        if len(members) < 2:
+            continue
+        used = []
+        for t in event.tables:
+            u = m.new_bool_var(f"h_{name}_{t.id}")
+            for g in members:
+                if (g, t.id) in x:
+                    m.add_implication(x[g, t.id], u)
+            used.append(u)
+        penalties.append(sum(used) - 1)
+    started = time.monotonic()
+    first = _solver(time_limit)
+    status = first.solve(m)  # no objective yet: feasibility only
+    if status == cp_model.INFEASIBLE:
+        return Result("infeasible", messages=[NO_SEATING])
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        return Result("unknown", messages=[TIMED_OUT])
+    fallback = {g: t for (g, t), var in x.items() if first.value(var)}
+
+    for (g, t), var in x.items():
+        m.add_hint(var, fallback[g] == t)
+    m.minimize(sum(penalties))
+    best = _solver(max(time_limit - (time.monotonic() - started), 1.0))
+    status = best.solve(m)
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        found = {g: t for (g, t), var in x.items() if best.value(var)}
+        if penalty(event, found) <= penalty(event, fallback):
+            return Result(
+                "optimal" if status == cp_model.OPTIMAL else "feasible",
+                assignment=found,
+                penalty=penalty(event, found),
+            )
+    return Result("feasible", assignment=fallback, penalty=penalty(event, fallback))
