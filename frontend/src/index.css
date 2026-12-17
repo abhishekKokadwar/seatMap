@@ -1,0 +1,44 @@
+:root {
+  --bg: #fbf8f3;
+  --surface: #ffffff;
+  --ink: #2b1d22;
+  --muted: #6b5b61;
+  --border: #e8ded3;
+  --track: #efe7dc;
+  --primary: #7a1e3a;
+  --primary-hover: #64162f;
+  --on-primary: #ffffff;
+  --warm: #b45309;
+  --warm-tint: #fdebd0;
+  --cold: #1d4ed8;
+  --cold-tint: #dbeafe;
+  --change: #c08a1e;
+  --change-tint: #fdf3dc;
+  --success: #15803d;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgb(43 29 34 / 6%), 0 4px 16px rgb(43 29 34 / 6%);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color: var(--ink);
+  background: var(--bg);
+  font: 16px/1.5 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
