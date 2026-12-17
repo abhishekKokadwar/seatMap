@@ -20,7 +20,10 @@ Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day t
 | `solver/seating/model.py` | OR-Tools CP-SAT model |
 | `solver/seating/check.py` | Independent validator and penalty score |
 | `solver/seating/fixtures.py` | 396-guest demo event |
-| `solver/tests/` | Constraint, infeasibility, fallback and scale tests |
+| `solver/tests/` | Constraint, brute-force, infeasibility, fallback, handler and scale tests |
+| `solver/handler.py`, `solver/Dockerfile` | AWS Lambda entry point and container image |
+| `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
+| `frontend/` | Vite + React demo: hall map, five-step flow, usher lookup |
 
 ## Develop
 
@@ -32,4 +35,16 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv -r requirements-dev.txt
 .venv/Scripts/ruff check .      # .venv/bin/ on Linux and macOS
 .venv/Scripts/python -m pytest
+```
+
+### Frontend
+
+Needs Node 24.
+
+```sh
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173
+npm test           # unit and component tests
+npx playwright install chromium && npm run e2e
 ```
