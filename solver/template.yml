@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: SeatMap seating solver
+
+Resources:
+  SolverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      MemorySize: 2048
+      Timeout: 120
+    Metadata:
+      DockerContext: .
+      Dockerfile: Dockerfile
+
+Outputs:
+  SolverFunctionName:
+    Value: !Ref SolverFunction
