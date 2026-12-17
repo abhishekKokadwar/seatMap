@@ -181,7 +181,57 @@ Resources:
     Metadata:
       SkipBuild: true  # no dependencies beyond the runtime's boto3
 
+  # Lets GitHub Actions on main run tests/test_workflow_aws.py with short-lived credentials.
+  # The account already trusts GitHub's OIDC provider; it is shared, so this stack does not own it.
+  LiveTestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: GitHub Actions live tests for seatMap (main branch only)
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # GitHub puts the owner and repository ids in the subject, so a renamed or recreated repo never matches.
+                token.actions.githubusercontent.com:sub: repo:abhishekKokadwar@145539527/seatMap@1500462423:ref:refs/heads/main
+      Policies:
+        - PolicyName: live-tests
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*
+              - Effect: Allow
+                Action: [states:StartExecution, states:DescribeStateMachine]
+                Resource: !Ref SeatingWorkflow
+              - Effect: Allow
+                Action: states:DescribeExecution
+                Resource: !Sub arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${SeatingWorkflow.Name}:*
+              - Effect: Allow
+                Action: states:TestState  # has no resource to scope to; harmless without iam:PassRole
+                Resource: "*"
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:DeleteItem]
+                Resource: !GetAtt PlansTable.Arn
+                Condition:  # only plans the tests made, never real ones
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: test-*
+              - Effect: Allow
+                Action:
+                  - cognito-idp:AdminCreateUser
+                  - cognito-idp:AdminSetUserPassword
+                  - cognito-idp:AdminDeleteUser
+                Resource: !GetAtt UserPool.Arn
+
 Outputs:
+  LiveTestRoleArn:
+    Value: !GetAtt LiveTestRole.Arn
   UserPoolId:
     Value: !Ref UserPool
   WebClientId:

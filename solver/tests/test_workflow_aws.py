@@ -85,6 +85,32 @@ def test_impossible_seating_is_explained_and_not_saved(outputs, payload, saved_p
     assert saved_plans() == []
 
 
+@pytest.mark.parametrize(
+    "error, retries_so_far, status, wait",
+    [
+        ("Lambda.TooManyRequestsException", 0, "RETRIABLE", 2),
+        ("Lambda.ServiceException", 2, "RETRIABLE", 8),
+        ("Lambda.TooManyRequestsException", 3, "FAILED", None),
+        ("ValueError", 0, "FAILED", None),  # a bug in the solver: retrying cannot help
+    ],
+)
+def test_solve_retries_only_transient_errors(outputs, error, retries_so_far, status, wait):
+    """Step Functions evaluates the deployed state against a mocked error; no Lambda runs."""
+    sfn = boto3.client("stepfunctions", REGION)
+    workflow = sfn.describe_state_machine(stateMachineArn=outputs["SeatingWorkflowArn"])
+    result = sfn.test_state(
+        definition=workflow["definition"],
+        stateName="Solve seating",
+        input="{}",
+        inspectionLevel="DEBUG",
+        mock={"errorOutput": {"error": error, "cause": "mocked"}},
+        stateConfiguration={"retrierRetryCount": retries_so_far},
+    )
+    assert (result["status"], result["error"]) == (status, error)
+    details = result["inspectionData"].get("errorDetails", {})
+    assert details.get("retryBackoffIntervalSeconds") == wait
+
+
 def random_password():
     return f"a1{secrets.token_urlsafe(24)}"
 
