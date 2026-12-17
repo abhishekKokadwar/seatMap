@@ -7,7 +7,7 @@
   display: block;
   width: 100%;
   min-width: 640px; /* on phones the plan scrolls sideways so tables stay tappable */
-  max-height: calc(100dvh - 170px); /* the whole hall fits beside the settings */
+  max-height: calc(100dvh - var(--bar) - 150px); /* the whole hall fits beside the settings */
   user-select: none;
 }
 

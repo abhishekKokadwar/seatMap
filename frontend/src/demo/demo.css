@@ -94,6 +94,7 @@
 }
 
 .layout {
+  --bar: 8px; /* no sticky event bar here */
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
   align-items: start;

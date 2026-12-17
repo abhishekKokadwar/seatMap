@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+﻿import { expect, test, type Page } from '@playwright/test'
 import { fakeAws } from './fakeAws'
 
 const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click()
@@ -93,6 +93,37 @@ test('an impossible change is explained and keeps the last plan', async ({ page 
   await expect(page.getByTestId('seated')).toHaveText('396 / 396')
 })
 
+test('places per table, table groups and the sticky bar', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+
+  await page.getByRole('textbox', { name: 'Places per table' }).fill('8')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('40 tables · 320 places')).toBeVisible()
+
+  const entrance = page.getByRole('button', { name: /Nearest the entrance/ })
+  await entrance.click()
+  await expect(entrance).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /Nearest the stage/ })).toHaveAttribute('aria-pressed', 'false')
+  await entrance.click()
+  await expect(page.locator('[data-table][aria-pressed="true"]')).toHaveCount(0)
+
+  // Scrolling the settings leaves the hall where it is, and the steps never leave the screen.
+  await page.setViewportSize({ width: 1366, height: 680 })
+  await entrance.click()
+  await page.locator('#tables-title').hover()
+  const hall = page.getByRole('heading', { name: 'Your hall' })
+  const before = (await hall.boundingBox())!.y
+  await page.mouse.wheel(0, 400)
+  await expect.poll(() => page.locator('.panel').evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  expect((await hall.boundingBox())!.y).toBe(before)
+  await step(page, /Guests/)
+  await page.mouse.move(400, 600)
+  await page.mouse.wheel(0, 3000)
+  await expect(page.getByRole('navigation', { name: 'Event steps' })).toBeInViewport()
+})
+
 test('removing a guest can be undone', async ({ page }) => {
   await fakeAws(page)
   await signIn(page)
@@ -135,3 +166,30 @@ test.describe('on a phone', () => {
     }
   })
 })
+
+
+for (const [device, width, height] of [['laptop', 1366, 768], ['phone', 390, 844]] as const) {
+  test(`editing multiple tables on a ${device}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await fakeAws(page)
+    await signIn(page)
+    await press(page, 'Try the sample wedding')
+    for (const id of ['T01', 'T02', 'T03', 'T04']) await page.locator(`[data-table="${id}"]`).click()
+    const heading = page.getByRole('heading', { name: '4 tables selected' })
+    const room = page.getByText('Room settings · 40 tables', { exact: true })
+    if (device === 'phone') {
+      await expect(heading).toBeHidden()
+      const edit = page.getByRole('button', { name: '4 tables selected · Edit tables' })
+      await expect(edit).toBeInViewport()
+      await edit.click()
+      await expect(heading).toBeFocused()
+    }
+    await expect(heading).toBeInViewport()
+    await expect(page.getByRole('textbox', { name: 'Places per table' })).toBeHidden()
+    await press(page, 'More: Seats at each')
+    await room.click()
+    await expect(page.getByRole('textbox', { name: 'Places per table' })).toBeVisible()
+    await press(page, 'Clear')
+    await expect(page.getByRole('heading', { name: 'Room', exact: true })).toBeVisible()
+  })
+}

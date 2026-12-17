@@ -1,7 +1,7 @@
 import { Accessibility } from 'lucide-react'
 import { useMemo, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
-import { H, layoutHall, W, type HallSetup, type Point, type Rect } from '../lib/layout'
+import { H, layoutHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
 import { capacity, type Move } from '../lib/plan'
 import './hall.css'
 
@@ -10,17 +10,17 @@ const BOX = 50
 const TOP = 30
 const CHAIR_RING = 41
 
-function zoomTransform(points: Point[]): string {
+function zoomTransform(points: Point[], width: number): string {
   if (!points.length) return 'translate(0px, 0px) scale(1)'
   const pad = 150
   const xs = points.map((p) => p.x)
   const ys = points.flatMap((p) => [p.y, p.y + 70]) // keep the badges under each table in view
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const s = Math.min(W / (x1 - x0 + 2 * pad), H / (y1 - y0 + 2 * pad), 2.4)
+  const s = Math.min(width / (x1 - x0 + 2 * pad), H / (y1 - y0 + 2 * pad), 2.4)
   if (s <= 1) return 'translate(0px, 0px) scale(1)'
   const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2]
   const inside = (shift: number, size: number) => Math.min(0, Math.max(size - size * s, shift)) // no empty space at the edges
-  return `translate(${inside(W / 2 - cx * s, W)}px, ${inside(H / 2 - cy * s, H)}px) scale(${s})`
+  return `translate(${inside(width / 2 - cx * s, width)}px, ${inside(H / 2 - cy * s, H)}px) scale(${s})`
 }
 
 function arrowPath(a: Point, b: Point, r: number): string {
@@ -58,6 +58,8 @@ function countSeated(guests: Guest[], assignment: Assignment) {
 type Props = {
   setup: HallSetup
   tables: Table[]
+  /** Width of the plan, from `useHallWidth`. */
+  width?: number
   guests: Guest[]
   assignment: Assignment
   /** Fill tables one after another, for a new seating. */
@@ -81,6 +83,7 @@ const NONE: never[] = []
 export function Hall({
   setup,
   tables,
+  width = W,
   guests,
   assignment,
   stagger = false,
@@ -93,14 +96,14 @@ export function Hall({
   onSweep,
   busy = false,
 }: Props) {
-  const plan = useMemo(() => layoutHall(setup, tables.length), [setup, tables.length])
+  const plan = useMemo(() => stretch(layoutHall(setup, tables.length), width), [setup, tables.length, width])
   const counts = useMemo(() => countSeated(guests, assignment), [guests, assignment])
   const at = Object.fromEntries(tables.map((t, i) => [t.id, plan.points[i]]))
   const scale = plan.radius / BOX
   const changed = new Set([...Object.keys(arrivals), ...moves.flatMap((m) => [m.from, m.to])])
   const seated = Object.values(counts).reduce((n, c) => n + c.seats + c.spaces, 0)
   const camera: CSSProperties = {
-    transform: zoomTransform(focus ? focus.map((id) => at[id]) : []),
+    transform: zoomTransform(focus ? focus.map((id) => at[id]) : [], width),
     transitionDelay: `${zoomDelayMs}ms`,
   }
 
@@ -128,7 +131,7 @@ export function Hall({
     <div className="hall-scroll">
       <svg
         className={`hall${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}`}
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 0 ${width} ${H}`}
         role={onToggle ? 'group' : 'img'}
         aria-label={`Hall plan: ${tables.length} tables, ${seated} guests seated`}
       >
@@ -138,7 +141,7 @@ export function Hall({
           </marker>
         </defs>
         <g className="camera" style={camera}>
-          <rect className="floor" x="20" y="20" width={W - 40} height={H - 40} rx="22" />
+          <rect className="floor" x={(20 * width) / W} y="20" width={((W - 40) * width) / W} height={H - 40} rx="22" />
           <rect className="door" {...{ x: plan.door.x, y: plan.door.y, width: plan.door.w, height: plan.door.h }} rx="6" />
           <EntranceLabel side={setup.entrance} door={plan.door} />
           <Landmark at={plan.stage} label="Stage" className="landmark stage" />

@@ -22,8 +22,8 @@ function along(side: Side, length: number, depth: number, inset: number, at = 0.
   return { x: W * at - length / 2, y: side === 'top' ? inset : H - inset - depth, w: length, h: depth }
 }
 
-const touches = (c: Point, r: number, { x, y, w, h }: Rect) =>
-  Math.hypot(c.x - Math.min(Math.max(c.x, x), x + w), c.y - Math.min(Math.max(c.y, y), y + h)) < r
+const distance = (c: Point, { x, y, w, h }: Rect) =>
+  Math.hypot(c.x - Math.min(Math.max(c.x, x), x + w), c.y - Math.min(Math.max(c.y, y), y + h))
 
 export type Layout = {
   stage: Rect
@@ -70,7 +70,7 @@ export function layoutHall({ stage, entrance, dance }: HallSetup, count: number)
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
         const p = { x: x0 + (c + 0.5) * dx, y: y0 + (r + 0.5) * dy }
-        if (!floor || !touches(p, radius, floor)) points.push(p)
+        if (!floor || distance(p, floor) >= radius) points.push(p)
       }
     if (points.length >= count) break
   }
@@ -95,9 +95,29 @@ export function layoutHall({ stage, entrance, dance }: HallSetup, count: number)
   }
 }
 
+/** The same hall drawn wider. Tables spread out but keep their rows, so every screen shows one arrangement. */
+export function stretch(plan: Layout, width: number): Layout {
+  const k = width / W
+  const wide = (r: Rect) => ({ ...r, x: r.x * k, w: r.w * k })
+  return {
+    ...plan,
+    stage: wide(plan.stage),
+    door: wide(plan.door),
+    dance: plan.dance && wide(plan.dance),
+    points: plan.points.map((p) => ({ x: p.x * k, y: p.y })),
+  }
+}
+
 /** Indexes of the tables nearest a wall: the row or column along it. */
 export function nearest(side: Side, { points, radius }: Layout): number[] {
   const depth = (p: Point) => ({ top: p.y, bottom: H - p.y, left: p.x, right: W - p.x })[side]
   const closest = Math.min(...points.map(depth))
   return points.flatMap((p, i) => (depth(p) < closest + radius ? [i] : []))
+}
+
+/** Indexes of the tables by the door, which is only part of its wall. */
+export function nearDoor({ points, radius, door }: Layout): number[] {
+  const away = points.map((p) => distance(p, door))
+  const closest = Math.min(...away)
+  return away.flatMap((d, i) => (d < closest + radius ? [i] : []))
 }

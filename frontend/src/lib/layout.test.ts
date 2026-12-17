@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { H, layoutHall, nearest, W, type Dance, type Side } from './layout'
+import { H, layoutHall, nearDoor, nearest, stretch, W, type Dance, type Side } from './layout'
 
 const sides: Side[] = ['top', 'right', 'bottom', 'left']
 const dances: Dance[] = ['centre', 'stage', 'none']
@@ -31,11 +31,29 @@ describe('layoutHall', () => {
     expect(last.reduce((n, p) => n + p.x, 0) / last.length).toBeCloseTo(W / 2)
   })
 
+  it('keeps every table in its row when drawn wider', () => {
+    const plan = layoutHall({ stage: 'top', entrance: 'left', dance: 'centre' }, 40)
+    const wide = stretch(plan, 1500)
+    expect(wide.points.map((p) => p.y)).toEqual(plan.points.map((p) => p.y))
+    expect(wide.points.map((p) => p.x)).toEqual(plan.points.map((p) => p.x * 1.5))
+    expect(wide.radius).toBe(plan.radius)
+  })
+
   it('picks the row along a wall', () => {
     const plan = layoutHall({ stage: 'top', entrance: 'bottom', dance: 'centre' }, 12)
     const stage = nearest('top', plan)
     expect(stage).toContain(0)
     expect(nearest('bottom', plan)).toContain(11)
     expect(new Set(stage.map((i) => plan.points[i].y)).size).toBe(1)
+  })
+
+  it('tells the tables by the door from the row by the stage, even on the same wall', () => {
+    const plan = layoutHall({ stage: 'left', entrance: 'left', dance: 'none' }, 20)
+    const row = nearest('left', plan)
+    const door = nearDoor(plan)
+    expect(door.length).toBeGreaterThan(0)
+    expect(door.length).toBeLessThan(row.length)
+    expect(door).toContain(row.at(-1)) // the door is at the far end of that wall
+    expect(door).not.toContain(row[0])
   })
 })
