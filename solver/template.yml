@@ -84,7 +84,55 @@ Resources:
               status: "{% $states.input.status %}"
               messages: "{% $states.input.messages %}"
 
+  SeatingApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - http://localhost:5173
+          - http://localhost:4173
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+      # The API has no sign-in yet, so throttling is what bounds its cost.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+      RouteSettings:
+        POST /seatings:
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 3
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: api/
+      Handler: app.handler
+      Timeout: 10
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref SeatingWorkflow
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: states:StartExecution
+              Resource: !Ref SeatingWorkflow
+            - Effect: Allow
+              Action: states:DescribeExecution
+              Resource: !Sub arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${SeatingWorkflow.Name}:*
+      Events:
+        Start:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: POST, Path: /seatings }
+        Result:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: "/seatings/{id}" }
+    Metadata:
+      SkipBuild: true  # no dependencies beyond the runtime's boto3
+
 Outputs:
+  SeatingApiUrl:
+    Value: !GetAtt SeatingApi.ApiEndpoint
   SolverFunctionName:
     Value: !Ref SolverFunction
   SeatingWorkflowArn:

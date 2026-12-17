@@ -22,7 +22,8 @@ Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day t
 | `solver/seating/fixtures.py` | 396-guest demo event |
 | `solver/tests/` | Constraint, brute-force, infeasibility, fallback, handler and scale tests |
 | `solver/handler.py`, `solver/Dockerfile` | AWS Lambda entry point and container image |
-| `solver/template.yml` | AWS SAM template: solver function, Step Functions workflow, plans table |
+| `solver/api/app.py` | HTTP API that starts the workflow and returns its result |
+| `solver/template.yml` | AWS SAM template: solver and API functions, Step Functions workflow, plans table |
 | `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
 | `frontend/` | Vite + React demo: hall map, five-step flow, usher lookup |
 
@@ -59,6 +60,15 @@ Step Functions runs the solver and decides what happens to the result:
 3. **Save plan** writes a valid seating to DynamoDB, or **Explain why not** returns the reasons and saves nothing.
 
 The input is the solver's JSON plus an `event_id`.
+
+A solve takes longer than a web request should, so the HTTP API starts a run and the client polls for the result:
+
+| Request | Response |
+|---|---|
+| `POST /seatings` with the workflow input | `202 {"id": "..."}` |
+| `GET /seatings/{id}` | `{"state": "running"}`, `{"state": "done", "result": {...}}` or `{"state": "failed"}` |
+
+The API has no sign-in yet. It limits request rate, event size and solve time, so use demo data only.
 
 ## Deploy
 

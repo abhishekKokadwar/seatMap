@@ -1,0 +1,101 @@
+"""HTTP API for the seating workflow: start a run, then poll for its result."""
+
+import base64
+import json
+import os
+import re
+import uuid
+
+import boto3
+
+STATE_MACHINE_ARN = os.environ["STATE_MACHINE_ARN"]
+MAX_INPUT_BYTES = 256 * 1024  # Step Functions input limit
+MAX_GUESTS = 1000
+MAX_TABLES = 100
+DEFAULT_TIME_LIMIT = 10
+MAX_TIME_LIMIT = 20  # the endpoint is public, so cap what one request can cost
+EVENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+RUN_ID = re.compile(r"[0-9a-f]{32}")
+
+sfn = boto3.client("stepfunctions")
+
+
+class BadRequest(Exception):
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+def _reply(status: int, body: dict) -> dict:
+    return {
+        "statusCode": status,
+        "headers": {"content-type": "application/json", "cache-control": "no-store"},
+        "body": json.dumps(body),
+    }
+
+
+def _reject_constant(name: str):
+    raise ValueError(f"{name} is not valid JSON")
+
+
+def _request_body(event: dict) -> dict:
+    raw = event.get("body") or ""
+    try:
+        if event.get("isBase64Encoded"):
+            raw = base64.b64decode(raw).decode()
+        body = json.loads(raw, parse_constant=_reject_constant)
+    except (ValueError, RecursionError):
+        raise BadRequest("body must be valid JSON") from None
+    if not isinstance(body, dict):
+        raise BadRequest("body must be a JSON object")
+    return body
+
+
+def _workflow_input(body: dict) -> str:
+    """Check the envelope only; the solver validates guests, tables and rules."""
+    event_id = body.get("event_id")
+    if not isinstance(event_id, str) or not EVENT_ID.fullmatch(event_id):
+        raise BadRequest("event_id must be 1-64 letters, digits, '-' or '_'")
+    for key, most in (("guests", MAX_GUESTS), ("tables", MAX_TABLES)):
+        if not isinstance(body.get(key), list):
+            raise BadRequest(f"{key} must be a list")
+        if len(body[key]) > most:
+            raise BadRequest(f"at most {most} {key} are supported", 413)
+    limit = body.get("time_limit", DEFAULT_TIME_LIMIT)
+    if isinstance(limit, bool) or not isinstance(limit, int | float):
+        raise BadRequest("time_limit must be a number of seconds")
+    text = json.dumps(body | {"time_limit": min(limit, MAX_TIME_LIMIT)})
+    if len(text) > MAX_INPUT_BYTES:
+        raise BadRequest("request is too large", 413)
+    return text
+
+
+def start(event: dict) -> dict:
+    text = _workflow_input(_request_body(event))
+    run_id = uuid.uuid4().hex
+    sfn.start_execution(stateMachineArn=STATE_MACHINE_ARN, name=run_id, input=text)
+    return _reply(202, {"id": run_id})
+
+
+def result(run_id: str) -> dict:
+    if not RUN_ID.fullmatch(run_id):
+        raise BadRequest("seating not found", 404)
+    arn = STATE_MACHINE_ARN.replace(":stateMachine:", ":execution:") + f":{run_id}"
+    try:
+        run = sfn.describe_execution(executionArn=arn)
+    except sfn.exceptions.ExecutionDoesNotExist:
+        raise BadRequest("seating not found", 404) from None
+    if run["status"] == "RUNNING":
+        return _reply(200, {"state": "running"})
+    if run["status"] == "SUCCEEDED":
+        return _reply(200, {"state": "done", "result": json.loads(run["output"])})
+    return _reply(200, {"state": "failed"})  # details stay in the Step Functions console
+
+
+def handler(event: dict, context=None) -> dict:
+    try:
+        if event["routeKey"] == "POST /seatings":
+            return start(event)
+        return result(event["pathParameters"]["id"])
+    except BadRequest as e:
+        return _reply(e.status, {"error": str(e)})
