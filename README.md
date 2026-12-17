@@ -1,6 +1,6 @@
-# SeatSutra
+# SeatMap
 
-Constraint-optimised wedding seating. SeatSutra seats 400+ guests with zero rule violations, explains impossible requests in plain words, and replans late RSVPs while moving as few seated guests as possible.
+Constraint-optimised wedding seating. SeatMap seats 400+ guests with zero rule violations, explains impossible requests in plain words, and replans late RSVPs while moving as few seated guests as possible.
 
 Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day targets: [WEDDING-SEATING-PLAN.md](WEDDING-SEATING-PLAN.md).
 
