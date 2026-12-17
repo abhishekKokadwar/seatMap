@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diff, findGuests, rosterCsv, summary } from './plan'
+import { countSeated, diff, filterTables, findGuests, rosterCsv, summary } from './plan'
 import { scenario } from '../demo/scenario'
 import type { Assignment, Guest } from './event'
 
@@ -10,6 +10,30 @@ const occupancy = (assignment: Assignment) => {
 }
 
 const guest = (id: string, name: string) => ({ id, name }) as Guest
+
+describe('table filters', () => {
+  const tables = [
+    { id: 'T01', warm: true, seats: 1, wheelchair_spaces: 1, draughty: false, accessible: true },
+    { id: 'T02', warm: true, seats: 1, wheelchair_spaces: 1, draughty: false, accessible: true },
+    { id: 'T03', warm: false, seats: 1, wheelchair_spaces: 0, draughty: false, accessible: true },
+    { id: 'T04', warm: true, seats: 1, wheelchair_spaces: 0, draughty: false, accessible: true },
+  ]
+  const counts = countSeated(
+    [{ id: 'wheelchair', wheelchair: true }, { id: 'ordinary', wheelchair: false }, { id: 'waiting', wheelchair: false }],
+    { wheelchair: 'T01', ordinary: 'T02' },
+  )
+
+  it('counts regular seats and wheelchair spaces separately', () => {
+    expect(filterTables(tables, counts, new Set(['openSeats']))).toEqual(new Set(['T01', 'T03', 'T04']))
+    expect(filterTables(tables, counts, new Set(['wheelchair']))).toEqual(new Set(['T02']))
+  })
+
+  it('requires every active filter and supports no matches', () => {
+    expect(filterTables(tables, counts, new Set(['openSeats', 'warm']))).toEqual(new Set(['T01', 'T04']))
+    expect(filterTables(tables, counts, new Set(['openSeats', 'wheelchair']))).toEqual(new Set())
+    expect(filterTables(tables, counts, new Set())).toEqual(new Set(tables.map((table) => table.id)))
+  })
+})
 
 describe('diff', () => {
   it('separates new arrivals from guests who change tables', () => {
