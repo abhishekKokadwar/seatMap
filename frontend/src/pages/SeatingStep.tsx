@@ -5,7 +5,7 @@ import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
 import { usePublication } from '../lib/usePublication'
 import { PublishedRoster } from '../components/PublishedRoster'
-import { places, sameSolverInput, wishes, type WeddingEvent } from '../lib/event'
+import { places, sameSolverInput, wishes, type Assignment, type WeddingEvent } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
 
@@ -23,6 +23,8 @@ type Props = { eventId: string; savedRev: number | null; event: WeddingEvent; ru
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, loading, error, retry, publish } = usePublication(eventId)
   const [overview, setOverview] = useState(false)
+  const [view, setView] = useState<'published' | 'preview'>('preview')
+  const [changeId, setChangeId] = useState<string | null>(null)
   const { seating, guests, tables } = event
   const [manualTable, setManualTable] = useState<string | null>(null)
   const [guestId, setGuestId] = useState<string | null>(null)
@@ -34,15 +36,29 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   }, [hallBox])
   const solving = run.state === 'solving'
   const assignment = seating?.assignment ?? {}
-  const guest = guests.find((g) => g.id === guestId)
-  const locatedTable = guest && tables.find((t) => t.id === assignment[guest.id])?.id
-  const table = guest ? locatedTable ?? null : manualTable
-  const seated = guests.filter((g) => assignment[g.id]).length
   const current = !!seating && !seating.stale
   const blocked = run.state === 'blocked' && sameSolverInput(run.input, event) ? run.messages : null
-
   const preview = plan && current && seating.baseVersion === plan.version && !solving
   const changes = preview ? diff(plan.assignment, assignment) : null
+  const publishedView = !!preview && view === 'published'
+  const shownAssignment = publishedView ? plan.assignment : assignment
+  const shownGuests = publishedView ? plan.guests.map((entry) => ({
+    household: '', wheelchair: false, needs_warm: false, needs_draught_free: false,
+    needs_accessible: false, prefers_warm: false,
+    ...guests.find((g) => g.id === entry.id),
+    ...entry,
+  })) : guests
+  const inspected = preview && changeId !== null ? changeId : null
+  const from = inspected ? plan?.assignment[inspected] : undefined
+  const to = inspected ? assignment[inspected] : undefined
+  const inspectedTables = [...new Set([from, to].filter(
+    (id): id is string => tables.some((t) => t.id === id),
+  ))]
+  const guest = shownGuests.find((g) => g.id === (inspected ?? guestId))
+  const guestTable = guest && tables.find((t) => t.id === shownAssignment[guest.id])?.id
+  const locatedTable = inspected ? undefined : guestTable
+  const table = inspected || guest ? guestTable ?? null : manualTable
+  const seated = shownGuests.filter((g) => shownAssignment[g.id]).length
   const names = new Map([...(plan?.guests ?? []), ...guests].map((g) => [g.id, g.name]))
   const arrivals: Record<string, number> = {}
   for (const id of changes?.added ?? []) {
@@ -54,9 +70,19 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     .map((move) => ({ ...move, name: names.get(move.id) ?? move.id }))
   const focus = [...new Set(moves.flatMap((move) => [move.from, move.to]))]
 
+  function inspect(id: string) {
+    setGuestId(null)
+    setManualTable(null)
+    setOverview(false)
+    setChangeId(changeId === id ? null : id)
+    if (changeId !== id) mapRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }
+
   function discard() {
     if (!plan) return
     setManualTable(null)
+    setChangeId(null)
+    setView('preview')
     update((now) => ({
       ...now,
       seating: { status: 'feasible', assignment: plan.assignment, stale: true, seconds: 0 },
@@ -67,41 +93,61 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     <div className="split">
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
-          <h2 id="plan-title">{preview ? `v${plan.version + 1} Preview` : 'Seating plan'}</h2>
-          {focus.length > 0 && !locatedTable && (
+          <h2 id="plan-title">{preview ? (publishedView ? `v${plan.version} Published` : `v${plan.version + 1} Preview`) : 'Seating plan'}</h2>
+          {(inspectedTables.length > 0 || (!publishedView && focus.length > 0)) && !locatedTable && (
             <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
               {overview ? 'Zoom to changes' : 'Show whole hall'}
             </button>
           )}
           <p className="muted">{seating ? 'Click a table to see who sits there' : 'Seats fill in when you generate'}</p>
         </div>
+        {preview && (
+          <fieldset className="segmented seating-view">
+            <legend>Compare plans</legend>
+            <div>
+              <label><input type="radio" name="seating-view" checked={publishedView}
+                onChange={() => setView('published')} /><span>Published</span></label>
+              <label><input type="radio" name="seating-view" checked={!publishedView}
+                onChange={() => setView('preview')} /><span>Preview</span></label>
+            </div>
+          </fieldset>
+        )}
+        {publishedView && <p className="muted small-text">Published assignments shown on the current hall layout.</p>}
+        {inspected && (
+          <p className="notice" role="status">
+            {names.get(inspected)}: {from ?? 'New guest'} &rarr; {to ?? 'Departed'}
+            {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' ? A table is missing from the current hall.'}
+          </p>
+        )}
         <div ref={setMap}>
           <Hall
             width={width}
             setup={event.hall}
             tables={tables}
-            guests={guests}
-            assignment={assignment}
-            arrivals={arrivals}
-            moves={moves}
-            focus={locatedTable || overview || !focus.length ? null : focus}
-            zoomDelayMs={overview ? 0 : 500}
+            guests={shownGuests}
+            assignment={shownAssignment}
+            arrivals={publishedView ? undefined : arrivals}
+            moves={publishedView ? undefined : inspected ? moves.filter((move) => move.id === inspected) : moves}
+            inspectedTables={inspectedTables}
+            focus={locatedTable || overview ? null : inspected ? inspectedTables : publishedView ? null : focus}
+            zoomDelayMs={overview || inspected ? 0 : 500}
             stagger={!plan && run.state === 'idle' && run.fresh}
             locatedTable={locatedTable}
             selected={new Set(table ? [table] : [])}
             onToggle={seating ? (id) => {
               setGuestId(null)
+              setChangeId(null)
               setManualTable(table === id ? null : id)
             } : undefined}
             busy={solving}
           />
         </div>
-        <HallLegend also={preview ? 'changed' : 'taken'} />
+        <HallLegend also={preview && !publishedView ? 'changed' : 'taken'} />
       </section>
 
       <aside className="panel">
         <dl className="stats two">
-          <div><dt>guests seated</dt><dd data-testid="seated">{`${seated} / ${guests.length}`}</dd></div>
+          <div><dt>guests seated</dt><dd data-testid="seated">{`${seated} / ${shownGuests.length}`}</dd></div>
           <div><dt>seats available</dt><dd data-testid="available">{places(tables) - seated}</dd></div>
         </dl>
 
@@ -118,13 +164,13 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
             <ul>
               {changes.moved.map(({ id, from, to }) => (
-                <li key={id}><strong>{names.get(id)}</strong> {from} &rarr; {to}</li>
+                <li key={id}><button type="button" aria-pressed={inspected === id} onClick={() => inspect(id)}><strong>{names.get(id)}</strong> {from} &rarr; {to}</button></li>
               ))}
               {changes.added.map((id) => (
-                <li key={id}>{names.get(id)} &middot; New &rarr; {assignment[id]}</li>
+                <li key={id}><button type="button" aria-pressed={inspected === id} onClick={() => inspect(id)}>{names.get(id)} &middot; New &rarr; {assignment[id]}</button></li>
               ))}
               {changes.removed.map((id) => (
-                <li key={id}>{names.get(id)} &middot; Departed from {plan.assignment[id]}</li>
+                <li key={id}><button type="button" aria-pressed={inspected === id} onClick={() => inspect(id)}>{names.get(id)} &middot; Departed from {plan.assignment[id]}</button></li>
               ))}
             </ul>
             <button type="button" className="primary wide" disabled={loading || !!error || savedRev === null}
@@ -161,11 +207,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
                 <p className="muted">SeatMap meets every rule and need first, then keeps as many families together as it can.</p>
               </section>
             )}
-            {current && <Result event={event} />}
+            {current && !publishedView && <Result event={event} />}
             {!preview && (
               <button type="button" className={`${current ? 'secondary' : 'primary'} wide`}
                 disabled={loading || !!error}
-                onClick={() => { setOverview(false); setManualTable(null); generate(plan?.version) }}>
+                onClick={() => { setOverview(false); setManualTable(null); setChangeId(null); setView('preview'); generate(plan?.version) }}>
                 {run.state === 'failed' ? 'Retry' : plan ? 'Replan' : seating
                   ? <><RefreshCw size={18} aria-hidden /> Generate again</>
                   : <><Sparkles size={18} aria-hidden /> Generate seating</>}
@@ -175,8 +221,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         )}
 
         {seating && !solving && (
-          <TableGuests event={event} table={table} guest={guest?.id ?? null}
-            onGuest={(id) => { setGuestId(id); setManualTable(null) }}
+          <TableGuests tables={tables} guests={shownGuests} assignment={shownAssignment} table={table} guest={guest?.id ?? null}
+            onGuest={(id) => { setGuestId(id); setChangeId(null); setManualTable(null) }}
             onShowTable={locatedTable ? () => {
               const marker = mapRef.current?.querySelector<SVGGElement>('.table.located')
               marker?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -248,16 +294,16 @@ function Blocked({ messages, base, kept }: { messages: string[]; base: string; k
 }
 
 type TableGuestsProps = {
-  event: WeddingEvent
+  guests: WeddingEvent['guests']
+  tables: WeddingEvent['tables']
+  assignment: Assignment
   table: string | null
   guest: string | null
   onGuest: (id: string | null) => void
   onShowTable?: () => void
 }
 
-function TableGuests({ event, table, guest, onGuest, onShowTable }: TableGuestsProps) {
-  const { guests, tables } = event
-  const { assignment } = event.seating!
+function TableGuests({ guests, tables, assignment, table, guest, onGuest, onShowTable }: TableGuestsProps) {
   const info = tables.find((t) => t.id === table)
   const here = info ? guests.filter((g) => assignment[g.id] === info.id).sort((a, b) => a.household.localeCompare(b.household)) : []
 
