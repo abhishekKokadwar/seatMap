@@ -82,6 +82,8 @@ def start(event: dict) -> dict:
         snapshot = events.published(owner, _event_id(body.get("event_id")))["publication"]
         if snapshot is None:
             raise BadRequest("Publish a seating before requesting a repair.", 409)
+        if body.pop("baseVersion", snapshot["version"]) != snapshot["version"]:
+            raise BadRequest("The published plan changed. Reload before replanning.", 409)
         body["previous"] = snapshot["assignment"]
     text = _workflow_input(body)
     run_id = uuid.uuid4().hex
