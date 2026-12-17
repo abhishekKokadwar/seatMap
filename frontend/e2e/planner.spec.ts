@@ -93,6 +93,37 @@ test('an impossible change is explained and keeps the last plan', async ({ page 
   await expect(page.getByTestId('seated')).toHaveText('396 / 396')
 })
 
+test('places per table, table groups and the sticky bar', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+
+  await page.getByRole('textbox', { name: 'Places per table' }).fill('8')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('40 tables · 320 places')).toBeVisible()
+
+  const entrance = page.getByRole('button', { name: /Nearest the entrance/ })
+  await entrance.click()
+  await expect(entrance).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /Nearest the stage/ })).toHaveAttribute('aria-pressed', 'false')
+  await entrance.click()
+  await expect(page.locator('[data-table][aria-pressed="true"]')).toHaveCount(0)
+
+  // Scrolling the settings leaves the hall where it is, and the steps never leave the screen.
+  await page.setViewportSize({ width: 1366, height: 680 })
+  await entrance.click()
+  await page.getByRole('heading', { name: 'Room' }).hover()
+  const hall = page.getByRole('heading', { name: 'Your hall' })
+  const before = (await hall.boundingBox())!.y
+  await page.mouse.wheel(0, 400)
+  await expect.poll(() => page.locator('.panel').evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  expect((await hall.boundingBox())!.y).toBe(before)
+  await step(page, /Guests/)
+  await page.mouse.move(400, 600)
+  await page.mouse.wheel(0, 3000)
+  await expect(page.getByRole('navigation', { name: 'Event steps' })).toBeInViewport()
+})
+
 test('removing a guest can be undone', async ({ page }) => {
   await fakeAws(page)
   await signIn(page)
