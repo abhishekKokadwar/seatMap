@@ -120,35 +120,37 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
 
   return (
     <>
-      <div className="event-head">
-        <a className="back" href="#/"><ArrowLeft size={16} aria-hidden /> All events</a>
-        <div className="event-title">
-          <h1>{event.name}</h1>
-          <button type="button" className="icon-button" aria-label="Edit event details" onClick={() => setEditing(true)}>
-            <Pencil size={16} aria-hidden />
-          </button>
+      <div className="event-bar">
+        <div className="event-head">
+          <a className="button secondary small back" href="#/"><ArrowLeft size={20} aria-hidden /> <span>All events</span></a>
+          <div className="event-title">
+            <h1>{event.name}</h1>
+            <button type="button" className="icon-button" aria-label="Edit event details" onClick={() => setEditing(true)}>
+              <Pencil size={16} aria-hidden />
+            </button>
+          </div>
+          <p className="muted">{[date, event.venue].filter(Boolean).join(' · ')}</p>
+          <SaveStatus state={save} onRetry={doc.flush} />
         </div>
-        <p className="muted">{[date, event.venue].filter(Boolean).join(' · ')}</p>
-        <SaveStatus state={save} onRetry={doc.flush} />
-      </div>
 
-      <nav className="steps" aria-label="Event steps">
-        <ol>
-          {STEPS.map(({ key, label, icon: Icon }) => (
-            <li key={key}>
-              <a href={`#/events/${doc.id}/${key}`} aria-current={key === step ? 'step' : undefined}>
-                <span className={`step-icon${notes[key].done ? ' done' : ''}`}>
-                  {notes[key].done ? <Check size={18} aria-hidden /> : <Icon size={18} aria-hidden />}
-                </span>
-                <span className="step-label">
-                  {label}
-                  <small>{key === 'seating' && run.state === 'solving' ? 'Working…' : notes[key].note}</small>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
+        <nav className="steps" aria-label="Event steps">
+          <ol>
+            {STEPS.map(({ key, label, icon: Icon }) => (
+              <li key={key}>
+                <a href={`#/events/${doc.id}/${key}`} aria-current={key === step ? 'step' : undefined}>
+                  <span className={`step-icon${notes[key].done ? ' done' : ''}`}>
+                    {notes[key].done ? <Check size={18} aria-hidden /> : <Icon size={18} aria-hidden />}
+                  </span>
+                  <span className="step-label">
+                    {label}
+                    <small>{key === 'seating' && run.state === 'solving' ? 'Working…' : notes[key].note}</small>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
 
       {save === 'conflict' && (
         <div className="notice error" role="alert">

@@ -37,6 +37,8 @@
   --shadow-raised: 0 2px 4px rgb(51 44 58 / 5%), 0 16px 40px rgb(80 96 130 / 14%);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
+  --bar: 132px; /* height of the sticky event bar */
+
   color-scheme: light;
   color: var(--ink);
   background: var(--bg);
@@ -955,33 +957,31 @@ dialog::backdrop {
 }
 
 /* ---------- workspace ---------- */
+/* Stays in view: where you are, whether it is saved, and the way to the other steps. */
+.event-bar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  background: var(--bg);
+}
+
 .event-head {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 0 16px;
-  padding: 18px 0 14px;
+  gap: 4px 16px;
+  min-height: 64px;
 }
 
-.back {
-  display: inline-flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-self: start;
-  gap: 6px;
-  min-height: 32px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
+.back:hover svg {
+  transform: translateX(-3px);
 }
 
-.back:hover {
-  color: var(--primary);
+.back svg {
+  transition: transform 160ms var(--ease);
 }
 
 .event-head > .muted {
-  grid-column: 1 / -1;
+  font-size: 14px;
 }
 
 .event-title {
@@ -992,15 +992,16 @@ dialog::backdrop {
 }
 
 .event-title h1 {
+  font-size: 26px;
   overflow-wrap: anywhere;
 }
 
 .save-state {
   display: flex;
-  grid-row: 2;
-  grid-column: 2;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 14px;
 }
@@ -1031,8 +1032,8 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 60px;
-  padding: 8px 14px;
+  min-height: 52px;
+  padding: 5px 14px;
   border-radius: 12px;
   color: var(--ink);
   text-decoration: none;
@@ -1106,15 +1107,43 @@ dialog::backdrop {
 
 .panel {
   display: flex;
+  position: sticky;
+  top: calc(var(--bar) + 8px);
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  max-height: calc(100dvh - var(--bar) - 74px); /* also fits below the top bar, before scrolling */
+  margin: -8px -12px 0; /* room for shadows and focus rings inside the scrolling area */
+  padding: 8px 12px 20px;
+  overflow-y: auto; /* scrolls on its own, so the hall stays put */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.panel > * {
+  flex: none;
+}
+
+.panel > .button.primary {
+  position: sticky; /* the next step is always in reach */
+  z-index: 1;
+  bottom: -8px;
+  box-shadow: 0 0 0 8px var(--bg);
 }
 
 .hall-card {
   position: sticky; /* stays in view while the settings beside it scroll */
-  top: 16px;
+  top: calc(var(--bar) + 8px);
   gap: 12px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
 }
 
 .remove {
@@ -1558,8 +1587,23 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hall-card {
+  .hall-card,
+  .panel {
     position: static;
+    max-height: none;
+  }
+
+  .panel {
+    overflow: visible;
+  }
+
+  .panel > .button.primary {
+    bottom: 12px;
+  }
+
+  .guest-list {
+    max-height: 70dvh; /* or hundreds of guests bury everything below them */
+    overflow-y: auto;
   }
 
   .hall {
@@ -1588,8 +1632,19 @@ dialog::backdrop {
     font-size: 14px;
   }
 
-  .step-label small {
+  .step-label small,
+  .event-head > .muted {
     display: none;
+  }
+
+  .back {
+    width: 44px;
+    padding: 0;
+  }
+
+  .back span {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 
@@ -1611,10 +1666,32 @@ dialog::backdrop {
     width: 100%;
   }
 
+  .event-bar {
+    display: contents; /* a small screen only has room to pin the steps */
+  }
+
+  .steps {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+  }
+
+  .event-head {
+    flex-wrap: wrap;
+    padding: 8px 0;
+  }
+
+  .event-title {
+    flex: 1;
+  }
+
+  .event-title h1 {
+    font-size: 22px;
+  }
+
   .save-state {
-    grid-row: auto;
-    grid-column: 1 / -1;
-    margin-top: 4px;
+    width: 100%;
+    margin: 0;
   }
 
   .card-head > .small:not(.ghost) {
