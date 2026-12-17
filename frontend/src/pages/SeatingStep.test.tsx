@@ -2,10 +2,11 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { newEvent, newGuest } from '../lib/event'
+import { usePublication } from '../lib/usePublication'
 import { SeatingStep } from './SeatingStep'
 
 vi.mock('../lib/usePublication', () => ({
-  usePublication: () => ({ plan: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn() }),
+  usePublication: vi.fn(() => ({ plan: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn() })),
 }))
 
 vi.mock('../lib/hallWidth', () => ({ useHallWidth: () => [vi.fn(), 1000] }))
@@ -39,4 +40,25 @@ it('follows the selected guest across plans and clears the highlight for an unse
   expect(screen.getByText(/No table in this plan/)).toBeVisible()
   expect(screen.queryByRole('button', { name: /searched guest sits here/ })).toBeNull()
   expect(screen.queryByRole('list', { name: /^Guests at T/ })).toBeNull()
+})
+
+it('shows a departed guest in the published roster and keeps that table highlighted in preview', async () => {
+  const user = userEvent.setup()
+  const event = newEvent({ name: 'Wedding', date: '', venue: '' })
+  const guest = newGuest('Maya Shah')
+  vi.mocked(usePublication).mockReturnValue({
+    plan: { version: 1, guests: [guest], assignment: { [guest.id]: 'T04' } },
+    loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  render(<SeatingStep eventId="event" savedRev={2} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
+    event={{ ...event, guests: [newGuest('Isha Patel')], seating: {
+      assignment: {}, baseVersion: 1, seconds: 0, stale: false, status: 'feasible',
+    } }} />)
+  await user.click(screen.getByRole('button', { name: /Maya Shah.*Departed from T04/ }))
+  const table = screen.getByRole('button', { name: /^T04:.*in selected change/ })
+  expect(table).toHaveClass('inspected')
+  expect(screen.queryByRole('list', { name: 'Guests at T04' })).toBeNull()
+  await user.click(screen.getByRole('radio', { name: 'Published' }))
+  expect(table).toHaveClass('inspected', 'selected')
+  expect(screen.getByRole('list', { name: 'Guests at T04' })).toHaveTextContent('Maya Shah')
 })
