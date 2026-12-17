@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { diff, findGuests, occupancy, rosterCsv, summary } from './plan'
+import { scenario } from './scenario'
+import type { Guest } from './scenario'
+
+const guest = (id: string, name: string) => ({ id, name }) as Guest
+
+describe('diff', () => {
+  it('separates new arrivals from guests who change tables', () => {
+    const d = diff({ a: 'T1', b: 'T1', c: 'T2' }, { a: 'T1', b: 'T2', d: 'T2' })
+    expect(d).toEqual({ added: ['d'], moved: [{ id: 'b', from: 'T1', to: 'T2' }], removed: ['c'] })
+  })
+
+  it('finds exactly the demo hero moment between v1 and v2', () => {
+    const d = diff(scenario.v1.assignment, scenario.v2.assignment)
+    expect(summary(d)).toBe('4 added · 1 existing guest moved')
+    expect(d.moved).toEqual([{ id: expect.any(String), from: 'T03', to: 'T12' }])
+    expect(d.added.sort()).toEqual([...scenario.late_rsvp].sort())
+  })
+})
+
+describe('summary', () => {
+  it('pluralises and mentions removals only when there are some', () => {
+    expect(summary({ added: [], moved: [], removed: [] })).toBe('0 added · 0 existing guests moved')
+    expect(summary({ added: ['a'], moved: [], removed: ['b'] })).toBe(
+      '1 added · 0 existing guests moved · 1 removed',
+    )
+  })
+})
+
+describe('demo scenario', () => {
+  it('v1 seats 396 guests and leaves exactly 4 free places', () => {
+    const counts = occupancy(scenario.v1.assignment)
+    const capacity = scenario.tables.reduce((n, t) => n + t.seats + t.wheelchair_spaces, 0)
+    const seated = Object.values(counts).reduce((n, c) => n + c, 0)
+    expect([seated, capacity - seated]).toEqual([396, 4])
+  })
+
+  it('never puts more guests at a table than it holds', () => {
+    for (const plan of [scenario.v1, scenario.v2]) {
+      const counts = occupancy(plan.assignment)
+      for (const t of scenario.tables) {
+        expect(counts[t.id] ?? 0).toBeLessThanOrEqual(t.seats + t.wheelchair_spaces)
+      }
+    }
+  })
+})
+
+describe('rosterCsv', () => {
+  it('sorts by name and escapes commas and quotes', () => {
+    const guests = [guest('a', 'Zoya'), guest('b', 'Raj "RJ", Mehta'), guest('c', 'Unseated')]
+    expect(rosterCsv({ a: 'T2', b: 'T1' }, guests)).toBe(
+      'Guest,Table\n"Raj ""RJ"", Mehta",T1\nZoya,T2\n',
+    )
+  })
+})
+
+describe('findGuests', () => {
+  it('matches case-insensitively and only returns seated guests', () => {
+    const guests = [guest('a', 'Kamla Mehta (Nani)'), guest('b', 'Nanita Rao')]
+    expect(findGuests('NANI', guests, { a: 'T05' })).toEqual([{ guest: guests[0], table: 'T05' }])
+    expect(findGuests('   ', guests, { a: 'T05' })).toEqual([])
+  })
+})
