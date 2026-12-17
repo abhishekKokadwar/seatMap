@@ -2,7 +2,7 @@ import { Accessibility } from 'lucide-react'
 import { useMemo, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
 import { H, layoutHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
-import { capacity, type Move } from '../lib/plan'
+import { capacity, countSeated, type Move } from '../lib/plan'
 import './hall.css'
 
 // Each table is drawn in a fixed 100-unit box and scaled to the radius the layout gives it.
@@ -45,16 +45,6 @@ function Landmark({ at: { x, y, w, h }, label, className }: { at: Rect; label: s
   )
 }
 
-/** Guests at each table, split because wheelchair guests use their own spaces. */
-function countSeated(guests: Guest[], assignment: Assignment) {
-  const counts: Record<string, { seats: number; spaces: number }> = {}
-  for (const g of guests) {
-    const table = assignment[g.id]
-    if (table) (counts[table] ??= { seats: 0, spaces: 0 })[g.wheelchair ? 'spaces' : 'seats']++
-  }
-  return counts
-}
-
 type Props = {
   setup: HallSetup
   tables: Table[]
@@ -73,6 +63,7 @@ type Props = {
   selected?: Set<string>
   locatedTable?: string
   inspectedTables?: string[]
+  matchingTables?: ReadonlySet<string>
   /** Makes tables clickable. */
   onToggle?: (id: string) => void
   /** Also select tables that the mouse is dragged across. */
@@ -96,6 +87,7 @@ export function Hall({
   selected,
   locatedTable,
   inspectedTables = NONE,
+  matchingTables,
   onToggle,
   onSweep,
   busy = false,
@@ -157,7 +149,8 @@ export function Hall({
             const cap = capacity(t)
             const located = t.id === locatedTable
             const inspected = inspectedTables.includes(t.id)
-            const state = [inspected && 'inspected', located && 'located', changed.has(t.id) && 'changed', t.warm && 'warm', selected?.has(t.id) && 'selected']
+            const dimmed = matchingTables !== undefined && !matchingTables.has(t.id)
+            const state = [dimmed && 'dimmed', inspected && 'inspected', located && 'located', changed.has(t.id) && 'changed', t.warm && 'warm', selected?.has(t.id) && 'selected']
             const traits = [t.warm && 'warm', t.draughty && 'draughty', t.wheelchair_spaces > 0 && 'has wheelchair space']
             return (
               <g
@@ -166,7 +159,7 @@ export function Hall({
                 transform={`translate(${x} ${y})`}
                 style={{ '--i': i } as CSSProperties}
                 data-table={t.id}
-                aria-label={[seated ? `${t.id}: ${n.seats + n.spaces} of ${cap} places used` : `${t.id}: ${cap} places`, ...traits, inspected && 'in selected change', located && 'searched guest sits here'].filter(Boolean).join(', ')}
+                aria-label={[seated ? `${t.id}: ${n.seats + n.spaces} of ${cap} places used` : `${t.id}: ${cap} places`, ...traits, dimmed && 'outside table filters', inspected && 'in selected change', located && 'searched guest sits here'].filter(Boolean).join(', ')}
                 {...controls(t.id)}
               >
                 <g className="table-body" transform={`scale(${scale})`}>

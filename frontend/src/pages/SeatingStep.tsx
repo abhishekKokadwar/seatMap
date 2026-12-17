@@ -9,7 +9,7 @@ import { places, sameSolverInput, wishes, type Assignment, type WeddingEvent } f
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
 
-import { diff, summary } from '../lib/plan'
+import { countSeated, diff, filterTables, summary, type TableFilter } from '../lib/plan'
 import type { Change } from '../lib/eventDoc'
 
 export type Run =
@@ -20,8 +20,15 @@ export type Run =
 
 type Props = { eventId: string; savedRev: number | null; event: WeddingEvent; run: Run; generate: (version?: number) => void; update: (change: Change) => void; base: string }
 
+const TABLE_FILTERS: { id: TableFilter; label: string }[] = [
+  { id: 'warm', label: 'Warm' },
+  { id: 'wheelchair', label: 'Wheelchair space available' },
+  { id: 'openSeats', label: 'Open seats' },
+]
+
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, loading, error, retry, publish } = usePublication(eventId)
+  const [filters, setFilters] = useState<ReadonlySet<TableFilter>>(() => new Set())
   const [overview, setOverview] = useState(false)
   const [view, setView] = useState<'published' | 'preview'>('preview')
   const [changeId, setChangeId] = useState<string | null>(null)
@@ -48,6 +55,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     ...guests.find((g) => g.id === entry.id),
     ...entry,
   })) : guests
+  const matches = filters.size ? filterTables(tables, countSeated(shownGuests, shownAssignment), filters) : undefined
   const inspected = preview && changeId !== null ? changeId : null
   const from = inspected ? plan?.assignment[inspected] : undefined
   const to = inspected ? assignment[inspected] : undefined
@@ -69,6 +77,15 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     .filter((move) => tables.some((t) => t.id === move.from))
     .map((move) => ({ ...move, name: names.get(move.id) ?? move.id }))
   const focus = [...new Set(moves.flatMap((move) => [move.from, move.to]))]
+
+  function toggleFilter(id: TableFilter) {
+    setFilters((currentFilters) => {
+      const next = new Set(currentFilters)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   function inspect(id: string) {
     setGuestId(null)
@@ -94,7 +111,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
           <h2 id="plan-title">{preview ? (publishedView ? `v${plan.version} Published` : `v${plan.version + 1} Preview`) : 'Seating plan'}</h2>
-          {(inspectedTables.length > 0 || (!publishedView && focus.length > 0)) && !locatedTable && (
+          {(inspectedTables.length > 0 || (!publishedView && focus.length > 0)) && !locatedTable && !matches && (
             <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
               {overview ? 'Zoom to changes' : 'Show whole hall'}
             </button>
@@ -119,6 +136,23 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' ? A table is missing from the current hall.'}
           </p>
         )}
+        <div className="table-filters">
+          <div className="pills" role="group" aria-label="Filter tables">
+            {TABLE_FILTERS.map(({ id, label }) => (
+              <button className="pill" key={id} type="button" aria-pressed={filters.has(id)}
+                onClick={() => toggleFilter(id)}>{label}</button>
+            ))}
+            {matches && <button className="ghost small" type="button" onClick={() => setFilters(new Set())}>Clear filters</button>}
+          </div>
+          <div role="status" className="muted small-text">
+            {matches && (matches.size
+              ? `${matches.size} of ${tables.length} tables match`
+              : 'No tables match. Clear a filter to see more tables.')}
+          </div>
+          {publishedView && (filters.has('wheelchair') || filters.has('openSeats')) && (
+            <p className="muted small-text">Availability uses current guest needs and table capacities.</p>
+          )}
+        </div>
         <div ref={setMap}>
           <Hall
             width={width}
@@ -129,7 +163,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             arrivals={publishedView ? undefined : arrivals}
             moves={publishedView ? undefined : inspected ? moves.filter((move) => move.id === inspected) : moves}
             inspectedTables={inspectedTables}
-            focus={locatedTable || overview ? null : inspected ? inspectedTables : publishedView ? null : focus}
+            matchingTables={matches}
+            focus={matches || locatedTable || overview ? null : inspected ? inspectedTables : publishedView ? null : focus}
             zoomDelayMs={overview || inspected ? 0 : 500}
             stagger={!plan && run.state === 'idle' && run.fresh}
             locatedTable={locatedTable}

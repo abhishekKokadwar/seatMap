@@ -1819,3 +1819,13 @@ dialog::backdrop {
   background: var(--primary-tint);
   border-color: var(--primary);
 }
+
+.table-filters {
+  display: grid;
+  gap: 0.4rem;
+  margin-block-end: 0.75rem;
+}
+
+.table-filters p {
+  margin: 0;
+}

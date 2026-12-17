@@ -5,6 +5,31 @@ export type Diff = { added: string[]; moved: Move[]; removed: string[] }
 
 export const capacity = (t: Table) => t.seats + t.wheelchair_spaces
 
+/** Guests at each table, split because wheelchair guests use their own spaces. */
+export function countSeated(guests: Pick<Guest, 'id' | 'wheelchair'>[], assignment: Assignment) {
+  const counts: Record<string, { seats: number; spaces: number }> = {}
+  for (const g of guests) {
+    const table = assignment[g.id]
+    if (table) (counts[table] ??= { seats: 0, spaces: 0 })[g.wheelchair ? 'spaces' : 'seats']++
+  }
+  return counts
+}
+
+export type TableFilter = 'warm' | 'wheelchair' | 'openSeats'
+
+export function filterTables(
+  tables: Table[],
+  counts: ReturnType<typeof countSeated>,
+  filters: ReadonlySet<TableFilter>,
+) {
+  return new Set(tables.filter((table) => {
+    const { seats = 0, spaces = 0 } = counts[table.id] ?? {}
+    return (!filters.has('warm') || table.warm)
+      && (!filters.has('wheelchair') || spaces < table.wheelchair_spaces)
+      && (!filters.has('openSeats') || seats < table.seats)
+  }).map((table) => table.id))
+}
+
 export function diff(before: Assignment, after: Assignment): Diff {
   return {
     added: Object.keys(after).filter((id) => !(id in before)),
