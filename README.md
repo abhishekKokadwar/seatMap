@@ -23,7 +23,7 @@ Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day t
 | `solver/tests/` | Constraint, brute-force, infeasibility, fallback, handler and scale tests |
 | `solver/handler.py`, `solver/Dockerfile` | AWS Lambda entry point and container image |
 | `solver/api/app.py` | HTTP API that starts the workflow and returns its result |
-| `solver/template.yml` | AWS SAM template: solver and API functions, Step Functions workflow, plans table |
+| `solver/template.yml` | AWS SAM template: solver and API functions, sign-in, Step Functions workflow, plans table |
 | `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
 | `frontend/` | Vite + React demo: hall map, five-step flow, usher lookup |
 
@@ -68,7 +68,7 @@ A solve takes longer than a web request should, so the HTTP API starts a run and
 | `POST /seatings` with the workflow input | `202 {"id": "..."}` |
 | `GET /seatings/{id}` | `{"state": "running"}`, `{"state": "done", "result": {...}}` or `{"state": "failed"}` |
 
-The API has no sign-in yet. It limits request rate, event size and solve time, so use demo data only.
+Every request needs a Cognito access token (`Authorization: Bearer ...`); without one the API returns 401. Public sign-up is off, so an admin creates each user. All signed-in users share the same access, so use demo data only. The API also limits request rate, event size and solve time.
 
 ## Deploy
 

@@ -84,6 +84,24 @@ Resources:
               status: "{% $states.input.status %}"
               messages: "{% $states.input.messages %}"
 
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true  # no public sign-up
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+
   SeatingApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -92,8 +110,16 @@ Resources:
           - http://localhost:5173
           - http://localhost:4173
         AllowMethods: [GET, POST]
-        AllowHeaders: [content-type]
-      # The API has no sign-in yet, so throttling is what bounds its cost.
+        AllowHeaders: [authorization, content-type]
+      Auth:
+        DefaultAuthorizer: SignedIn
+        Authorizers:
+          SignedIn:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience: [!Ref WebClient]
+      # Logins are shared with judges, so also bound what one login can cost.
       DefaultRouteSettings:
         ThrottlingRateLimit: 10
         ThrottlingBurstLimit: 20
@@ -131,6 +157,10 @@ Resources:
       SkipBuild: true  # no dependencies beyond the runtime's boto3
 
 Outputs:
+  UserPoolId:
+    Value: !Ref UserPool
+  WebClientId:
+    Value: !Ref WebClient
   SeatingApiUrl:
     Value: !GetAtt SeatingApi.ApiEndpoint
   SolverFunctionName:
