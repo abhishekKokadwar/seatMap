@@ -20,7 +20,7 @@ test('replanning a late RSVP previews v2 without touching published v1', async (
 
   await press(page, 'Publish v1')
   const v1 = await publishedRoster(page)
-  expect(v1.file).toBe('seatsutra-published-v1.csv')
+  expect(v1.file).toBe('seatmap-published-v1.csv')
 
   await press(page, 'Receive late RSVP')
   await expect(page.getByTestId('seated')).toHaveText('396 / 400')
@@ -38,7 +38,7 @@ test('replanning a late RSVP previews v2 without touching published v1', async (
 
   await press(page, 'Publish v2')
   const v2 = await publishedRoster(page)
-  expect(v2.file).toBe('seatsutra-published-v2.csv')
+  expect(v2.file).toBe('seatmap-published-v2.csv')
   expect(v2.csv).not.toEqual(v1.csv)
 })
 
