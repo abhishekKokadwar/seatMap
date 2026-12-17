@@ -13,7 +13,7 @@ MAX_INPUT_BYTES = 256 * 1024  # Step Functions input limit
 MAX_GUESTS = 1000
 MAX_TABLES = 100
 DEFAULT_TIME_LIMIT = 10
-MAX_TIME_LIMIT = 20  # the endpoint is public, so cap what one request can cost
+MAX_TIME_LIMIT = 20  # cap what one request can cost
 EVENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 RUN_ID = re.compile(r"[0-9a-f]{32}")
 
