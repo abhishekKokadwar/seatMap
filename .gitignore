@@ -4,3 +4,4 @@ __pycache__/
 .ruff_cache/
 .aws-sam/
 node_modules/
+samconfig.toml
