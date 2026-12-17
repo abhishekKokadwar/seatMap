@@ -1,0 +1,75 @@
+import type { Page, Route } from '@playwright/test'
+import type { SolverResult, WeddingEvent } from '../src/lib/event'
+
+/** Seat guests in order at the first table with a fitting place. Enough for the screens, not a real solver. */
+function seatInOrder({ guests, tables }: Pick<WeddingEvent, 'guests' | 'tables'>): SolverResult {
+  const need = guests.filter((g) => g.wheelchair).length
+  const have = tables.reduce((n, t) => n + t.wheelchair_spaces, 0)
+  if (need > have)
+    return { status: 'infeasible', messages: [`${need} guests need a wheelchair space; the venue has ${have}.`] }
+  const free = tables.map((t) => ({ id: t.id, seats: t.seats, spaces: t.wheelchair_spaces }))
+  const assignment: Record<string, string> = {}
+  for (const g of guests) {
+    const kind = g.wheelchair ? 'spaces' : 'seats'
+    const table = free.find((t) => t[kind] > 0)!
+    table[kind]--
+    assignment[g.id] = table.id
+  }
+  return { status: 'feasible', assignment, messages: [] }
+}
+
+/** Stand in for Cognito and the SeatMap API, so browser tests need no AWS account. */
+export async function fakeAws(page: Page) {
+  const events = new Map<string, { rev: number; event: WeddingEvent }>()
+  const runs = new Map<string, SolverResult>()
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+  const reply = (route: Route, status: number, json: unknown) => route.fulfill({ status, json, headers: cors })
+
+  await page.route('https://cognito-idp.*.amazonaws.com/', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors })
+    if (!route.request().headers()['x-amz-target'].endsWith('InitiateAuth')) return reply(route, 200, {})
+    const { PASSWORD } = route.request().postDataJSON().AuthParameters
+    return PASSWORD === 'let-me-in'
+      ? reply(route, 200, { AuthenticationResult: { AccessToken: 'token', RefreshToken: 'refresh', ExpiresIn: 3600 } })
+      : reply(route, 400, { __type: 'NotAuthorizedException' })
+  })
+
+  await page.route('https://api.seatmap.test/**', (route) => {
+    const request = route.request()
+    const method = request.method()
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    if (request.headers().authorization !== 'Bearer token') return reply(route, 401, {})
+    const [, kind, id] = new URL(request.url()).pathname.split('/')
+
+    if (kind === 'seatings') {
+      if (method === 'GET') return reply(route, 200, { state: 'done', result: runs.get(id) })
+      runs.set(`run-${runs.size}`, seatInOrder(request.postDataJSON()))
+      return reply(route, 202, { id: `run-${runs.size - 1}` })
+    }
+    if (!id) {
+      const summary = [...events].map(([id, { event: e }]) => ({
+        id,
+        name: e.name,
+        date: e.date,
+        venue: e.venue,
+        guests: e.guests.length,
+        tables: e.tables.length,
+        seated: !!e.seating,
+      }))
+      return reply(route, 200, { events: summary })
+    }
+    const stored = events.get(id)
+    if (method === 'PUT') {
+      const { rev, event } = request.postDataJSON()
+      if (rev !== (stored?.rev ?? 0)) return reply(route, 409, { error: 'this event was changed somewhere else' })
+      events.set(id, { rev: rev + 1, event })
+      return reply(route, 200, { rev: rev + 1 })
+    }
+    if (method === 'DELETE') {
+      events.delete(id)
+      return reply(route, 200, {})
+    }
+    return stored ? reply(route, 200, stored) : reply(route, 404, { error: 'event not found' })
+  })
+  return { events }
+}

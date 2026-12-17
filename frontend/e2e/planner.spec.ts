@@ -1,0 +1,137 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeAws } from './fakeAws'
+
+const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click()
+const step = (page: Page, name: RegExp) => page.getByRole('navigation', { name: 'Event steps' }).getByRole('link', { name }).click()
+
+async function signIn(page: Page) {
+  await page.goto('/')
+  await page.getByLabel('Username').fill('judge')
+  await page.getByLabel('Password', { exact: true }).fill('let-me-in')
+  await press(page, 'Sign in')
+  await expect(page.getByRole('heading', { name: 'Your events' })).toBeVisible()
+}
+
+test('a wrong password is explained and shows nothing', async ({ page }) => {
+  await fakeAws(page)
+  await page.goto('/')
+  await page.getByLabel('Username').fill('judge')
+  await page.getByLabel('Password', { exact: true }).fill('nope')
+  await press(page, 'Sign in')
+  await expect(page.getByRole('alert')).toHaveText('That username or password is not right.')
+  await expect(page.getByRole('heading', { name: 'Your events' })).toHaveCount(0)
+})
+
+test('plan a wedding from an empty event to a saved seating', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+
+  await press(page, 'New event')
+  await page.getByLabel('Event name').fill('Asha and Ravi')
+  await page.getByLabel('Date').fill('2030-01-14')
+  await page.getByLabel('Guests expected').fill('30')
+  await press(page, 'Create event')
+
+  // Hall: three tables, one of them warm with a wheelchair space.
+  await expect(page.locator('[data-table]')).toHaveCount(3)
+  await page.locator('[data-table="T01"]').click()
+  await page.getByRole('switch', { name: /Warm/ }).check()
+  await press(page, 'More: Wheelchair spaces at each')
+  await expect(page.locator('[data-table="T01"]')).toHaveClass(/warm/)
+
+  // Guests: one typed, two pasted.
+  await page.getByRole('link', { name: 'Next: add guests' }).click()
+  await page.getByLabel('Guest name').fill('Kamla Mehta')
+  await page.getByLabel('Family', { exact: true }).fill('Mehta')
+  await press(page, 'Add')
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Harish Kapoor, Kapoor, wheelchair\nRaj Mehta, Mehta')
+  await press(page, 'Add 2 guests')
+  await expect(page.getByRole('button', { name: 'Wheelchair: Harish Kapoor' })).toHaveAttribute('aria-pressed', 'true')
+
+  // Rules
+  await page.getByRole('link', { name: 'Next: seating rules' }).click()
+  await page.getByRole('radio', { name: 'Keep apart' }).check()
+  await page.getByLabel('First guest').fill('kamla')
+  await page.keyboard.press('Enter')
+  await page.getByLabel('Second guest').fill('raj')
+  await page.keyboard.press('Enter')
+  await press(page, 'Add rule')
+  await expect(page.getByRole('list', { name: 'Rules' })).toContainText('Kamla Mehta stays apart from Raj Mehta')
+
+  // Seating
+  await page.getByRole('link', { name: 'Next: seating' }).click()
+  await press(page, 'Generate seating')
+  await expect(page.getByText('Everyone has a seat')).toBeVisible()
+  await expect(page.getByTestId('seated')).toHaveText('3 / 3')
+  await page.getByLabel('Guest name').fill('harish')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('list', { name: 'Guests at T01' })).toContainText('Harish Kapoor')
+
+  // It is all still there after a reload.
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('seated')).toHaveText('3 / 3')
+})
+
+test('an impossible change is explained and keeps the last plan', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await step(page, /Seating/)
+  await press(page, 'Generate seating')
+  await expect(page.getByTestId('seated')).toHaveText('396 / 396')
+
+  await step(page, /Guests/)
+  await page.getByLabel('Search guests').fill('Kamla')
+  await press(page, 'Wheelchair: Kamla Mehta (Nani)')
+  await step(page, /Seating/)
+  await expect(page.getByText(/changed since this plan was made/)).toBeVisible()
+  await press(page, 'Generate again')
+  await expect(page.getByRole('alert')).toContainText('9 guests need a wheelchair space; the venue has 8.')
+  await expect(page.getByRole('alert')).toContainText('Your last seating plan is unchanged.')
+  await expect(page.getByTestId('seated')).toHaveText('396 / 396')
+})
+
+test('removing a guest can be undone', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await step(page, /Guests/)
+  await press(page, 'Remove Aarav Agarwal')
+  await expect(page.getByText('395 guests').first()).toBeVisible()
+  await press(page, 'Undo')
+  await expect(page.getByText('396 guests').first()).toBeVisible()
+})
+
+test('a change made elsewhere is never overwritten', async ({ page }) => {
+  const { events } = await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  const [stored] = events.values()
+  stored.rev++
+  stored.event = { ...stored.event, name: 'Renamed elsewhere' }
+
+  await press(page, 'Fewer: Tables')
+  await expect(page.getByText(/changed in another window/)).toBeVisible()
+  expect(stored.event.tables).toHaveLength(40)
+  await press(page, 'Load the latest version')
+  await expect(page.getByRole('heading', { name: 'Renamed elsewhere' })).toBeVisible()
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 800 } })
+  test('every screen fits without sideways scrolling', async ({ page }) => {
+    await fakeAws(page)
+    await signIn(page)
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(await overflow()).toBe(0)
+    await press(page, 'Try the sample wedding')
+    for (const name of [/Hall/, /Guests/, /Rules/, /Seating/]) {
+      await step(page, name)
+      expect(await overflow(), String(name)).toBe(0)
+      expect((await page.getByRole('heading', { level: 1 }).boundingBox())!.height).toBeLessThan(90)
+    }
+  })
+})
