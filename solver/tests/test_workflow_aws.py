@@ -6,6 +6,7 @@ They call real AWS, so they only run when SEATMAP_STACK names a deployed stack:
 
 import json
 import os
+import secrets
 import time
 import urllib.error
 import urllib.request
@@ -84,20 +85,45 @@ def test_impossible_seating_is_explained_and_not_saved(outputs, payload, saved_p
     assert saved_plans() == []
 
 
-def call(url, body=None):
+def random_password():
+    return f"a1{secrets.token_urlsafe(24)}"
+
+
+@pytest.fixture(scope="module")
+def token(outputs):
+    """Sign in the way the website does, as a throwaway user."""
+    cognito = boto3.client("cognito-idp", REGION)
+    user = {"UserPoolId": outputs["UserPoolId"], "Username": f"test-{uuid.uuid4()}"}
+    password = random_password()
+    cognito.admin_create_user(**user, MessageAction="SUPPRESS")
+    try:
+        cognito.admin_set_user_password(**user, Password=password, Permanent=True)
+        yield cognito.initiate_auth(
+            ClientId=outputs["WebClientId"],
+            AuthFlow="USER_PASSWORD_AUTH",
+            AuthParameters={"USERNAME": user["Username"], "PASSWORD": password},
+        )["AuthenticationResult"]["AccessToken"]
+    finally:
+        cognito.admin_delete_user(**user)
+
+
+def call(url, body=None, token=None):
     data = None if body is None else json.dumps(body).encode()
-    request = urllib.request.Request(url, data, {"content-type": "application/json"})
+    headers = {"content-type": "application/json"}
+    if token:
+        headers["authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, data, headers)
     with urllib.request.urlopen(request, timeout=30) as reply:
         return reply.status, json.load(reply)
 
 
-def test_api_starts_a_run_and_returns_its_result(outputs, payload, saved_plans):
+def test_api_starts_a_run_and_returns_its_result(outputs, payload, saved_plans, token):
     url = f"{outputs['SeatingApiUrl']}/seatings"
-    status, started = call(url, payload)
+    status, started = call(url, payload, token)
     assert status == 202
 
     deadline = time.monotonic() + 60
-    while (reply := call(f"{url}/{started['id']}")[1])["state"] == "running":
+    while (reply := call(f"{url}/{started['id']}", token=token)[1])["state"] == "running":
         assert time.monotonic() < deadline, "run did not finish"
         time.sleep(1)
 
@@ -106,7 +132,25 @@ def test_api_starts_a_run_and_returns_its_result(outputs, payload, saved_plans):
     assert [p["plan_id"] for p in saved_plans()] == [reply["result"]["plan_id"]]
 
 
-def test_api_rejects_a_bad_request(outputs):
+@pytest.mark.parametrize("bad_token", [None, "not-a-token"])
+def test_api_requires_sign_in(outputs, payload, saved_plans, bad_token):
+    url = f"{outputs['SeatingApiUrl']}/seatings"
+    for args in ((url, payload), (f"{url}/{'0' * 32}",)):
+        with pytest.raises(urllib.error.HTTPError) as e:
+            call(*args, token=bad_token)
+        assert e.value.code == 401
+    assert saved_plans() == []
+
+
+def test_strangers_cannot_sign_up(outputs):
+    cognito = boto3.client("cognito-idp", REGION)
+    with pytest.raises(cognito.exceptions.NotAuthorizedException):
+        cognito.sign_up(
+            ClientId=outputs["WebClientId"], Username="stranger", Password=random_password()
+        )
+
+
+def test_api_rejects_a_bad_request(outputs, token):
     with pytest.raises(urllib.error.HTTPError) as e:
-        call(f"{outputs['SeatingApiUrl']}/seatings", {"event_id": "demo"})
+        call(f"{outputs['SeatingApiUrl']}/seatings", {"event_id": "demo"}, token)
     assert e.value.code == 400
