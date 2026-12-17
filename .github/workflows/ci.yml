@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The runner image ships the SAM CLI; linting needs a region but no AWS credentials.
+      - run: sam validate --lint --region ap-south-1 --template solver/template.yml
       - run: docker build -t seatmap-solver solver
       - run: docker run -d --name solver -p 9000:8080 seatmap-solver
       - name: Invoke the worked example

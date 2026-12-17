@@ -22,6 +22,7 @@ Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day t
 | `solver/seating/fixtures.py` | 396-guest demo event |
 | `solver/tests/` | Constraint, brute-force, infeasibility, fallback, handler and scale tests |
 | `solver/handler.py`, `solver/Dockerfile` | AWS Lambda entry point and container image |
+| `solver/template.yml` | AWS SAM template for the solver function |
 | `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
 | `frontend/` | Vite + React demo: hall map, five-step flow, usher lookup |
 
@@ -48,3 +49,17 @@ npm run dev        # http://localhost:5173
 npm test           # unit and component tests
 npx playwright install chromium && npm run e2e
 ```
+
+## Deploy
+
+Needs Docker running, the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) and AWS credentials (`aws configure`).
+
+```sh
+cd solver
+sam build
+sam local invoke SolverFunction -e tests/data/worked_example.json   # run it locally first
+sam deploy --guided                                                 # stack: seatmap, region: ap-south-1
+sam remote invoke SolverFunction --stack-name seatmap --event-file tests/data/worked_example.json
+```
+
+Both invokes should return `"status": "optimal"` with `"penalty": 1`. `sam logs --stack-name seatmap` shows the function's logs, and `sam delete --stack-name seatmap` removes the deployment.
