@@ -1,10 +1,11 @@
-import { Flame, Footprints, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
+import { Check, Flame, Footprints, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
 import { useState } from 'react'
 import { Hall, HallLegend } from '../components/Hall'
 import { NextLink } from '../components/NextLink'
 import { NumberStepper, Segmented, Switch } from '../components/ui'
-import { MAX_PLACES, MAX_TABLES, places, resizeTables, type Table } from '../lib/event'
-import { layoutHall, nearest, type Dance, type HallSetup, type Side } from '../lib/layout'
+import { MAX_PLACES, MAX_TABLES, places, resizeTables, setPlaces, type Table } from '../lib/event'
+import { useHallWidth } from '../lib/hallWidth'
+import { layoutHall, nearDoor, nearest, type Dance, type HallSetup, type Side } from '../lib/layout'
 import type { StepProps } from '../lib/step'
 
 const SIDES: { value: Side; label: string }[] = [
@@ -41,8 +42,13 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
       return next
     })
   const sweep = (id: string) => setPicked((now) => (now.has(id) ? now : new Set(now).add(id)))
-  const pickNear = (side: Side) =>
-    setPicked(new Set(nearest(side, layoutHall(hall, tables.length)).map((i) => tables[i].id)))
+  const [hallBox, width] = useHallWidth()
+  const plan = layoutHall(hall, tables.length)
+  const groups = [
+    { label: 'All tables', ids: tables.map((t) => t.id) },
+    { label: 'Nearest the stage', ids: nearest(hall.stage, plan).map((i) => tables[i].id) },
+    { label: 'Nearest the entrance', ids: nearDoor(plan).map((i) => tables[i].id) },
+  ]
   const edit = (change: Partial<Table>) =>
     update((e) => ({ ...e, tables: e.tables.map((t) => (selected.has(t.id) ? { ...t, ...change } : t)) }))
 
@@ -53,6 +59,13 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
     else update(change)
   }
 
+  const perTable = shared(tables.map((t) => t.seats + t.wheelchair_spaces))
+  const setPerTable = (count: number) => {
+    const change = (e: typeof event) => ({ ...e, tables: setPlaces(e.tables, count) })
+    if (perTable === null) updateWithUndo(`Every table now has ${count} places`, change) // replaces sizes set one by one
+    else update(change)
+  }
+
   return (
     <div className="split">
       <section className="card hall-card" aria-labelledby="hall-title">
@@ -60,7 +73,9 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
           <h2 id="hall-title">Your hall</h2>
           <p className="muted">{tables.length} tables · {places(tables)} places</p>
         </div>
-        <Hall setup={hall} tables={tables} guests={[]} assignment={{}} selected={selected} onToggle={toggle} onSweep={sweep} />
+        <div ref={hallBox}>
+          <Hall width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={selected} onToggle={toggle} onSweep={sweep} />
+        </div>
         <HallLegend />
       </section>
 
@@ -68,6 +83,14 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
         <section className="card" aria-labelledby="room-title">
           <h2 id="room-title">Room</h2>
           <NumberStepper label="Tables" value={tables.length} min={1} max={MAX_TABLES} onChange={resize} />
+          <NumberStepper
+            label="Places per table"
+            value={perTable}
+            min={1 + Math.max(...tables.map((t) => t.wheelchair_spaces))}
+            max={MAX_PLACES}
+            onChange={setPerTable}
+          />
+          <p className="total"><span>Total places</span> <strong>{places(tables)}</strong></p>
           <Segmented legend="Stage" options={SIDES} value={hall.stage} onChange={(stage) => setHall({ stage })} />
           <Segmented legend="Entrance" options={SIDES} value={hall.entrance} onChange={(entrance) => setHall({ entrance })} />
           <Segmented legend="Dance floor" options={DANCE} value={hall.dance} onChange={(dance) => setHall({ dance })} />
@@ -84,9 +107,15 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
           </div>
 
           <div className="pills" role="group" aria-label="Select a group of tables">
-            <button type="button" className="pill" onClick={() => setPicked(new Set(tables.map((t) => t.id)))}>All tables</button>
-            <button type="button" className="pill" onClick={() => pickNear(hall.stage)}>Nearest the stage</button>
-            <button type="button" className="pill" onClick={() => pickNear(hall.entrance)}>Nearest the entrance</button>
+            {groups.map(({ label, ids }) => {
+              const on = ids.length === selected.size && ids.every((id) => selected.has(id))
+              return (
+                <button key={label} type="button" className="pill" aria-pressed={on} onClick={() => setPicked(new Set(on ? [] : ids))}>
+                  {on && <Check size={15} aria-hidden />}
+                  {label} <b>{ids.length}</b>
+                </button>
+              )
+            })}
           </div>
 
           {chosen.length === 0 ? (

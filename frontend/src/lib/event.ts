@@ -102,6 +102,10 @@ export function resizeTables(tables: Table[], count: number): Table[] {
   return next
 }
 
+/** Give every table the same number of places; wheelchair spaces stay and count towards it. */
+export const setPlaces = (tables: Table[], count: number): Table[] =>
+  tables.map((t) => ({ ...t, seats: Math.max(1, count - t.wheelchair_spaces) }))
+
 export type Details = Pick<WeddingEvent, 'name' | 'date' | 'venue'>
 
 export function newEvent(details: Details, expectedGuests = 100): WeddingEvent {

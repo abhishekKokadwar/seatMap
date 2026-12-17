@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newEvent, newGuest, places, removeGuest, resizeTables, ruleProblem, wishes, type WeddingEvent } from './event'
+import { newEvent, newGuest, places, removeGuest, resizeTables, ruleProblem, setPlaces, wishes, type WeddingEvent } from './event'
 import { sampleEvent } from './sample'
 
 const guest = (id: string, household = '', needs = {}) => ({ ...newGuest(id, household, needs), id })
@@ -33,6 +33,13 @@ describe('resizeTables', () => {
     const [first, , third] = resizeTables([], 3)
     expect(resizeTables([first, third], 3).map((t) => t.id)).toEqual(['T01', 'T03', 'T04'])
   })
+})
+
+it('gives every table the same places, counting wheelchair spaces', () => {
+  const [a, b] = resizeTables([], 2)
+  const next = setPlaces([{ ...a, wheelchair_spaces: 2 }, b], 8)
+  expect(next.map((t) => [t.seats, t.wheelchair_spaces])).toEqual([[6, 2], [8, 0]])
+  expect(places(next)).toBe(16)
 })
 
 describe('ruleProblem', () => {

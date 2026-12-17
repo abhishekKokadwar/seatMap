@@ -45,7 +45,8 @@ export function EventForm({ title, action, initial, askGuests = false, onSubmit,
           {askGuests && (
             <div className="field">
               <label htmlFor="event-expected">Guests expected</label>
-              <input id="event-expected" name="expected" type="number" min={1} max={1000} className="input" defaultValue={100} required />
+              <input id="event-expected" name="expected" type="number" min={1} max={1000} className="input" defaultValue={100} aria-describedby="expected-hint" required />
+              <small id="expected-hint" className="muted">We start you with tables of 10. You can change them next.</small>
             </div>
           )}
         </div>

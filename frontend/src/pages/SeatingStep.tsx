@@ -5,6 +5,7 @@ import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
 import { download } from '../lib/download'
 import { places, sameSolverInput, wishes, type WeddingEvent } from '../lib/event'
+import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
 import { rosterCsv } from '../lib/plan'
 
@@ -19,6 +20,7 @@ type Props = { event: WeddingEvent; run: Run; generate: () => void; base: string
 export function SeatingStep({ event, run, generate, base }: Props) {
   const { seating, guests, tables } = event
   const [table, setTable] = useState<string | null>(null)
+  const [hallBox, width] = useHallWidth()
   const solving = run.state === 'solving'
   const assignment = seating?.assignment ?? {}
   const seated = guests.filter((g) => assignment[g.id]).length
@@ -32,16 +34,19 @@ export function SeatingStep({ event, run, generate, base }: Props) {
           <h2 id="plan-title">Seating plan</h2>
           <p className="muted">{seating ? 'Click a table to see who sits there' : 'Seats fill in when you generate'}</p>
         </div>
-        <Hall
-          setup={event.hall}
-          tables={tables}
-          guests={guests}
-          assignment={assignment}
-          stagger={run.state === 'idle' && run.fresh}
-          selected={new Set(table ? [table] : [])}
-          onToggle={seating ? (id) => setTable(table === id ? null : id) : undefined}
-          busy={solving}
-        />
+        <div ref={hallBox}>
+          <Hall
+            width={width}
+            setup={event.hall}
+            tables={tables}
+            guests={guests}
+            assignment={assignment}
+            stagger={run.state === 'idle' && run.fresh}
+            selected={new Set(table ? [table] : [])}
+            onToggle={seating ? (id) => setTable(table === id ? null : id) : undefined}
+            busy={solving}
+          />
+        </div>
         <HallLegend also="taken" />
       </section>
 
