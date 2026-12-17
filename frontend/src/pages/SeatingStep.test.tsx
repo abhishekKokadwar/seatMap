@@ -1,0 +1,42 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it, vi } from 'vitest'
+import { newEvent, newGuest } from '../lib/event'
+import { SeatingStep } from './SeatingStep'
+
+vi.mock('../lib/usePublication', () => ({
+  usePublication: () => ({ plan: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn() }),
+}))
+
+vi.mock('../lib/hallWidth', () => ({ useHallWidth: () => [vi.fn(), 1000] }))
+
+it('follows the selected guest across plans and clears the highlight for an unseated guest', async () => {
+  const user = userEvent.setup()
+  const maya = newGuest('Maya Shah')
+  const isha = newGuest('Isha Patel')
+  const event = { ...newEvent({ name: 'Wedding', date: '', venue: '' }), guests: [maya, isha] }
+  const props = { eventId: 'event', savedRev: 1, run: { state: 'idle' } as const, generate: vi.fn(), update: vi.fn(), base: '' }
+  const withMayaAt = (table: string) => (
+    <SeatingStep {...props} event={{
+      ...event,
+      seating: { assignment: { [maya.id]: table }, seconds: 0, stale: true, status: 'feasible' },
+    }} />
+  )
+  const { rerender } = render(withMayaAt('T04'))
+  const search = screen.getByRole('combobox', { name: 'Guest name' })
+  await user.type(search, 'maya{Enter}')
+  await user.tab()
+  expect(screen.getByRole('button', { name: /^T04:.*searched guest sits here/ })).toHaveClass('located')
+  expect(within(screen.getByRole('list', { name: 'Guests at T04' })).getByText('Maya Shah').closest('li')).toHaveClass('found')
+
+  rerender(withMayaAt('T07'))
+  expect(screen.getByRole('button', { name: /^T07:.*searched guest sits here/ })).toHaveClass('located')
+  expect(screen.getByRole('list', { name: 'Guests at T07' })).toHaveTextContent('Maya Shah')
+  expect(screen.queryByRole('list', { name: 'Guests at T04' })).toBeNull()
+
+  await user.clear(search)
+  await user.type(search, 'isha{Enter}')
+  expect(screen.getByText(/No table in this plan/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: /searched guest sits here/ })).toBeNull()
+  expect(screen.queryByRole('list', { name: /^Guests at T/ })).toBeNull()
+})
