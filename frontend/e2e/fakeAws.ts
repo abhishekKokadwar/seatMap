@@ -1,3 +1,4 @@
+import type { Publication } from '../src/lib/event'
 import type { Page, Route } from '@playwright/test'
 import type { SolverResult, WeddingEvent } from '../src/lib/event'
 
@@ -21,6 +22,7 @@ function seatInOrder({ guests, tables }: Pick<WeddingEvent, 'guests' | 'tables'>
 /** Stand in for Cognito and the SeatMap API, so browser tests need no AWS account. */
 export async function fakeAws(page: Page) {
   const events = new Map<string, { rev: number; event: WeddingEvent }>()
+  const publications = new Map<string, Publication>()
   const runs = new Map<string, SolverResult>()
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
   const reply = (route: Route, status: number, json: unknown) => route.fulfill({ status, json, headers: cors })
@@ -39,7 +41,7 @@ export async function fakeAws(page: Page) {
     const method = request.method()
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     if (request.headers().authorization !== 'Bearer token') return reply(route, 401, {})
-    const [, kind, id] = new URL(request.url()).pathname.split('/')
+    const [, kind, id, action] = new URL(request.url()).pathname.split('/')
 
     if (kind === 'seatings') {
       if (method === 'GET') return reply(route, 200, { state: 'done', result: runs.get(id) })
@@ -59,6 +61,19 @@ export async function fakeAws(page: Page) {
       return reply(route, 200, { events: summary })
     }
     const stored = events.get(id)
+    if (action === 'published') {
+      if (!stored) return reply(route, 404, { error: 'event not found' })
+      if (method === 'POST' && !publications.has(id)) {
+        if (request.postDataJSON().rev !== stored.rev || !stored.event.seating || stored.event.seating.stale)
+          return reply(route, 409, { error: 'Generate current seating' })
+        publications.set(id, {
+          version: 1,
+          guests: stored.event.guests.map(({ id, name }) => ({ id, name })),
+          assignment: { ...stored.event.seating.assignment },
+        })
+      }
+      return reply(route, 200, { publication: publications.get(id) ?? null })
+    }
     if (method === 'PUT') {
       const { rev, event } = request.postDataJSON()
       if (rev !== (stored?.rev ?? 0)) return reply(route, 409, { error: 'this event was changed somewhere else' })
