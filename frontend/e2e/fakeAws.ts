@@ -20,7 +20,7 @@ function seatInOrder({ guests, tables }: Pick<WeddingEvent, 'guests' | 'tables'>
 }
 
 /** Stand in for Cognito and the SeatMap API, so browser tests need no AWS account. */
-export async function fakeAws(page: Page) {
+export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 'guests' | 'tables'> & { repair: boolean; baseVersion?: number }, result: SolverResult) => SolverResult) {
   const events = new Map<string, { rev: number; event: WeddingEvent }>()
   const publications = new Map<string, Publication>()
   const runs = new Map<string, SolverResult>()
@@ -45,7 +45,9 @@ export async function fakeAws(page: Page) {
 
     if (kind === 'seatings') {
       if (method === 'GET') return reply(route, 200, { state: 'done', result: runs.get(id) })
-      runs.set(`run-${runs.size}`, seatInOrder(request.postDataJSON()))
+      const input = request.postDataJSON()
+      const result = seatInOrder(input)
+      runs.set(`run-${runs.size}`, simulate?.(input, result) ?? result)
       return reply(route, 202, { id: `run-${runs.size - 1}` })
     }
     if (!id) {
@@ -63,11 +65,13 @@ export async function fakeAws(page: Page) {
     const stored = events.get(id)
     if (action === 'published') {
       if (!stored) return reply(route, 404, { error: 'event not found' })
-      if (method === 'POST' && !publications.has(id)) {
+      if (method === 'POST') {
+        const version = publications.get(id)?.version ?? 0
+        if (request.postDataJSON().baseVersion !== version) return reply(route, 409, { error: 'Stale plan' })
         if (request.postDataJSON().rev !== stored.rev || !stored.event.seating || stored.event.seating.stale)
           return reply(route, 409, { error: 'Generate current seating' })
         publications.set(id, {
-          version: 1,
+          version: version + 1,
           guests: stored.event.guests.map(({ id, name }) => ({ id, name })),
           assignment: { ...stored.event.seating.assignment },
         })
