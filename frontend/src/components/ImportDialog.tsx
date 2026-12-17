@@ -1,0 +1,78 @@
+import { FileUp, TriangleAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { MAX_GUESTS, type Guest } from '../lib/event'
+import { parseGuests } from '../lib/importGuests'
+import { NEEDS } from '../lib/needs'
+import { Dialog } from './ui'
+
+const EXAMPLE = 'Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair, likes warmth'
+
+type Props = { existing: Guest[]; onImport: (guests: Guest[]) => void; onClose: () => void }
+
+export function ImportDialog({ existing, onImport, onClose }: Props) {
+  const [text, setText] = useState('')
+  const { guests, duplicates, unknown } = useMemo(() => parseGuests(text, existing), [text, existing])
+  const tooMany = existing.length + guests.length > MAX_GUESTS
+
+  return (
+    <Dialog title="Paste or upload guests" onClose={onClose}>
+      <div className="dialog-body">
+        <div className="field">
+          <label htmlFor="guest-text">One guest per line: name, family, needs</label>
+          <textarea
+            id="guest-text"
+            className="input"
+            rows={7}
+            placeholder={EXAMPLE}
+            aria-describedby="guest-help"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <p id="guest-help" className="muted small-text">
+            Needs can be: wheelchair, step-free, warm, no draught, likes warmth. Rows copied from Excel work too.
+          </p>
+        </div>
+        <label className="button secondary file">
+          <FileUp size={18} aria-hidden /> Choose a CSV file
+          <input
+            type="file"
+            accept=".csv,.txt,text/csv,text/plain"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (file) setText(await file.text())
+            }}
+          />
+        </label>
+
+        {text.trim() && (
+          <section className="import-preview" aria-live="polite">
+            <h3>{guests.length} new {guests.length === 1 ? 'guest' : 'guests'} found</h3>
+            <ul>
+              {guests.slice(0, 5).map((g) => (
+                <li key={g.id}>
+                  <strong>{g.name}</strong>
+                  <span>{[g.household, ...NEEDS.filter((n) => g[n.key]).map((n) => n.label)].filter(Boolean).join(' · ')}</span>
+                </li>
+              ))}
+              {guests.length > 5 && <li className="muted">and {guests.length - 5} more</li>}
+            </ul>
+            {duplicates > 0 && <p className="muted">{duplicates} already on the list, skipped.</p>}
+            {unknown.length > 0 && (
+              <p className="warn-text">
+                <TriangleAlert size={16} aria-hidden />
+                <span>
+                  Not understood, so left out: {unknown.slice(0, 5).join(', ')}
+                  {unknown.length > 5 && ` and ${unknown.length - 5} more`}
+                </span>
+              </p>
+            )}
+            {tooMany && <p className="form-error" role="alert">That would go over {MAX_GUESTS} guests, the most one event can have.</p>}
+          </section>
+        )}
+        <button type="button" className="primary wide" disabled={!guests.length || tooMany} onClick={() => onImport(guests)}>
+          {guests.length ? `Add ${guests.length} ${guests.length === 1 ? 'guest' : 'guests'}` : 'Add guests'}
+        </button>
+      </div>
+    </Dialog>
+  )
+}

@@ -13,7 +13,7 @@ async function publishedRoster(page: Page) {
 }
 
 test('replanning a late RSVP previews v2 without touching published v1', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/demo')
   await press(page, 'Generate seating')
   await expect(page.getByTestId('seated')).toHaveText('396 / 396')
   await expect(page.getByTestId('available')).toHaveText('4')
@@ -43,7 +43,7 @@ test('replanning a late RSVP previews v2 without touching published v1', async (
 })
 
 test('a blocked replan leaves the published plan exactly as it was', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/demo')
   for (const step of ['Generate seating', 'Publish v1', 'Receive late RSVP', 'Replan', 'Publish v2'])
     await press(page, step)
   const before = await publishedRoster(page)

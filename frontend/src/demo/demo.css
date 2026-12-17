@@ -1,0 +1,214 @@
+/* The guided example: only what the main screens do not already style. */
+.demo-event {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.demo-event h1 {
+  font-size: 20px;
+}
+
+.demo-event p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.versions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  animation: rise 300ms var(--ease);
+}
+
+.chip.live {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.chip.preview {
+  border: 1px dashed var(--gold);
+  background: var(--gold-tint);
+  color: var(--gold-ink);
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 28px;
+  list-style: none;
+}
+
+.stepper li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  transition: background 250ms var(--ease);
+}
+
+.stepper li.current {
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+
+.stepper li.done {
+  color: var(--success);
+}
+
+.step-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.stepper li.current .step-num {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.stepper li.done .step-num {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: start;
+  gap: 20px;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 28px 28px;
+}
+
+.layout .card {
+  gap: 10px;
+}
+
+.layout .primary,
+.layout .lookup .secondary {
+  width: 100%;
+  min-height: 50px;
+}
+
+.layout .lookup label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hero {
+  border: 2px solid var(--gold);
+  background: linear-gradient(180deg, var(--gold-tint), var(--surface) 55%);
+}
+
+.hero .hero-line {
+  color: var(--primary);
+  font: 400 28px/1.2 var(--font-display);
+}
+
+.changes,
+.assurances,
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.changes li.moved {
+  background: var(--gold-tint);
+}
+
+.changes svg {
+  margin-top: 2px;
+  color: var(--gold);
+}
+
+.changes p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.route {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.assurances li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.results li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+
+  .app > .topbar {
+    flex-wrap: wrap;
+  }
+
+  .stepper {
+    padding-inline: 16px;
+  }
+
+  .stepper li {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: 13px;
+    text-align: center;
+  }
+}

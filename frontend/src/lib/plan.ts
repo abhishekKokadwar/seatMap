@@ -1,15 +1,9 @@
-import type { Assignment, Guest, Table } from './scenario'
+import type { Assignment, Guest, Table } from './event'
 
 export type Move = { id: string; from: string; to: string }
 export type Diff = { added: string[]; moved: Move[]; removed: string[] }
 
 export const capacity = (t: Table) => t.seats + t.wheelchair_spaces
-
-export function occupancy(assignment: Assignment): Record<string, number> {
-  const counts: Record<string, number> = {}
-  for (const table of Object.values(assignment)) counts[table] = (counts[table] ?? 0) + 1
-  return counts
-}
 
 export function diff(before: Assignment, after: Assignment): Diff {
   return {
@@ -30,7 +24,11 @@ export function summary({ added, moved, removed }: Diff): string {
   return parts.join(' · ')
 }
 
-const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s)
+/** Quote cells that need it, and keep names starting with = + - @ from running as spreadsheet formulas. */
+function csvCell(text: string): string {
+  const s = /^[=+\-@]/.test(text) ? `'${text}` : text
+  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s
+}
 
 /** The printable usher roster: every seated guest, sorted by name. */
 export function rosterCsv(assignment: Assignment, guests: Guest[]): string {

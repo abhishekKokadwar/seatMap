@@ -1,0 +1,259 @@
+.hall-scroll {
+  overflow-x: auto;
+  border-radius: 14px;
+}
+
+.hall {
+  display: block;
+  width: 100%;
+  min-width: 640px; /* on phones the plan scrolls sideways so tables stay tappable */
+  max-height: calc(100dvh - 170px); /* the whole hall fits beside the settings */
+  user-select: none;
+}
+
+.camera {
+  transform-origin: 0 0;
+  transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.hall text {
+  font-family: var(--font-body);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.floor {
+  fill: #fbfcfe;
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.landmark rect {
+  transition: all 300ms var(--ease);
+}
+
+.landmark text {
+  fill: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.landmark.stage rect {
+  fill: var(--primary-tint);
+  stroke: var(--primary-line);
+  stroke-width: 1.5;
+}
+
+.landmark.stage text {
+  fill: var(--primary);
+}
+
+.landmark.dance rect {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 7;
+}
+
+.door {
+  fill: var(--cold-line);
+}
+
+.entrance-label {
+  fill: var(--cold);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- tables ---------- */
+.table {
+  outline: none;
+}
+
+.table[role='button'] {
+  cursor: pointer;
+}
+
+.halo {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 3;
+  transition:
+    fill 160ms var(--ease),
+    stroke 160ms var(--ease);
+}
+
+.table[role='button']:hover .halo {
+  fill: var(--surface-2);
+}
+
+.table.selected .halo {
+  fill: var(--primary-tint);
+  stroke: var(--primary);
+}
+
+.table:focus-visible .halo {
+  stroke: var(--primary);
+  stroke-dasharray: 6 4;
+}
+
+.table.changed .halo {
+  fill: var(--gold-tint);
+  stroke: var(--gold);
+}
+
+.table-top {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  transition: fill 200ms var(--ease);
+}
+
+.table.warm .table-top {
+  fill: var(--warm-tint);
+  stroke: var(--warm-line);
+}
+
+.draught-ring {
+  fill: none;
+  stroke: var(--cold);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 5;
+}
+
+.chair {
+  fill: #e3e7ef;
+  transition: fill 320ms var(--ease);
+}
+
+.chair.space {
+  fill: var(--surface);
+  stroke: var(--cold);
+  stroke-width: 1.5;
+}
+
+.chair.taken {
+  fill: var(--seat);
+}
+
+.chair.space.taken {
+  fill: var(--cold);
+}
+
+.hall.stagger .chair {
+  transition-delay: calc(var(--i) * 35ms);
+}
+
+.hall.busy .chair {
+  animation: searching 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes searching {
+  50% {
+    fill: var(--primary-line);
+  }
+}
+
+.hall .table-id {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.hall .table-count {
+  fill: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.wheelchair {
+  color: var(--cold);
+}
+
+/* ---------- replan reveal ---------- */
+.badge {
+  fill: var(--gold-ink);
+  stroke: var(--surface);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badge.moved-in {
+  font-size: 11px;
+  opacity: 0;
+  animation: fade-in 300ms ease-out 2.4s forwards;
+}
+
+.move-path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 800ms var(--ease) 1.7s forwards;
+}
+
+.arrowhead {
+  fill: var(--gold);
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- legend ---------- */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 4px 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 14px;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.swatch.warm {
+  background: var(--warm-tint);
+  border-color: var(--warm-line);
+}
+
+.swatch.cold {
+  border: 2px dashed var(--cold);
+}
+
+.swatch.space {
+  border-color: var(--cold);
+  border-radius: 4px;
+}
+
+.swatch.taken {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  background: var(--seat);
+}
+
+.swatch.changed {
+  background: var(--gold-tint);
+  border: 3px solid var(--gold);
+}
