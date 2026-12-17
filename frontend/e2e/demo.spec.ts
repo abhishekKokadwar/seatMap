@@ -23,7 +23,7 @@ function expectedRoster(assignment: Assignment) {
     .filter(({ id }) => id in assignment)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(({ id, name }) => `${name},${assignment[id]}`)
-  return ['Guest,Table', ...rows].join('\n') + '\n'
+  return ['\uFEFFGuest,Table', ...rows].join('\n') + '\n'
 }
 
 test('replanning a late RSVP previews v2 without touching published v1', async ({ page }) => {
