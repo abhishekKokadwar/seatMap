@@ -1777,3 +1777,11 @@ dialog::backdrop {
     transition-delay: 0ms !important;
   }
 }
+
+.button.mobile-edit { display: none; }
+.room-summary > summary { cursor: pointer; font-weight: 600; }
+#tables-title { scroll-margin-top: var(--bar); }
+@media (max-width: 1080px) {
+  .button.mobile-edit { display: inline-flex; align-self: flex-start; }
+  .card.mobile-edit-closed { display: none; }
+}

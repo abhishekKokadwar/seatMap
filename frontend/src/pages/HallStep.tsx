@@ -1,5 +1,5 @@
 import { Check, Flame, Footprints, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Hall, HallLegend } from '../components/Hall'
 import { NextLink } from '../components/NextLink'
 import { NumberStepper, Segmented, Switch } from '../components/ui'
@@ -34,14 +34,29 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
   const chosen = tables.filter((t) => picked.has(t.id)) // ignores tables removed since
   const selected = new Set(chosen.map((t) => t.id))
 
+  const [editing, setEditing] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  const hasSelection = chosen.length > 0
+  const selectionLabel = chosen.length === 1 ? 'Table ' + chosen[0].id : chosen.length + ' tables selected'
+  const toggleEditor = () => {
+    setEditing(!editing)
+    requestAnimationFrame(() => (editing ? editButton.current : heading.current)?.focus())
+  }
+
   const setHall = (change: Partial<HallSetup>) => update((e) => ({ ...e, hall: { ...e.hall, ...change } }))
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    setEditing(false)
     setPicked((now) => {
       const next = new Set(now)
       if (!next.delete(id)) next.add(id)
       return next
     })
-  const sweep = (id: string) => setPicked((now) => (now.has(id) ? now : new Set(now).add(id)))
+  }
+  const sweep = (id: string) => {
+    setEditing(false)
+    setPicked((now) => (now.has(id) ? now : new Set(now).add(id)))
+  }
   const [hallBox, width] = useHallWidth()
   const plan = layoutHall(hall, tables.length)
   const groups = [
@@ -66,6 +81,23 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
     else update(change)
   }
 
+  const roomControls = (
+    <>
+      <NumberStepper label="Tables" value={tables.length} min={1} max={MAX_TABLES} onChange={resize} />
+      <NumberStepper
+        label="Places per table"
+        value={perTable}
+        min={1 + Math.max(...tables.map((t) => t.wheelchair_spaces))}
+        max={MAX_PLACES}
+        onChange={setPerTable}
+      />
+      <p className="total"><span>Total places</span> <strong>{places(tables)}</strong></p>
+      <Segmented legend="Stage" options={SIDES} value={hall.stage} onChange={(stage) => setHall({ stage })} />
+      <Segmented legend="Entrance" options={SIDES} value={hall.entrance} onChange={(entrance) => setHall({ entrance })} />
+      <Segmented legend="Dance floor" options={DANCE} value={hall.dance} onChange={(dance) => setHall({ dance })} />
+    </>
+  )
+
   return (
     <div className="split">
       <section className="card hall-card" aria-labelledby="hall-title">
@@ -76,33 +108,29 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
         <div ref={hallBox}>
           <Hall width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={selected} onToggle={toggle} onSweep={sweep} />
         </div>
+        {hasSelection && (
+          <button ref={editButton} type="button" className="button secondary mobile-edit" aria-expanded={editing}
+            aria-controls="table-settings" onClick={toggleEditor}>
+            {selectionLabel} · {editing ? 'Close editor' : 'Edit tables'}
+          </button>
+        )}
         <HallLegend />
       </section>
 
       <aside className="panel">
-        <section className="card" aria-labelledby="room-title">
-          <h2 id="room-title">Room</h2>
-          <NumberStepper label="Tables" value={tables.length} min={1} max={MAX_TABLES} onChange={resize} />
-          <NumberStepper
-            label="Places per table"
-            value={perTable}
-            min={1 + Math.max(...tables.map((t) => t.wheelchair_spaces))}
-            max={MAX_PLACES}
-            onChange={setPerTable}
-          />
-          <p className="total"><span>Total places</span> <strong>{places(tables)}</strong></p>
-          <Segmented legend="Stage" options={SIDES} value={hall.stage} onChange={(stage) => setHall({ stage })} />
-          <Segmented legend="Entrance" options={SIDES} value={hall.entrance} onChange={(entrance) => setHall({ entrance })} />
-          <Segmented legend="Dance floor" options={DANCE} value={hall.dance} onChange={(dance) => setHall({ dance })} />
-        </section>
-
-        <section className="card" aria-labelledby="tables-title">
+        {!hasSelection && (
+          <section className="card" aria-labelledby="room-title">
+            <h2 id="room-title">Room</h2>
+            {roomControls}
+          </section>
+        )}
+        <section id="table-settings" className={hasSelection && !editing ? 'card mobile-edit-closed' : 'card'} aria-labelledby="tables-title">
           <div className="card-head">
-            <h2 id="tables-title">
-              {chosen.length === 0 ? 'Tables' : chosen.length === 1 ? `Table ${chosen[0].id}` : `${chosen.length} tables selected`}
+            <h2 ref={heading} tabIndex={-1} id="tables-title">
+              {hasSelection ? selectionLabel : 'Tables'}
             </h2>
             {chosen.length > 0 && (
-              <button type="button" className="ghost small" onClick={() => setPicked(new Set())}>Clear</button>
+              <button type="button" className="ghost small" onClick={() => { setEditing(false); setPicked(new Set()) }}>Clear</button>
             )}
           </div>
 
@@ -160,6 +188,12 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
             </>
           )}
         </section>
+        {hasSelection && (
+          <details className="card room-summary">
+            <summary>Room settings · {tables.length} {tables.length === 1 ? 'table' : 'tables'}</summary>
+            {roomControls}
+          </details>
+        )}
         <NextLink href={nextHref}>Next: add guests</NextLink>
       </aside>
     </div>
