@@ -1,0 +1,35 @@
+# SeatSutra
+
+Constraint-optimised wedding seating. SeatSutra seats 400+ guests with zero rule violations, explains impossible requests in plain words, and replans late RSVPs while moving as few seated guests as possible.
+
+Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day targets: [WEDDING-SEATING-PLAN.md](WEDDING-SEATING-PLAN.md).
+
+## How the engine works
+
+1. **Validate**: reject malformed input, such as rules that name unknown guests.
+2. **Precheck**: catch common impossible cases early, such as more wheelchair users than wheelchair spaces, and explain them.
+3. **Solve**: OR-Tools CP-SAT finds a seating that meets every hard rule (H1-H9), then spends the remaining time lowering preference penalties (S1-S2).
+4. **Check**: an independent validator that shares no code with the solver re-checks the result.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `solver/seating/domain.py` | Guests, tables, rules and input validation |
+| `solver/seating/precheck.py` | Plain-English reasons for common impossible inputs |
+| `solver/seating/model.py` | OR-Tools CP-SAT model |
+| `solver/seating/check.py` | Independent validator and penalty score |
+| `solver/seating/fixtures.py` | 396-guest demo event |
+| `solver/tests/` | Constraint, infeasibility, fallback and scale tests |
+
+## Develop
+
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```sh
+cd solver
+uv venv --python 3.12 .venv
+uv pip install --python .venv -r requirements-dev.txt
+.venv/Scripts/ruff check .      # .venv/bin/ on Linux and macOS
+.venv/Scripts/python -m pytest
+```
