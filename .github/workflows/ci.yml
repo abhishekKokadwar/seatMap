@@ -17,3 +17,21 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest --durations=5
+
+  lambda-image:
+    # Integration: run the real Lambda image locally through the runtime interface emulator.
+    needs: solver
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t seatsutra-solver solver
+      - run: docker run -d --name solver -p 9000:8080 seatsutra-solver
+      - name: Invoke the worked example
+        run: |
+          out=$(curl -sf --retry 10 --retry-connrefused --retry-delay 1 \
+            http://localhost:9000/2015-03-31/functions/function/invocations \
+            -d @solver/tests/data/worked_example.json)
+          echo "$out"
+          echo "$out" | jq -e '.status == "optimal" and .penalty == 1 and .assignment.rohan == "T2"'
+      - if: failure()
+        run: docker logs solver

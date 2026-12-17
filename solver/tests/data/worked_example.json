@@ -1,0 +1,17 @@
+{
+  "guests": [
+    {"id": "nani", "name": "Nani", "needs_warm": true},
+    {"id": "dada", "name": "Dada"},
+    {"id": "arun", "name": "Arun"},
+    {"id": "dev", "name": "Dev"},
+    {"id": "meera", "name": "Meera", "wheelchair": true},
+    {"id": "rohan", "name": "Rohan", "prefers_warm": true}
+  ],
+  "tables": [
+    {"id": "T1", "seats": 3, "wheelchair_spaces": 1, "warm": true},
+    {"id": "T2", "seats": 4}
+  ],
+  "together": [["nani", "dada"]],
+  "apart": [["arun", "dev"]],
+  "time_limit": 10
+}
