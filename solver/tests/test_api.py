@@ -31,8 +31,9 @@ class FakeStepFunctions:
 @pytest.fixture
 def api(monkeypatch):
     monkeypatch.setenv("STATE_MACHINE_ARN", ARN)
+    monkeypatch.setenv("EVENTS_TABLE", "events")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
-    app = importlib.import_module("api.app")
+    app = importlib.import_module("app")
     monkeypatch.setattr(app, "STATE_MACHINE_ARN", ARN)
     monkeypatch.setattr(app, "sfn", FakeStepFunctions())
     return app

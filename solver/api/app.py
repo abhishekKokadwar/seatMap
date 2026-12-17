@@ -1,4 +1,4 @@
-"""HTTP API for the seating workflow: start a run, then poll for its result."""
+"""HTTP API: store events, start a seating run, then poll for its result."""
 
 import base64
 import json
@@ -7,6 +7,8 @@ import re
 import uuid
 
 import boto3
+import events
+from errors import BadRequest
 
 STATE_MACHINE_ARN = os.environ["STATE_MACHINE_ARN"]
 MAX_INPUT_BYTES = 256 * 1024  # Step Functions input limit
@@ -18,12 +20,6 @@ EVENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 RUN_ID = re.compile(r"[0-9a-f]{32}")
 
 sfn = boto3.client("stepfunctions")
-
-
-class BadRequest(Exception):
-    def __init__(self, message: str, status: int = 400):
-        super().__init__(message)
-        self.status = status
 
 
 def _reply(status: int, body: dict) -> dict:
@@ -51,11 +47,15 @@ def _request_body(event: dict) -> dict:
     return body
 
 
+def _event_id(value) -> str:
+    if not isinstance(value, str) or not EVENT_ID.fullmatch(value):
+        raise BadRequest("event_id must be 1-64 letters, digits, '-' or '_'")
+    return value
+
+
 def _workflow_input(body: dict) -> str:
     """Check the envelope only; the solver validates guests, tables and rules."""
-    event_id = body.get("event_id")
-    if not isinstance(event_id, str) or not EVENT_ID.fullmatch(event_id):
-        raise BadRequest("event_id must be 1-64 letters, digits, '-' or '_'")
+    _event_id(body.get("event_id"))
     for key, most in (("guests", MAX_GUESTS), ("tables", MAX_TABLES)):
         if not isinstance(body.get(key), list):
             raise BadRequest(f"{key} must be a list")
@@ -92,8 +92,24 @@ def result(run_id: str) -> dict:
     return _reply(200, {"state": "failed"})  # details stay in the Step Functions console
 
 
+def _event_route(event: dict) -> dict:
+    """Events belong to the signed-in user, taken from the token API Gateway verified."""
+    owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+    route = event["routeKey"]
+    if route == "GET /events":
+        return _reply(200, events.list_all(owner))
+    event_id = _event_id(event["pathParameters"]["id"])
+    if route == "GET /events/{id}":
+        return _reply(200, events.load(owner, event_id))
+    if route == "PUT /events/{id}":
+        return _reply(200, events.save(owner, event_id, _request_body(event)))
+    return _reply(200, events.delete(owner, event_id))
+
+
 def handler(event: dict, context=None) -> dict:
     try:
+        if "/events" in event["routeKey"]:
+            return _event_route(event)
         if event["routeKey"] == "POST /seatings":
             return start(event)
         return result(event["pathParameters"]["id"])

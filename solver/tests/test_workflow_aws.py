@@ -107,12 +107,12 @@ def token(outputs):
         cognito.admin_delete_user(**user)
 
 
-def call(url, body=None, token=None):
+def call(url, body=None, token=None, method=None):
     data = None if body is None else json.dumps(body).encode()
     headers = {"content-type": "application/json"}
     if token:
         headers["authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, data, headers)
+    request = urllib.request.Request(url, data, headers, method=method)
     with urllib.request.urlopen(request, timeout=30) as reply:
         return reply.status, json.load(reply)
 
@@ -154,3 +154,26 @@ def test_api_rejects_a_bad_request(outputs, token):
     with pytest.raises(urllib.error.HTTPError) as e:
         call(f"{outputs['SeatingApiUrl']}/seatings", {"event_id": "demo"}, token)
     assert e.value.code == 400
+
+
+def test_events_are_saved_per_revision(outputs, token):
+    """Each test run signs in as a new user, so its events are invisible to everyone else."""
+    events = f"{outputs['SeatingApiUrl']}/events"
+    url = f"{events}/{uuid.uuid4()}"
+    event = {"name": "Test wedding", "date": "2026-12-20", "guests": [], "tables": []}
+    try:
+        assert call(url, {"rev": 0, "event": event}, token, "PUT") == (200, {"rev": 1})
+        assert call(url, token=token) == (200, {"rev": 1, "event": event})
+        assert [e["name"] for e in call(events, token=token)[1]["events"]] == ["Test wedding"]
+        with pytest.raises(urllib.error.HTTPError) as e:
+            call(url, {"rev": 0, "event": event}, token, "PUT")
+        assert e.value.code == 409
+    finally:
+        assert call(url, token=token, method="DELETE")[0] == 200
+    assert call(events, token=token)[1]["events"] == []
+
+
+def test_events_require_sign_in(outputs):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        call(f"{outputs['SeatingApiUrl']}/events")
+    assert e.value.code == 401

@@ -25,6 +25,17 @@ Resources:
         - { AttributeName: event_id, KeyType: HASH }
         - { AttributeName: plan_id, KeyType: RANGE }
 
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: owner, AttributeType: S }
+        - { AttributeName: event_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: owner, KeyType: HASH }
+        - { AttributeName: event_id, KeyType: RANGE }
+
   SeatingWorkflow:
     Type: AWS::Serverless::StateMachine
     Properties:
@@ -109,7 +120,7 @@ Resources:
         AllowOrigins:
           - http://localhost:5173
           - http://localhost:4173
-        AllowMethods: [GET, POST]
+        AllowMethods: [GET, POST, PUT, DELETE]
         AllowHeaders: [authorization, content-type]
       Auth:
         DefaultAuthorizer: SignedIn
@@ -138,7 +149,9 @@ Resources:
       Environment:
         Variables:
           STATE_MACHINE_ARN: !Ref SeatingWorkflow
+          EVENTS_TABLE: !Ref EventsTable
       Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref EventsTable }
         - Statement:
             - Effect: Allow
               Action: states:StartExecution
@@ -153,6 +166,18 @@ Resources:
         Result:
           Type: HttpApi
           Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: "/seatings/{id}" }
+        ListEvents:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: /events }
+        LoadEvent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: "/events/{id}" }
+        SaveEvent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: PUT, Path: "/events/{id}" }
+        DeleteEvent:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: DELETE, Path: "/events/{id}" }
     Metadata:
       SkipBuild: true  # no dependencies beyond the runtime's boto3
 
