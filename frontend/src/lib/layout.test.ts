@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { H, layoutHall, nearest, W, type Dance, type Side } from './layout'
+
+const sides: Side[] = ['top', 'right', 'bottom', 'left']
+const dances: Dance[] = ['centre', 'stage', 'none']
+
+describe('layoutHall', () => {
+  it('fits every table inside the hall with no overlaps, for any setup and size', () => {
+    for (const stage of sides)
+      for (const entrance of sides)
+        for (const dance of dances)
+          for (const count of [1, 2, 7, 12, 40, 63, 100]) {
+            const { points, radius, dance: floor, stage: s } = layoutHall({ stage, entrance, dance }, count)
+            const label = `${stage}/${entrance}/${dance}/${count}`
+            expect(points, label).toHaveLength(count)
+            for (const [i, p] of points.entries()) {
+              expect(p.x - radius, label).toBeGreaterThan(20)
+              expect(p.x + radius, label).toBeLessThan(W - 20)
+              expect(p.y - radius, label).toBeGreaterThan(20)
+              expect(p.y + radius, label).toBeLessThan(H - 20)
+              for (const q of points.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y), label).toBeGreaterThanOrEqual(2 * radius - 0.01)
+              for (const r of [floor, s])
+                if (r) expect(p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h, label).toBe(false)
+            }
+          }
+  })
+
+  it('centres a last row that is not full', () => {
+    const { points } = layoutHall({ stage: 'top', entrance: 'bottom', dance: 'none' }, 40)
+    const last = points.filter((p) => p.y === points.at(-1)!.y)
+    expect(last.reduce((n, p) => n + p.x, 0) / last.length).toBeCloseTo(W / 2)
+  })
+
+  it('picks the row along a wall', () => {
+    const plan = layoutHall({ stage: 'top', entrance: 'bottom', dance: 'centre' }, 12)
+    const stage = nearest('top', plan)
+    expect(stage).toContain(0)
+    expect(nearest('bottom', plan)).toContain(11)
+    expect(new Set(stage.map((i) => plan.points[i].y)).size).toBe(1)
+  })
+})
