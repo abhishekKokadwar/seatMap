@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+﻿import { expect, test, type Page } from '@playwright/test'
 import { fakeAws } from './fakeAws'
 
 const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click()
@@ -112,7 +112,7 @@ test('places per table, table groups and the sticky bar', async ({ page }) => {
   // Scrolling the settings leaves the hall where it is, and the steps never leave the screen.
   await page.setViewportSize({ width: 1366, height: 680 })
   await entrance.click()
-  await page.getByRole('heading', { name: 'Room' }).hover()
+  await page.locator('#tables-title').hover()
   const hall = page.getByRole('heading', { name: 'Your hall' })
   const before = (await hall.boundingBox())!.y
   await page.mouse.wheel(0, 400)
@@ -166,3 +166,30 @@ test.describe('on a phone', () => {
     }
   })
 })
+
+
+for (const [device, width, height] of [['laptop', 1366, 768], ['phone', 390, 844]] as const) {
+  test(`editing multiple tables on a ${device}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await fakeAws(page)
+    await signIn(page)
+    await press(page, 'Try the sample wedding')
+    for (const id of ['T01', 'T02', 'T03', 'T04']) await page.locator(`[data-table="${id}"]`).click()
+    const heading = page.getByRole('heading', { name: '4 tables selected' })
+    const room = page.getByText('Room settings · 40 tables', { exact: true })
+    if (device === 'phone') {
+      await expect(heading).toBeHidden()
+      const edit = page.getByRole('button', { name: '4 tables selected · Edit tables' })
+      await expect(edit).toBeInViewport()
+      await edit.click()
+      await expect(heading).toBeFocused()
+    }
+    await expect(heading).toBeInViewport()
+    await expect(page.getByRole('textbox', { name: 'Places per table' })).toBeHidden()
+    await press(page, 'More: Seats at each')
+    await room.click()
+    await expect(page.getByRole('textbox', { name: 'Places per table' })).toBeVisible()
+    await press(page, 'Clear')
+    await expect(page.getByRole('heading', { name: 'Room', exact: true })).toBeVisible()
+  })
+}
