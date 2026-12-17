@@ -1,4 +1,4 @@
-﻿# Ek Seat Aur · Winter wedding seating plan
+﻿# SeatMap · Winter wedding seating plan
 
 ## The wedding-day promise
 

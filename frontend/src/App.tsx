@@ -98,7 +98,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <img src="/favicon.svg" alt="" width={28} height={28} />
-          SeatSutra
+          SeatMap
         </div>
         <div className="event">
           <h1>Mehta wedding</h1>
@@ -284,7 +284,7 @@ function Lookup({ state }: { state: State }) {
       <button
         className="secondary"
         disabled={!live}
-        onClick={() => live && download(`seatsutra-published-v${live.version}.csv`, rosterCsv(live.assignment, scenario.guests))}
+        onClick={() => live && download(`seatmap-published-v${live.version}.csv`, rosterCsv(live.assignment, scenario.guests))}
       >
         <Download size={16} aria-hidden /> Download published roster
       </button>
