@@ -22,7 +22,7 @@ Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day t
 | `solver/seating/fixtures.py` | 396-guest demo event |
 | `solver/tests/` | Constraint, brute-force, infeasibility, fallback, handler and scale tests |
 | `solver/handler.py`, `solver/Dockerfile` | AWS Lambda entry point and container image |
-| `solver/template.yml` | AWS SAM template for the solver function |
+| `solver/template.yml` | AWS SAM template: solver function, Step Functions workflow, plans table |
 | `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
 | `frontend/` | Vite + React demo: hall map, five-step flow, usher lookup |
 
@@ -50,6 +50,16 @@ npm test           # unit and component tests
 npx playwright install chromium && npm run e2e
 ```
 
+## Workflow on AWS
+
+Step Functions runs the solver and decides what happens to the result:
+
+1. **Solve seating** calls the solver function, retrying transient AWS errors.
+2. **Seating found?** checks the status.
+3. **Save plan** writes a valid seating to DynamoDB, or **Explain why not** returns the reasons and saves nothing.
+
+The input is the solver's JSON plus an `event_id`.
+
 ## Deploy
 
 Needs Docker running, the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) and AWS credentials (`aws configure`).
@@ -63,3 +73,9 @@ sam remote invoke SolverFunction --stack-name seatmap --event-file tests/data/wo
 ```
 
 Both invokes should return `"status": "optimal"` with `"penalty": 1`. `sam logs --stack-name seatmap` shows the function's logs, and `sam delete --stack-name seatmap` removes the deployment.
+
+Test the deployed workflow. CI skips these tests because they need AWS credentials:
+
+```sh
+SEATMAP_STACK=seatmap .venv/Scripts/python -m pytest tests/test_workflow_aws.py
+```
