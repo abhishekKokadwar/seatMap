@@ -25,7 +25,7 @@ Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day t
 | `solver/api/` | HTTP API: stores events, starts the workflow and returns its result |
 | `solver/template.yml` | AWS SAM template: solver and API functions, sign-in, Step Functions workflow, events and plans tables |
 | `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
-| `frontend/` | Vite + React demo: hall map, five-step flow, usher lookup |
+| `frontend/` | Vite + React app: events, hall setup, guest list, rules and seating. `#/demo` plays a recorded example without signing in |
 
 ## Develop
 
@@ -46,10 +46,13 @@ Needs Node 24.
 ```sh
 cd frontend
 npm ci
+cp .env.example .env.local   # then fill in the stack outputs
 npm run dev        # http://localhost:5173
 npm test           # unit and component tests
 npx playwright install chromium && npm run e2e
 ```
+
+The browser tests answer sign-in and API calls themselves (`e2e/fakeAws.ts`), so they need no AWS account.
 
 ## Workflow on AWS
 
