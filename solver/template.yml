@@ -14,6 +14,80 @@ Resources:
       DockerContext: .
       Dockerfile: Dockerfile
 
+  PlansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: event_id, AttributeType: S }
+        - { AttributeName: plan_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: event_id, KeyType: HASH }
+        - { AttributeName: plan_id, KeyType: RANGE }
+
+  SeatingWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref SolverFunction }
+        - DynamoDBWritePolicy: { TableName: !Ref PlansTable }
+      DefinitionSubstitutions:
+        SolverArn: !GetAtt SolverFunction.Arn
+        PlansTable: !Ref PlansTable
+      Definition:
+        QueryLanguage: JSONata
+        TimeoutSeconds: 300
+        StartAt: Solve seating
+        States:
+          Solve seating:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Arguments:
+              FunctionName: ${SolverArn}
+              Payload: "{% $states.input %}"
+            Assign:
+              event_id: "{% $states.input.event_id %}"
+              plan_id: "{% $states.context.Execution.StartTime & '#' & $states.context.Execution.Name %}"
+            Output: "{% $states.result.Payload %}"
+            Retry:
+              - ErrorEquals:
+                  - Lambda.ServiceException
+                  - Lambda.AWSLambdaException
+                  - Lambda.SdkClientException
+                  - Lambda.TooManyRequestsException
+                IntervalSeconds: 2
+                BackoffRate: 2
+                MaxAttempts: 3
+            Next: Seating found?
+          Seating found?:
+            Type: Choice
+            Choices:
+              - Condition: "{% $states.input.status in ['optimal', 'feasible'] %}"
+                Next: Save plan
+            Default: Explain why not
+          Save plan:
+            Type: Task
+            Resource: arn:aws:states:::dynamodb:putItem
+            Arguments:
+              TableName: ${PlansTable}
+              Item:
+                event_id: { S: "{% $event_id %}" }
+                plan_id: { S: "{% $plan_id %}" }
+                status: { S: "{% $states.input.status %}" }
+                penalty: { N: "{% $string($states.input.penalty) %}" }
+                assignment: { S: "{% $string($states.input.assignment) %}" }
+            Output: "{% $merge([$states.input, {'plan_id': $plan_id}]) %}"
+            End: true
+          Explain why not:
+            Type: Succeed
+            Output:
+              status: "{% $states.input.status %}"
+              messages: "{% $states.input.messages %}"
+
 Outputs:
   SolverFunctionName:
     Value: !Ref SolverFunction
+  SeatingWorkflowArn:
+    Value: !Ref SeatingWorkflow
+  PlansTableName:
+    Value: !Ref PlansTable

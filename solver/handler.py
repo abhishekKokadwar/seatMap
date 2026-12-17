@@ -6,7 +6,7 @@ from seating.check import violations
 from seating.domain import Event, Guest, Table
 from seating.model import solve
 
-MAX_TIME_LIMIT = 60.0  # keep below the function timeout in template.yaml
+MAX_TIME_LIMIT = 60.0  # keep below the function timeout in template.yml
 
 
 def _build(cls, raw: dict):
