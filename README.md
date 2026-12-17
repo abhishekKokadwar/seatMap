@@ -91,7 +91,7 @@ sam remote invoke SolverFunction --stack-name seatmap --event-file tests/data/wo
 
 Both invokes should return `"status": "optimal"` with `"penalty": 1`. `sam logs --stack-name seatmap` shows the function's logs, and `sam delete --stack-name seatmap` removes the deployment.
 
-Test the deployed workflow. CI skips these tests because they need AWS credentials:
+Test the deployed workflow. CI runs these tests on `main` with a short-lived AWS login (`LiveTestRole`, whose ARN is the repository secret `AWS_LIVE_TEST_ROLE`). They test whatever is deployed, so after a deploy rerun them from the Actions tab or locally:
 
 ```sh
 SEATMAP_STACK=seatmap .venv/Scripts/python -m pytest tests/test_workflow_aws.py
