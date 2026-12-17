@@ -31,6 +31,33 @@ def solve(event: Event, time_limit: float = 20.0) -> Result:
     if problems := precheck(event):
         return Result("infeasible", messages=problems)
 
+    m, x, penalties = build_model(event)
+    started = time.monotonic()
+    first = _solver(time_limit)
+    status = first.solve(m)  # no objective yet: feasibility only
+    if status == cp_model.INFEASIBLE:
+        return Result("infeasible", messages=[NO_SEATING])
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        return Result("unknown", messages=[TIMED_OUT])
+    fallback = {g: t for (g, t), var in x.items() if first.value(var)}
+
+    for (g, t), var in x.items():
+        m.add_hint(var, fallback[g] == t)
+    m.minimize(sum(penalties))
+    best = _solver(max(time_limit - (time.monotonic() - started), 1.0))
+    status = best.solve(m)
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        found = {g: t for (g, t), var in x.items() if best.value(var)}
+        if penalty(event, found) <= penalty(event, fallback):
+            return Result(
+                "optimal" if status == cp_model.OPTIMAL else "feasible",
+                assignment=found,
+                penalty=penalty(event, found),
+            )
+    return Result("feasible", assignment=fallback, penalty=penalty(event, fallback))
+
+
+def build_model(event: Event):
     m = cp_model.CpModel()
     x = {
         (g.id, t.id): m.new_bool_var(f"x_{g.id}_{t.id}")
@@ -68,32 +95,12 @@ def solve(event: Event, time_limit: float = 20.0) -> Result:
             continue
         used = []
         for t in event.tables:
+            if not any((g, t.id) in x for g in members):
+                continue
             u = m.new_bool_var(f"h_{name}_{t.id}")
             for g in members:
                 if (g, t.id) in x:
                     m.add_implication(x[g, t.id], u)
             used.append(u)
         penalties.append(sum(used) - 1)
-    started = time.monotonic()
-    first = _solver(time_limit)
-    status = first.solve(m)  # no objective yet: feasibility only
-    if status == cp_model.INFEASIBLE:
-        return Result("infeasible", messages=[NO_SEATING])
-    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return Result("unknown", messages=[TIMED_OUT])
-    fallback = {g: t for (g, t), var in x.items() if first.value(var)}
-
-    for (g, t), var in x.items():
-        m.add_hint(var, fallback[g] == t)
-    m.minimize(sum(penalties))
-    best = _solver(max(time_limit - (time.monotonic() - started), 1.0))
-    status = best.solve(m)
-    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        found = {g: t for (g, t), var in x.items() if best.value(var)}
-        if penalty(event, found) <= penalty(event, fallback):
-            return Result(
-                "optimal" if status == cp_model.OPTIMAL else "feasible",
-                assignment=found,
-                penalty=penalty(event, found),
-            )
-    return Result("feasible", assignment=fallback, penalty=penalty(event, fallback))
+    return m, x, penalties

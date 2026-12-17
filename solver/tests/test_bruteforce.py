@@ -68,3 +68,26 @@ def test_solver_matches_exhaustive_search(seed):
         assert result.status == "optimal"
         assert violations(event, result.assignment) == []
         assert result.penalty == expected
+
+
+@pytest.mark.parametrize("seed", range(100))
+def test_repair_matches_exhaustive_search(seed):
+    from seating.repair import repair
+
+    event = random_event(seed)
+    ids = [g.id for g in event.guests]
+    tables = [t.id for t in event.tables]
+    previous = {g: tables[i % len(tables)] for i, g in enumerate(ids[:-1])}
+    scores = []
+    for combo in itertools.product(tables, repeat=len(ids)):
+        assignment = dict(zip(ids, combo, strict=True))
+        if not violations(event, assignment):
+            moves = sum(assignment[g] != t for g, t in previous.items())
+            scores.append((moves, penalty(event, assignment)))
+    result = repair(event, previous)
+    if scores:
+        assert (result.moves, result.penalty) == min(scores)
+        assert result.minimum_moves_proven
+        assert not violations(event, result.assignment)
+    else:
+        assert result.status == "infeasible"
