@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import App from './App'
+import Demo from './Demo'
 
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 
-describe('App', () => {
+describe('guided example', () => {
   it('runs the demo from first seating to a blocked replan', async () => {
-    render(<App />)
+    render(<Demo />)
     expect(screen.getByTestId('seated')).toHaveTextContent('0 / 396')
 
     await click('Generate seating')
@@ -31,7 +31,7 @@ describe('App', () => {
   })
 
   it('lets ushers search only the published plan', async () => {
-    render(<App />)
+    render(<Demo />)
     expect(screen.getByLabelText('Find a guest')).toBeDisabled()
     await click('Generate seating')
     expect(screen.getByLabelText('Find a guest')).toBeDisabled() // a draft is not visible to ushers

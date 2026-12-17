@@ -11,10 +11,15 @@ import {
 } from 'lucide-react'
 import { useMemo, useReducer, useState } from 'react'
 import { counters, initialState, step, stepOf, STEPS, type Action, type State } from './flow'
-import { Hall } from './Hall'
-import { diff, findGuests, occupancy, rosterCsv, summary } from './plan'
+import { Hall, HallLegend } from '../components/Hall'
+import { download } from '../lib/download'
+import type { HallSetup } from '../lib/layout'
+import { diff, findGuests, rosterCsv, summary } from '../lib/plan'
+import './demo.css'
 import { scenario } from './scenario'
 
+const setup: HallSetup = { stage: 'top', entrance: 'bottom', dance: 'centre' }
+const NOBODY = {}
 const names = Object.fromEntries(scenario.guests.map((g) => [g.id, g.name]))
 
 const COPY: Record<State['stage'], { title: string; text: string; action?: [Action, string] }> = {
@@ -61,14 +66,7 @@ function groupArrivals(ids: string[], assignment: Record<string, string>) {
   return [...byTable].map(([table, ids]) => ({ table, ids }))
 }
 
-function download(filename: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: filename })
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export default function App() {
+export default function Demo() {
   const [state, dispatch] = useReducer((s: State, a: Action) => step(s, a), undefined, () => initialState())
   const [overview, setOverview] = useState(false) // user chose "Show whole hall" during preview
   const act = (action: Action) => {
@@ -96,11 +94,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <a className="brand" href="#/">
           <img src="/favicon.svg" alt="" width={28} height={28} />
           SeatMap
-        </div>
-        <div className="event">
+        </a>
+        <div className="demo-event">
           <h1>Mehta wedding</h1>
           <p>Winter reception · 40 tables · 400 places</p>
         </div>
@@ -128,7 +126,7 @@ export default function App() {
 
       <main className="layout">
         <section className="card hall-card" aria-labelledby="hall-title">
-          <div className="hall-head">
+          <div className="card-head">
             <h2 id="hall-title">Hall plan</h2>
             <span className="showing">
               {plan ? `Showing v${plan.version} ${draft ? (draft.version === 1 ? 'draft' : 'preview') : 'published'}` : 'No seating yet'}
@@ -140,20 +138,17 @@ export default function App() {
             )}
           </div>
           <Hall
+            setup={setup}
             tables={scenario.tables}
-            occupied={plan ? occupancy(plan.assignment) : {}}
+            guests={scenario.guests}
+            assignment={plan?.assignment ?? NOBODY}
             stagger={stage === 'drafted'}
             arrivals={arrivals}
             moves={moves}
             focus={focus}
             zoomDelayMs={overview ? 0 : 700}
           />
-          <ul className="legend" aria-label="Legend">
-            <li><span className="swatch warm" /> Warm table</li>
-            <li><span className="swatch cold" /> Draughty table</li>
-            <li><span className="swatch wheelchair" /> Wheelchair space</li>
-            <li><span className="swatch changed" /> Changed in preview</li>
-          </ul>
+          <HallLegend also="changed" />
         </section>
 
         <aside className="panel">

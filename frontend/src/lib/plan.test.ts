@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { diff, findGuests, occupancy, rosterCsv, summary } from './plan'
-import { scenario } from './scenario'
-import type { Guest } from './scenario'
+import { diff, findGuests, rosterCsv, summary } from './plan'
+import { scenario } from '../demo/scenario'
+import type { Assignment, Guest } from './event'
+
+const occupancy = (assignment: Assignment) => {
+  const counts: Record<string, number> = {}
+  for (const table of Object.values(assignment)) counts[table] = (counts[table] ?? 0) + 1
+  return counts
+}
 
 const guest = (id: string, name: string) => ({ id, name }) as Guest
 

@@ -1,4 +1,5 @@
-import { scenario as demo, type Assignment, type Scenario } from './scenario'
+import type { Assignment } from '../lib/event'
+import { scenario as demo, type Scenario } from './scenario'
 
 export type Plan = { version: number; assignment: Assignment }
 
