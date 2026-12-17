@@ -1,4 +1,4 @@
-"""End-to-end tests for the deployed Step Functions workflow.
+"""End-to-end tests for the deployed workflow and HTTP API.
 
 They call real AWS, so they only run when SEATMAP_STACK names a deployed stack:
     SEATMAP_STACK=seatmap pytest tests/test_workflow_aws.py
@@ -7,6 +7,8 @@ They call real AWS, so they only run when SEATMAP_STACK names a deployed stack:
 import json
 import os
 import time
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -80,3 +82,31 @@ def test_impossible_seating_is_explained_and_not_saved(outputs, payload, saved_p
     assert out["status"] == "infeasible"
     assert out["messages"] == ["2 guests need a wheelchair space; the venue has 1."]
     assert saved_plans() == []
+
+
+def call(url, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data, {"content-type": "application/json"})
+    with urllib.request.urlopen(request, timeout=30) as reply:
+        return reply.status, json.load(reply)
+
+
+def test_api_starts_a_run_and_returns_its_result(outputs, payload, saved_plans):
+    url = f"{outputs['SeatingApiUrl']}/seatings"
+    status, started = call(url, payload)
+    assert status == 202
+
+    deadline = time.monotonic() + 60
+    while (reply := call(f"{url}/{started['id']}")[1])["state"] == "running":
+        assert time.monotonic() < deadline, "run did not finish"
+        time.sleep(1)
+
+    assert reply["state"] == "done"
+    assert reply["result"]["assignment"]["rohan"] == "T2"
+    assert [p["plan_id"] for p in saved_plans()] == [reply["result"]["plan_id"]]
+
+
+def test_api_rejects_a_bad_request(outputs):
+    with pytest.raises(urllib.error.HTTPError) as e:
+        call(f"{outputs['SeatingApiUrl']}/seatings", {"event_id": "demo"})
+    assert e.value.code == 400

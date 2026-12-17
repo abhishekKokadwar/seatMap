@@ -1,0 +1,114 @@
+"""Unit tests for the HTTP API, with a fake Step Functions client."""
+
+import base64
+import importlib
+import json
+
+import pytest
+
+ARN = "arn:aws:states:ap-south-1:123456789012:stateMachine:seating"
+BODY = {"event_id": "demo", "guests": [{"id": "a"}], "tables": [{"id": "T1", "seats": 2}]}
+
+
+class FakeStepFunctions:
+    class exceptions:
+        class ExecutionDoesNotExist(Exception):
+            pass
+
+    def __init__(self):
+        self.started = []
+        self.runs = {}
+
+    def start_execution(self, **kwargs):
+        self.started.append(kwargs)
+
+    def describe_execution(self, executionArn):
+        if executionArn not in self.runs:
+            raise self.exceptions.ExecutionDoesNotExist
+        return self.runs[executionArn]
+
+
+@pytest.fixture
+def api(monkeypatch):
+    monkeypatch.setenv("STATE_MACHINE_ARN", ARN)
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+    app = importlib.import_module("api.app")
+    monkeypatch.setattr(app, "STATE_MACHINE_ARN", ARN)
+    monkeypatch.setattr(app, "sfn", FakeStepFunctions())
+    return app
+
+
+def post(api, body, **extra):
+    raw = body if isinstance(body, str) else json.dumps(body)
+    reply = api.handler({"routeKey": "POST /seatings", "body": raw} | extra)
+    return reply["statusCode"], json.loads(reply["body"])
+
+
+def get(api, run_id):
+    reply = api.handler({"routeKey": "GET /seatings/{id}", "pathParameters": {"id": run_id}})
+    return reply["statusCode"], json.loads(reply["body"])
+
+
+def test_start_runs_the_workflow_and_returns_its_id(api):
+    status, reply = post(api, BODY)
+    [run] = api.sfn.started
+    assert (status, reply) == (202, {"id": run["name"]})
+    assert run["stateMachineArn"] == ARN
+    assert json.loads(run["input"]) == BODY | {"time_limit": 10}
+
+
+def test_start_accepts_a_base64_body(api):
+    encoded = base64.b64encode(json.dumps(BODY).encode()).decode()
+    assert post(api, encoded, isBase64Encoded=True)[0] == 202
+
+
+def test_time_limit_is_capped(api):
+    post(api, BODY | {"time_limit": 60})
+    assert json.loads(api.sfn.started[0]["input"])["time_limit"] == 20
+
+
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [
+        ("", 400),
+        ("{not json", 400),
+        ('{"time_limit": NaN}', 400),
+        ([], 400),
+        ({k: v for k, v in BODY.items() if k != "event_id"}, 400),
+        (BODY | {"event_id": "a/b"}, 400),
+        (BODY | {"guests": "everyone"}, 400),
+        (BODY | {"time_limit": "long"}, 400),
+        (BODY | {"time_limit": True}, 400),
+        (BODY | {"guests": [{"id": str(i)} for i in range(1001)]}, 413),
+        (BODY | {"tables": [{"id": str(i), "seats": 1} for i in range(101)]}, 413),
+        (BODY | {"guests": [{"id": "a", "name": "x" * 300_000}]}, 413),
+    ],
+)
+def test_bad_requests_never_start_a_run(api, body, status):
+    got, reply = post(api, body)
+    assert got == status
+    assert reply["error"]
+    assert api.sfn.started == []
+
+
+@pytest.mark.parametrize(
+    ("run", "expected"),
+    [
+        ({"status": "RUNNING"}, {"state": "running"}),
+        (
+            {"status": "SUCCEEDED", "output": '{"status": "optimal"}'},
+            {"state": "done", "result": {"status": "optimal"}},
+        ),
+        ({"status": "FAILED", "cause": "internal detail"}, {"state": "failed"}),
+        ({"status": "TIMED_OUT"}, {"state": "failed"}),
+    ],
+)
+def test_result_reports_the_run_state(api, run, expected):
+    run_id = "0" * 32
+    api.sfn.runs[f"arn:aws:states:ap-south-1:123456789012:execution:seating:{run_id}"] = run
+    assert get(api, run_id) == (200, expected)
+
+
+@pytest.mark.parametrize("run_id", ["f" * 32, "not-an-id"])
+def test_unknown_result_is_404(api, run_id):
+    assert get(api, run_id) == (404, {"error": "seating not found"})
