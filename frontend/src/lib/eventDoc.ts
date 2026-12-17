@@ -29,6 +29,8 @@ export class EventDoc {
     return () => void this.listeners.delete(notify)
   }
 
+  get revision() { return this.rev }
+
   get = () => this.snapshot
 
   private set(next: Partial<Snapshot>) {

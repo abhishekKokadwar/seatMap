@@ -163,7 +163,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         {step === 'hall' && <HallStep {...props} nextHref={`#/events/${doc.id}/guests`} />}
         {step === 'guests' && <GuestsStep {...props} nextHref={`#/events/${doc.id}/rules`} />}
         {step === 'rules' && <RulesStep {...props} nextHref={`#/events/${doc.id}/seating`} />}
-        {step === 'seating' && <SeatingStep event={event} run={run} generate={generate} base={`#/events/${doc.id}`} />}
+        {step === 'seating' && <SeatingStep eventId={doc.id} savedRev={save === 'saved' ? doc.revision : null} event={event} run={run} generate={generate} base={`#/events/${doc.id}`} />}
       </main>
 
       <div className="toast-area" role="status">
