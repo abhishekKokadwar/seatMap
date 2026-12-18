@@ -1785,3 +1785,16 @@ dialog::backdrop {
   .button.mobile-edit { display: inline-flex; align-self: flex-start; }
   .card.mobile-edit-closed { display: none; }
 }
+
+.review h2 {
+  color: var(--primary);
+  font-size: 1.5rem;
+}
+
+.review ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  max-height: 24vh;
+  overflow-y: auto;
+  line-height: 1.7;
+}

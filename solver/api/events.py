@@ -136,8 +136,14 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
     item = table.get_item(Key=key, ConsistentRead=True).get("Item")
     if item is None:
         raise BadRequest("event not found", 404)
-    if "publication" in item:
-        return {"publication": json.loads(item["publication"])}
+    current = json.loads(item["publication"]) if "publication" in item else None
+    base = body.get("baseVersion", 0)
+    if type(base) is not int or base < 0:
+        raise BadRequest("Invalid publication version")
+    if current and base == 0:
+        return {"publication": current}
+    if base != (current["version"] if current else 0):
+        raise BadRequest("The published plan changed. Reload before publishing.", 409)
     if type(body.get("rev")) is not int or body["rev"] != item["rev"]:
         raise BadRequest("The event changed. Reload before publishing.", 409)
     event = json.loads(item["data"])
@@ -146,6 +152,7 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
     if (
         not isinstance(seating, dict)
         or seating.get("status") not in ("feasible", "optimal")
+        or seating.get("baseVersion", 0) != base
         or seating.get("stale", True)
         or not event["guests"]
         or not isinstance(assignment, dict)
@@ -167,7 +174,7 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
     ):
         raise BadRequest("Every guest needs an assigned table before publishing.", 409)
     publication = {
-        "version": 1,
+        "version": base + 1,
         "guests": [{"id": g["id"], "name": g["name"]} for g in guests],
         "assignment": assignment,
     }
@@ -175,9 +182,11 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
         table.update_item(
             Key=key,
             UpdateExpression="SET publication = :snapshot",
-            ConditionExpression="rev = :rev AND attribute_not_exists(publication)",
+            ConditionExpression="rev = :rev AND "
+            + ("publication = :previous" if current else "attribute_not_exists(publication)"),
             ExpressionAttributeValues={
                 ":rev": body["rev"],
+                **({":previous": item["publication"]} if current else {}),
                 ":snapshot": json.dumps(publication, ensure_ascii=False, separators=(",", ":")),
             },
         )
@@ -186,7 +195,7 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
         if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
             raise
         latest = published(owner, event_id)
-        if latest["publication"]:
+        if latest["publication"] and latest["publication"] == publication:
             return latest
         raise BadRequest("The event changed. Reload before publishing.", 409) from None
     return {"publication": publication}

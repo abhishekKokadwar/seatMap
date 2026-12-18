@@ -23,7 +23,7 @@ class FakeTable:
         values = ExpressionAttributeValues
         item = self.items.get(key, {})
         if item.get("rev") != values.get(":rev") or (
-            ":snapshot" in values and "publication" in item
+            ":snapshot" in values and item.get("publication") != values.get(":previous")
         ):
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
         if ":snapshot" in values:
@@ -177,3 +177,19 @@ def test_publication_requires_complete_current_seating(call, change):
     save(call, event=SEATED | {"seating": SEATED["seating"] | change})
     assert call(PUBLISH, "e1", {"rev": 1})[0] == 409
     assert call(ROSTER, "e1")[1]["publication"] is None
+
+
+def test_publish_repair_checks_both_revision_and_publication(call):
+    save(call, event=SEATED)
+    first = call(PUBLISH, "e1", {"rev": 1})[1]
+    draft = SEATED | {"seating": SEATED["seating"] | {"baseVersion": 1, "assignment": {"a": "T02"}}}
+    save(call, rev=1, event=draft)
+    assert call(ROSTER, "e1")[1] == first
+    assert call(PUBLISH, "e1", {"rev": 1, "baseVersion": 1})[0] == 409
+    status, result = call(PUBLISH, "e1", {"rev": 2, "baseVersion": 1})
+    assert status == 200 and result["publication"]["version"] == 2
+    assert result["publication"]["assignment"] == {"a": "T02"}
+    save(call, rev=2, event=draft)
+    for version in (1, 2):
+        assert call(PUBLISH, "e1", {"rev": 3, "baseVersion": version})[0] == 409
+    assert call(ROSTER, "e1")[1] == result

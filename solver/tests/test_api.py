@@ -121,7 +121,7 @@ def test_repair_uses_only_the_callers_published_plan(api, monkeypatch):
 
     def published(owner, event_id):
         assert (owner, event_id) == ("asha", "demo")
-        return {"publication": {"assignment": {"a": "T1"}}}
+        return {"publication": {"version": 1, "assignment": {"a": "T1"}}}
 
     monkeypatch.setattr(api.events, "published", published)
     assert post(api, body, requestContext=context)[0] == 202

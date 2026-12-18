@@ -163,7 +163,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         {step === 'hall' && <HallStep {...props} nextHref={`#/events/${doc.id}/guests`} />}
         {step === 'guests' && <GuestsStep {...props} nextHref={`#/events/${doc.id}/rules`} />}
         {step === 'rules' && <RulesStep {...props} nextHref={`#/events/${doc.id}/seating`} />}
-        {step === 'seating' && <SeatingStep eventId={doc.id} savedRev={save === 'saved' ? doc.revision : null} event={event} run={run} generate={generate} base={`#/events/${doc.id}`} />}
+        {step === 'seating' && <SeatingStep eventId={doc.id} savedRev={save === 'saved' ? doc.revision : null} event={event} run={run} generate={generate} update={doc.update} base={`#/events/${doc.id}`} />}
       </main>
 
       <div className="toast-area" role="status">
@@ -221,19 +221,22 @@ function useSolver(doc: EventDoc) {
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
 
-  const generate = useCallback(async () => {
+  const generate = useCallback(async (baseVersion?: number) => {
     abort.current?.abort()
     const { signal } = (abort.current = new AbortController())
     const sent = doc.get().event
     const started = Date.now()
     setRun({ state: 'solving', started })
     try {
-      const result = await solve(doc.id, sent, signal)
+      const result = await solve(doc.id, sent, signal, baseVersion)
       if ((result.status === 'optimal' || result.status === 'feasible') && result.assignment) {
         const { status, assignment } = result
         const seconds = Math.round((Date.now() - started) / 100) / 10
         // Edits made while it ran mean this seating already needs another look.
-        doc.update((now) => ({ ...now, seating: { status, assignment, seconds, stale: !sameSolverInput(sent, now) } }))
+        doc.update((now) => ({ ...now, seating: {
+          status, assignment, seconds, stale: !sameSolverInput(sent, now),
+          baseVersion, minimumMovesProven: result.minimum_moves_proven,
+        } }))
         setRun({ state: 'idle', fresh: true })
       } else if (result.status === 'infeasible')
         setRun({ state: 'blocked', messages: result.messages, input: sent })

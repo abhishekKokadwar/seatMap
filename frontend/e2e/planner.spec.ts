@@ -196,7 +196,32 @@ for (const [device, width, height] of [['laptop', 1366, 768], ['phone', 390, 844
 }
 
 test('published v1 survives reload and four later confirmations', async ({ page }) => {
-  await fakeAws(page)
+  test.setTimeout(60000)
+  let original: Record<string, string> = {}
+  let timeout = true
+  await fakeAws(page, ({ guests, repair, baseVersion }, result) => {
+    const seats = result.assignment
+    if (!seats) return result
+    // Put the last four openings at T12 in this browser fixture.
+    for (const id in seats) {
+      if (seats[id] === 'T40') seats[id] = 'T12'
+      else if (seats[id] === 'T12') seats[id] = 'T40'
+    }
+    if (!repair) original = { ...seats }
+    if (repair && baseVersion === 1) {
+      if (timeout) {
+        timeout = false
+        return { status: 'unknown', messages: ['Solver timed out.'] }
+      }
+      const arrivals = guests.filter((g) => !original[g.id])
+      Object.assign(seats, original)
+      for (const g of arrivals) seats[g.id] = 'T12'
+      const moved = guests.find((g) => seats[g.id] === 'T03' && !g.wheelchair)!
+      seats[moved.id] = 'T12'
+      seats[arrivals[0].id] = 'T03'
+    }
+    return result
+  })
   await signIn(page)
   await press(page, 'Try the sample wedding')
   await step(page, /Seating/)
@@ -204,11 +229,11 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await press(page, 'Generate seating')
   await press(page, 'Publish plan')
   await expect(page.getByText('Published v1 · 396 guests')).toBeVisible()
-  const roster = async () => {
+  const roster = async (version = 1) => {
     const downloaded = page.waitForEvent('download')
     await press(page, 'Download published roster')
     const file = await downloaded
-    expect(file.suggestedFilename()).toBe('seatmap-published-v1.csv')
+    expect(file.suggestedFilename()).toBe(`seatmap-published-v${version}.csv`)
     return readFile(await file.path(), 'utf8')
   }
   const first = await roster()
@@ -228,4 +253,37 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(page.getByText('No matching published guest.')).toBeVisible()
   await page.getByLabel('Find a published guest').fill('Nani')
   await expect(page.getByRole('region', { name: 'Usher roster' })).toContainText(/Nani\).*T[0-9]+/)
+
+  await press(page, 'Replan')
+  await expect(page.getByRole('alert')).toContainText('Solver timed out.')
+  await press(page, 'Retry')
+  await expect(page.getByText('v2 Preview')).toBeVisible()
+  const review = page.getByRole('region', { name: 'Review changes' })
+  await expect(review).toContainText('4 added · 1 existing guest moved')
+  await expect(review).toContainText('T03 → T12')
+  await press(page, 'Show whole hall')
+  await press(page, 'Zoom to changes')
+  expect(await roster()).toBe(first)
+  await press(page, 'Discard preview')
+  await expect(page.getByTestId('seated')).toHaveText('396 / 400')
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('seated')).toHaveText('396 / 400')
+  expect(await roster()).toBe(first)
+  await press(page, 'Replan')
+  await press(page, 'Publish v2')
+  await expect(page.getByText('Published v2 · 400 guests')).toBeVisible()
+  const second = await roster(2)
+  expect(second.trim().split('\n')).toHaveLength(401)
+  await page.reload()
+  await expect(review).toBeHidden()
+  await step(page, /Guests/)
+  await page.getByLabel('Search guests').fill('Kamla')
+  await press(page, 'Wheelchair: Kamla Mehta (Nani)')
+  await step(page, /Seating/)
+  await press(page, 'Replan')
+  await expect(page.getByRole('alert')).toContainText('9 guests need a wheelchair space; the venue has 8.')
+  await expect(page.getByRole('alert')).toContainText('Check the wheelchair spaces')
+  await expect(page.getByRole('button', { name: 'Publish v3' })).toBeHidden()
+  expect(await roster(2)).toBe(second)
 })
