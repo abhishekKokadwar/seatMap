@@ -4,6 +4,7 @@ import { remainingPlaces } from '../lib/plan'
 import { MAX_GUESTS, type Guest, type Table } from '../lib/event'
 import { parseGuests } from '../lib/importGuests'
 import { NEEDS } from '../lib/needs'
+import { PhotoReader } from './PhotoReader'
 import { Dialog } from './ui'
 
 const EXAMPLE = 'Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair, likes warmth'
@@ -16,10 +17,17 @@ type Props = {
 }
 
 export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
-  const [text, setText] = useState('')
-  const { guests, duplicates, unknown } = useMemo(() => parseGuests(text, existing), [text, existing])
+  const [text, setSource] = useState('')
+  const [reviewed, setReviewed] = useState(false)
+  function setText(value: string) {
+    setSource(value)
+    setReviewed(false)
+  }
+  const { guests, duplicates, repeated, unknown } = useMemo(() => parseGuests(text, existing), [text, existing])
   const room = rsvp && remainingPlaces(rsvp.tables, [...existing, ...guests])
   const tooMany = existing.length + guests.length > MAX_GUESTS
+
+  const blocked = !guests.length || tooMany || (duplicates > 0 && !reviewed)
 
   return (
     <Dialog drawer={!!rsvp} title={rsvp ? 'Late RSVP' : 'Paste or upload guests'} onClose={onClose}>
@@ -64,6 +72,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
             }}
           />
         </label>
+        <PhotoReader text={text} onText={setText} />
 
         {text.trim() && (
           <section className="import-preview" aria-live="polite">
@@ -77,7 +86,15 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
               ))}
               {guests.length > 5 && <li className="muted">and {guests.length - 5} more</li>}
             </ul>
-            {duplicates > 0 && <p className="muted">{duplicates} already on the list, skipped.</p>}
+            {duplicates > 0 && (
+              <div className="duplicate-review">
+                <p>Possible duplicates: {repeated.join(', ')}. Every row is kept. Remove accidental copies above or confirm they are separate guests.</p>
+                <label>
+                  <input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} />
+                  Keep all repeated names as separate guests
+                </label>
+              </div>
+            )}
             {unknown.length > 0 && (
               <p className="warn-text">
                 <TriangleAlert size={16} aria-hidden />
@@ -92,11 +109,11 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
         )}
         <div className="import-actions">
           {rsvp && (
-            <button type="button" className="primary wide" disabled={!guests.length || tooMany} onClick={() => rsvp.compare(guests)}>
+            <button type="button" className="primary wide" disabled={blocked} onClick={() => rsvp.compare(guests)}>
               Add &amp; Compare
             </button>
           )}
-          <button type="button" className={rsvp ? 'secondary wide' : 'primary wide'} disabled={!guests.length || tooMany} onClick={() => onImport(guests)}>
+          <button type="button" className={rsvp ? 'secondary wide' : 'primary wide'} disabled={blocked} onClick={() => onImport(guests)}>
             {guests.length ? `Add ${guests.length} ${guests.length === 1 ? 'guest' : 'guests'}` : 'Add guests'}
           </button>
         </div>

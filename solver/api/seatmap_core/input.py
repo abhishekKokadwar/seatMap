@@ -2,7 +2,7 @@
 
 from dataclasses import fields
 
-from .domain import Event, Guest, Table
+from .domain import Event, Guest, Table, Weights
 
 
 def records(payload, key, cls):
@@ -35,6 +35,27 @@ def pairs(payload, key):
     return [tuple(pair) for pair in rows]
 
 
+def relations(payload) -> list[tuple[str, str, str]]:
+    rows = payload.get("relations", [])
+    if not isinstance(rows, list):
+        raise ValueError("relations must be a list")
+    out = []
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict) or set(row) != {"a", "b", "kind"}:
+            raise ValueError(f"relations[{i}] must be an object with a, b and kind")
+        out.append((row["a"], row["b"], row["kind"]))
+    return out
+
+
+def weights(payload) -> Weights:
+    raw = payload.get("weights", {})
+    if not isinstance(raw, dict):
+        raise ValueError("weights must be an object")
+    if unknown := set(raw) - {f.name for f in fields(Weights)}:
+        raise ValueError(f"unknown weights: {sorted(unknown)}")
+    return Weights(**raw)
+
+
 def parse_event(payload: dict) -> Event:
     if not isinstance(payload, dict):
         raise ValueError("malformed input: event must be an object")
@@ -49,4 +70,6 @@ def parse_event(payload: dict) -> Event:
         pairs(payload, "together"),
         pairs(payload, "apart"),
         locks,
+        relations(payload),
+        weights(payload),
     )

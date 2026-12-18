@@ -91,6 +91,7 @@ export function Events() {
         <section className="card empty">
           <h2>No events yet</h2>
           <p className="muted">Start your own, or open a ready-made wedding with 396 guests to see how it works.</p>
+          <p className="muted small-text">Three steps: set up the hall, add guests, then generate seating.</p>
         </section>
       )}
 

@@ -24,6 +24,23 @@ export type Need = Exclude<keyof Guest, 'id' | 'name' | 'household'>
 export type Pair = [string, string]
 export type RuleKind = 'together' | 'apart'
 
+/** A preference, never a promise: close and knows pull guests together, avoid pushes apart. */
+export type RelationKind = 'close' | 'knows' | 'avoid'
+export type Relation = { a: string; b: string; kind: RelationKind }
+
+/** Missed wishes, counted by the solver's independent checker. */
+export type Score = {
+  alone: number
+  household_splits: number
+  close_apart: number
+  knows_apart: number
+  avoid_shared: number
+  warm_missed: number
+  total: number
+  bound?: number
+  proven_gap?: number
+}
+
 /** Guest id -> table id. */
 export type Assignment = Record<string, string>
 
@@ -32,6 +49,9 @@ export type SolverResult = {
   minimum_moves_proven?: boolean
   assignment?: Assignment
   messages: string[]
+  score?: Score
+  /** The same counts for a simple planner: needs first, then households in list order. */
+  baseline?: Score
 }
 
 export type Seating = {
@@ -40,6 +60,8 @@ export type Seating = {
   status: 'optimal' | 'feasible'
   assignment: Assignment
   seconds: number
+  score?: Score
+  baseline?: Score
   /** The hall, guests or rules changed after this seating was generated. */
   stale: boolean
 }
@@ -54,6 +76,7 @@ export type WeddingEvent = {
   together: Pair[]
   apart: Pair[]
   locks?: Assignment
+  relations?: Relation[]
   seating: Seating | null
 }
 
@@ -134,6 +157,7 @@ export function removeGuest(event: WeddingEvent, id: string): WeddingEvent {
     guests: event.guests.filter((g) => g.id !== id),
     together: event.together.filter(keep),
     apart: event.apart.filter(keep),
+    relations: (event.relations ?? []).filter((r) => r.a !== id && r.b !== id),
     locks: Object.fromEntries(Object.entries(event.locks ?? {}).filter(([guest]) => guest !== id)),
   }
 }
@@ -161,12 +185,19 @@ export function ruleProblem(event: WeddingEvent, kind: RuleKind, [a, b]: Pair): 
     : null
 }
 
+/** Why this relation cannot be added, or null when it can. */
+export function relationProblem(event: WeddingEvent, kind: RelationKind, a: string, b: string): string | null {
+  if (a === b) return 'Choose two different guests.'
+  const same = (r: Relation) => r.kind === kind && ((r.a === a && r.b === b) || (r.a === b && r.b === a))
+  return (event.relations ?? []).some(same) ? 'These two are already on the list.' : null
+}
+
 /** Exactly what the solver reads; a change to any of it makes the seating out of date. */
-export const solverInput = ({ guests, tables, together, apart, locks = {} }: WeddingEvent) =>
-  ({ guests, tables, together, apart, locks })
+export const solverInput = ({ guests, tables, together, apart, locks = {}, relations = [] }: WeddingEvent) =>
+  ({ guests, tables, together, apart, locks, relations })
 
 export function sameSolverInput(a: WeddingEvent, b: WeddingEvent): boolean {
-  return a.guests === b.guests && a.tables === b.tables && a.together === b.together && a.apart === b.apart && a.locks === b.locks
+  return a.guests === b.guests && a.tables === b.tables && a.together === b.together && a.apart === b.apart && a.locks === b.locks && a.relations === b.relations
 }
 
 /** How well a seating meets the wishes the solver tries, but does not promise, to meet. */

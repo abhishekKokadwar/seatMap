@@ -22,10 +22,29 @@ function seatInOrder({ guests, tables, locks = {} }: Pick<WeddingEvent, 'guests'
 }
 
 /** Stand in for Cognito and the SeatMap API, so browser tests need no AWS account. */
+/** Stands in for Claude on Bedrock: a photo reads as two guests, text as one per line. */
+function readList(input: { text?: string; image?: { data: string } }) {
+  const none = { household: '', wheelchair: false, needs_accessible: false, needs_draught_free: false, needs_warm: false, prefers_warm: false }
+  if (input.image) {
+    return {
+      status: 'done',
+      guests: [
+        { ...none, name: 'Savitri Sharma', household: 'Sharma', wheelchair: true },
+        { ...none, name: 'Shanti Sharma', household: 'Sharma', needs_draught_free: true },
+      ],
+      knows: [],
+      unsure: ['The last line is smudged.'],
+    }
+  }
+  const names = (input.text ?? '').split(/\n|,/).map((n) => n.trim()).filter(Boolean)
+  return { status: 'done', guests: names.map((name) => ({ ...none, name })), knows: [], unsure: [] }
+}
+
 export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 'guests' | 'tables'> & { repair: boolean; baseVersion?: number }, result: SolverResult) => SolverResult) {
   const events = new Map<string, { rev: number; event: WeddingEvent }>()
   const publications = new Map<string, Publication>()
   const runs = new Map<string, SolverResult>()
+  const imports = new Map<string, unknown>()
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
   const reply = (route: Route, status: number, json: unknown) => route.fulfill({ status, json, headers: cors })
 
@@ -45,6 +64,12 @@ export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 
     if (request.headers().authorization !== 'Bearer token') return reply(route, 401, {})
     const [, kind, id, action] = new URL(request.url()).pathname.split('/')
 
+    if (kind === 'imports') {
+      if (method === 'GET') return reply(route, 200, { state: 'done', result: imports.get(id) })
+      const input = request.postDataJSON()
+      imports.set(`read-${imports.size}`, readList(input))
+      return reply(route, 202, { id: `read-${imports.size - 1}` })
+    }
     if (kind === 'seatings') {
       if (method === 'GET') return reply(route, 200, { state: 'done', result: runs.get(id) })
       const input = request.postDataJSON()

@@ -1,7 +1,8 @@
-import { HeartHandshake, Lock, Plus, ShieldCheck, Split, X } from 'lucide-react'
+import { HeartHandshake, Lock, Plus, ShieldCheck, Split, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { GuestPicker } from '../components/GuestPicker'
 import { NextLink } from '../components/NextLink'
+import { Relations } from '../components/Relations'
 import { Segmented } from '../components/ui'
 import { ruleProblem, setTableLock, type Pair, type RuleKind } from '../lib/event'
 import { NEEDS } from '../lib/needs'
@@ -102,6 +103,8 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
         )}
       </section>
 
+      <Relations event={event} update={update} updateWithUndo={updateWithUndo} />
+
       {event.guests.length > 0 && (
         <section className="card" aria-labelledby="lock-title">
           <h2 id="lock-title"><Lock size={18} aria-hidden /> Table locks</h2>
@@ -166,6 +169,12 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
               <li>
                 <HeartHandshake size={18} aria-hidden />
                 <span><strong>Families ({families})</strong>: kept at one table when possible.</span>
+              </li>
+            )}
+            {(families > 0 || (event.relations ?? []).length > 0) && (
+              <li>
+                <Users size={18} aria-hidden />
+                <span><strong>Nobody alone</strong>: everyone sits with at least one person they know, when possible.</span>
               </li>
             )}
             {!automatic.length && !families && <li>Needs and families from your guest list appear here.</li>}

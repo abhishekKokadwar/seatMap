@@ -5,6 +5,7 @@ import { GuestChanges } from '../components/GuestChanges'
 import { ImportDialog } from '../components/ImportDialog'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
+import { Quality } from '../components/Quality'
 import { Spinner } from '../components/ui'
 import { usePublication } from '../lib/usePublication'
 import { PublishedRoster } from '../components/PublishedRoster'
@@ -423,7 +424,7 @@ function Solving({ started, guests }: { started: number; guests: number }) {
   return (
     <section className="card moment" role="status">
       <h2><Spinner /> Finding seats for {guests} guests</h2>
-      <p className="muted">The solver is checking seating options on AWS.</p>
+      <p className="muted">Several solvers are searching in parallel on AWS. Every answer is checked before you see it.</p>
       <div className="bar indeterminate"><span /></div>
       <p className="muted small-text" aria-hidden>{Math.max(0, Math.round((now - started) / 1000))} s</p>
     </section>
@@ -431,7 +432,7 @@ function Solving({ started, guests }: { started: number; guests: number }) {
 }
 
 function Result({ event }: { event: WeddingEvent }) {
-  const { assignment, seconds, status } = event.seating!
+  const { assignment, seconds, status, score, baseline } = event.seating!
   const w = wishes(event, assignment)
   return (
     <section className="card moment result" role="status">
@@ -441,6 +442,7 @@ function Result({ event }: { event: WeddingEvent }) {
         {w.families > 0 && <li>{w.familiesTogether} of {w.families} families share one table</li>}
         {w.likeWarm > 0 && <li>{w.gotWarm} of {w.likeWarm} guests who like warmth have a warm table</li>}
       </ul>
+      <Quality score={score} baseline={baseline} />
       <p className="muted small-text">
         {status === 'optimal' ? 'No better arrangement exists.' : 'Best arrangement found in the time allowed.'} Solved on AWS in {seconds} s.
       </p>

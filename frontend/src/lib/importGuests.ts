@@ -26,14 +26,16 @@ export type Import = {
   guests: Guest[]
   /** People already on the list, or repeated in the pasted text. */
   duplicates: number
+  repeated: string[]
   /** Words in the needs column that match no need we know. */
   unknown: string[]
 }
 
 /** Read "Name, Family, needs" lines, or a table whose first row names its columns. */
 export function parseGuests(text: string, existing: Guest[] = []): Import {
-  const key = (name: string, household: string) => `${name}|${household}`.toLowerCase()
-  const seen = new Set(existing.map((g) => key(g.name, g.household)))
+  const key = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+  const seen = new Set(existing.map(g => key(g.name)))
+  const repeated = new Set<string>()
   const unknown = new Set<string>()
   const guests: Guest[] = []
   let duplicates = 0
@@ -47,11 +49,11 @@ export function parseGuests(text: string, existing: Guest[] = []): Import {
     const name = row[nameAt]?.slice(0, 80)
     if (!name) continue
     const household = (row[familyAt] ?? '').slice(0, 80)
-    if (seen.has(key(name, household))) {
+    if (seen.has(key(name))) {
       duplicates++
-      continue
+      repeated.add(key(name))
     }
-    seen.add(key(name, household))
+    seen.add(key(name))
 
     const needs: Partial<Record<Need, boolean>> = {}
     row.forEach((cell, i) => {
@@ -70,5 +72,5 @@ export function parseGuests(text: string, existing: Guest[] = []): Import {
     })
     guests.push(newGuest(name, household, needs))
   }
-  return { guests, duplicates, unknown: [...unknown] }
+  return { guests, duplicates, repeated: [...repeated], unknown: [...unknown] }
 }

@@ -8,19 +8,32 @@ from seating.check import violations
 from seating.domain import Event, Guest, Table
 
 
-def test_keeps_first_seating_when_optimising_times_out(monkeypatch):
-    real = model._solver
-    made = []
-
+def timed_out_after(count, made, real):
     class TimedOut(cp_model.CpSolver):
         def solve(self, m, *args):
             return cp_model.UNKNOWN
 
     def solver(seconds):
         made.append(seconds)
-        return TimedOut() if len(made) == 2 else real(seconds)
+        return TimedOut() if len(made) == count else real(seconds)
 
-    monkeypatch.setattr(model, "_solver", solver)
+    return solver
+
+
+def test_keeps_greedy_seating_when_optimising_times_out(monkeypatch):
+    made = []
+    monkeypatch.setattr(model, "_solver", timed_out_after(1, made, model._solver))
+    event = Event([Guest("a", prefers_warm=True)], [Table("T1", seats=1)])
+    result = model.solve(event)
+    assert len(made) == 1
+    assert result.status == "feasible" and result.penalty == 1
+    assert violations(event, result.assignment) == []
+
+
+def test_keeps_first_seating_when_greedy_fails_and_optimising_times_out(monkeypatch):
+    made = []
+    monkeypatch.setattr(model, "_solver", timed_out_after(2, made, model._solver))
+    monkeypatch.setattr(model, "greedy", lambda event, social=True: None)
     event = Event([Guest("a", prefers_warm=True)], [Table("T1", seats=1)])
     result = model.solve(event)
     assert len(made) == 2
@@ -28,14 +41,20 @@ def test_keeps_first_seating_when_optimising_times_out(monkeypatch):
     assert violations(event, result.assignment) == []
 
 
+def test_invalid_greedy_seating_is_discarded(monkeypatch):
+    monkeypatch.setattr(model, "greedy", lambda event, social=True: {"a": "T1", "b": "T1"})
+    event = Event([Guest("a"), Guest("b")], [Table("T1", 2), Table("T2", 2)], apart=[("a", "b")])
+    result = model.solve(event)
+    assert result.status == "optimal" and violations(event, result.assignment) == []
+
+
 @pytest.mark.parametrize(
     ("elapsed", "budgets", "expected"),
     [
         ([0, 10], [], "unknown"),  # precheck consumed the budget
-        ([0, 1, 10], [], "unknown"),  # model construction consumed the budget
-        ([0, 1, 3, 10], [7], "feasible"),  # keep the first seating
-        ([0, 1, 3, 9, 10], [7], "feasible"),  # no time left after adding hints
-        ([0, 1, 3, 9, 9.75], [7, 0.25], "optimal"),
+        ([0, 1, 10], [], "feasible"),  # keep the greedy seating
+        ([0, 1, 3, 10], [], "feasible"),  # no time left after adding hints
+        ([0, 1, 3, 9.75], [0.25], "optimal"),
     ],
 )
 def test_generation_uses_one_deadline(monkeypatch, elapsed, budgets, expected):

@@ -2053,3 +2053,25 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   from { transform: scale(.8); opacity: .4; }
   to { transform: scale(1); opacity: 1; }
 }
+
+/* Reading a photographed list (PhotoReader). Reuses the dialog's file button and pills. */
+.photo-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-reader .file.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.photo-reader [role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.duplicate-review { overflow-wrap: anywhere; padding: 12px; background: var(--gold-tint); border-radius: 12px; }
+.duplicate-review label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.duplicate-review input { flex: none; width: 20px; height: 20px; accent-color: var(--primary); }

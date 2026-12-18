@@ -12,9 +12,11 @@ from dataclasses import asdict, replace
 from time import perf_counter
 
 from api.seatmap_core.budget import DEFAULT_TIME_LIMIT
-from seating.check import penalty, violations
+from seating.check import penalty, score, violations
 from seating.domain import Event, Guest, Result
+from seating.explain import explain
 from seating.fixtures import demo_event
+from seating.greedy import greedy
 from seating.model import solve
 from seating.repair import repair
 
@@ -203,6 +205,29 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
     assert not blocked.assignment
     assert "9 guests need a wheelchair space; the venue has 8." in blocked.messages
 
+    # A clash no counting check can see: Dadi must sit with her sister (locked to T03), and
+    # must stay apart from a cousin who is also locked to T03.
+    cousin = next(g.id for g in plain if v2[g.id] == STAY and g.id not in (sister.id, moved[0]))
+    names[cousin] = "Vikram Chopra"
+    clash_event = replace(
+        late,
+        apart=[*late.apart, ("n1", cousin)],
+        locks={**late.locks, cousin: STAY},
+    )
+    why = explain(clash_event)
+    expected = {
+        f"together:n1:{sister.id}",
+        f"lock:{sister.id}",
+        f"apart:n1:{cousin}",
+        f"lock:{cousin}",
+    }
+    assert {c["rule"] for c in why.conflicts} == expected and why.minimal, why
+    assert why.fixes
+    named = replace(
+        clash_event, guests=[replace(g, name=names.get(g.id, g.id)) for g in clash_event.guests]
+    )
+    why = explain(named)
+
     baseline = metrics(event, replace(result, assignment=v1), initial_seconds)
     preview = metrics(late, repaired, repair_seconds)
     for measurement, expected in ((baseline, 396), (preview, 400)):
@@ -210,6 +235,7 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
         assert measurement["hard_rule_violations"] == 0
         assert measurement["duplicate_guest_assignments"] == 0, measurement
         assert measurement["selected_assignment_rows"] == expected
+    simple = greedy(event, social=False)
     report = {
         "budget_seconds_per_solve": budget,
         "generate": baseline,
@@ -234,7 +260,13 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
         "guests": [{**asdict(g), "name": names[g.id]} for g in blocked_event.guests],
         "late_rsvp": [g.id for g in sharma],
         "blocked_request": "n5",
-        "v1": {"assignment": v1, "penalty": penalty(event, v1)},
+        "relations": [{"a": a, "b": b, "kind": k} for a, b, k in event.relations],
+        "v1": {
+            "assignment": v1,
+            "penalty": penalty(event, v1),
+            "score": score(event, v1),
+            "baseline": score(event, simple) if simple else None,
+        },
         "v2": {
             "assignment": v2,
             "penalty": penalty(late, v2),
@@ -245,6 +277,14 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
             "source": "solver",
         },
         "blocked": {"messages": blocked.messages, "source": "solver"},
+        "clash": {
+            "apart": ["n1", cousin],
+            "lock": [cousin, STAY],
+            "conflicts": why.conflicts,
+            "fixes": why.fixes,
+            "messages": why.messages(),
+            "source": "solver",
+        },
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(scenario, f, indent=1, sort_keys=True)

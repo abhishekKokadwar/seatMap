@@ -13,7 +13,8 @@ def test_keep_returning_guest_even_when_moving_would_improve_both_preferences():
     )
     result = repair(event, {"a": "cold", "departed": "warm"})
     assert result.moves == 0 and result.minimum_moves_proven
-    assert result.penalty == 2
+    # Missed warmth, a split household, and both members alone: still cheaper than one move.
+    assert result.penalty == 1 + 4 + 2 * 10
     assert result.assignment == {"a": "cold", "new": "warm"}
 
 

@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-pythonpath = [".", "api"]  # Lambda puts api/ itself on the path
+pythonpath = [".", "api", "intake"]  # Lambda puts each function directory on the path
 testpaths = ["tests"]
 
 [tool.ruff]

@@ -6,6 +6,55 @@
   "source": "solver"
  },
  "blocked_request": "n5",
+ "clash": {
+  "apart": [
+   "n1",
+   "g033"
+  ],
+  "conflicts": [
+   {
+    "rule": "together:n1:g032",
+    "text": "Savitri Sharma (Dadi) must sit with Shanti Sharma"
+   },
+   {
+    "rule": "apart:n1:g033",
+    "text": "Savitri Sharma (Dadi) and Vikram Chopra must sit apart"
+   },
+   {
+    "rule": "lock:g032",
+    "text": "Shanti Sharma is locked to T03"
+   },
+   {
+    "rule": "lock:g033",
+    "text": "Vikram Chopra is locked to T03"
+   }
+  ],
+  "fixes": [
+   {
+    "rule": "together:n1:g032",
+    "text": "let Savitri Sharma (Dadi) and Shanti Sharma sit at different tables"
+   },
+   {
+    "rule": "apart:n1:g033",
+    "text": "allow Savitri Sharma (Dadi) and Vikram Chopra at the same table"
+   },
+   {
+    "rule": "lock:g032",
+    "text": "unlock Shanti Sharma from T03"
+   }
+  ],
+  "lock": [
+   "g033",
+   "T03"
+  ],
+  "messages": [
+   "These rules can't all hold together: Savitri Sharma (Dadi) must sit with Shanti Sharma; Savitri Sharma (Dadi) and Vikram Chopra must sit apart; Shanti Sharma is locked to T03; Vikram Chopra is locked to T03.",
+   "Fix: let Savitri Sharma (Dadi) and Shanti Sharma sit at different tables.",
+   "Fix: allow Savitri Sharma (Dadi) and Vikram Chopra at the same table.",
+   "Fix: unlock Shanti Sharma from T03."
+  ],
+  "source": "solver"
+ },
  "guests": [
   {
    "household": "h00",
@@ -330,7 +379,7 @@
   {
    "household": "h08",
    "id": "g032",
-   "name": "Zoya Joshi",
+   "name": "Shanti Sharma",
    "needs_accessible": false,
    "needs_draught_free": false,
    "needs_warm": false,
@@ -340,7 +389,7 @@
   {
    "household": "h08",
    "id": "g033",
-   "name": "Jay Joshi",
+   "name": "Vikram Chopra",
    "needs_accessible": false,
    "needs_draught_free": false,
    "needs_warm": false,
@@ -360,7 +409,7 @@
   {
    "household": "h08",
    "id": "g035",
-   "name": "Diya Joshi",
+   "name": "Rohan Verma",
    "needs_accessible": false,
    "needs_draught_free": false,
    "needs_warm": false,
@@ -1530,7 +1579,7 @@
   {
    "household": "h38",
    "id": "g152",
-   "name": "Shanti Sharma",
+   "name": "Zoya Nair",
    "needs_accessible": false,
    "needs_draught_free": false,
    "needs_warm": false,
@@ -2890,7 +2939,7 @@
   {
    "household": "h72",
    "id": "g288",
-   "name": "Rohan Verma",
+   "name": "Riya Agarwal",
    "needs_accessible": false,
    "needs_draught_free": false,
    "needs_warm": false,
@@ -4024,6 +4073,3733 @@
   "n3",
   "n4"
  ],
+ "relations": [
+  {
+   "a": "g188",
+   "b": "g012",
+   "kind": "knows"
+  },
+  {
+   "a": "g188",
+   "b": "g014",
+   "kind": "knows"
+  },
+  {
+   "a": "g166",
+   "b": "g012",
+   "kind": "knows"
+  },
+  {
+   "a": "g166",
+   "b": "g014",
+   "kind": "knows"
+  },
+  {
+   "a": "g062",
+   "b": "g244",
+   "kind": "knows"
+  },
+  {
+   "a": "g062",
+   "b": "g281",
+   "kind": "knows"
+  },
+  {
+   "a": "g244",
+   "b": "g014",
+   "kind": "knows"
+  },
+  {
+   "a": "g244",
+   "b": "g012",
+   "kind": "knows"
+  },
+  {
+   "a": "g014",
+   "b": "g244",
+   "kind": "knows"
+  },
+  {
+   "a": "g014",
+   "b": "g300",
+   "kind": "knows"
+  },
+  {
+   "a": "g281",
+   "b": "g012",
+   "kind": "knows"
+  },
+  {
+   "a": "g281",
+   "b": "g166",
+   "kind": "knows"
+  },
+  {
+   "a": "g300",
+   "b": "g188",
+   "kind": "knows"
+  },
+  {
+   "a": "g012",
+   "b": "g300",
+   "kind": "knows"
+  },
+  {
+   "a": "g012",
+   "b": "g244",
+   "kind": "knows"
+  },
+  {
+   "a": "g188",
+   "b": "g166",
+   "kind": "close"
+  },
+  {
+   "a": "g133",
+   "b": "g314",
+   "kind": "knows"
+  },
+  {
+   "a": "g133",
+   "b": "g004",
+   "kind": "knows"
+  },
+  {
+   "a": "g314",
+   "b": "g267",
+   "kind": "knows"
+  },
+  {
+   "a": "g314",
+   "b": "g247",
+   "kind": "knows"
+  },
+  {
+   "a": "g357",
+   "b": "g314",
+   "kind": "knows"
+  },
+  {
+   "a": "g357",
+   "b": "g247",
+   "kind": "knows"
+  },
+  {
+   "a": "g267",
+   "b": "g278",
+   "kind": "knows"
+  },
+  {
+   "a": "g267",
+   "b": "g099",
+   "kind": "knows"
+  },
+  {
+   "a": "g278",
+   "b": "g314",
+   "kind": "knows"
+  },
+  {
+   "a": "g278",
+   "b": "g099",
+   "kind": "knows"
+  },
+  {
+   "a": "g004",
+   "b": "g357",
+   "kind": "knows"
+  },
+  {
+   "a": "g099",
+   "b": "g004",
+   "kind": "knows"
+  },
+  {
+   "a": "g099",
+   "b": "g314",
+   "kind": "knows"
+  },
+  {
+   "a": "g247",
+   "b": "g278",
+   "kind": "knows"
+  },
+  {
+   "a": "g247",
+   "b": "g314",
+   "kind": "knows"
+  },
+  {
+   "a": "g133",
+   "b": "g314",
+   "kind": "close"
+  },
+  {
+   "a": "g103",
+   "b": "g277",
+   "kind": "knows"
+  },
+  {
+   "a": "g103",
+   "b": "g056",
+   "kind": "knows"
+  },
+  {
+   "a": "g056",
+   "b": "g069",
+   "kind": "knows"
+  },
+  {
+   "a": "g056",
+   "b": "g171",
+   "kind": "knows"
+  },
+  {
+   "a": "g065",
+   "b": "g277",
+   "kind": "knows"
+  },
+  {
+   "a": "g277",
+   "b": "g065",
+   "kind": "knows"
+  },
+  {
+   "a": "g277",
+   "b": "g069",
+   "kind": "knows"
+  },
+  {
+   "a": "g257",
+   "b": "g129",
+   "kind": "knows"
+  },
+  {
+   "a": "g257",
+   "b": "g069",
+   "kind": "knows"
+  },
+  {
+   "a": "g104",
+   "b": "g069",
+   "kind": "knows"
+  },
+  {
+   "a": "g069",
+   "b": "g277",
+   "kind": "knows"
+  },
+  {
+   "a": "g069",
+   "b": "g104",
+   "kind": "knows"
+  },
+  {
+   "a": "g171",
+   "b": "g104",
+   "kind": "knows"
+  },
+  {
+   "a": "g171",
+   "b": "g056",
+   "kind": "knows"
+  },
+  {
+   "a": "g129",
+   "b": "g104",
+   "kind": "knows"
+  },
+  {
+   "a": "g129",
+   "b": "g103",
+   "kind": "knows"
+  },
+  {
+   "a": "g103",
+   "b": "g056",
+   "kind": "close"
+  },
+  {
+   "a": "g246",
+   "b": "g368",
+   "kind": "knows"
+  },
+  {
+   "a": "g246",
+   "b": "g342",
+   "kind": "knows"
+  },
+  {
+   "a": "g358",
+   "b": "g246",
+   "kind": "knows"
+  },
+  {
+   "a": "g358",
+   "b": "g342",
+   "kind": "knows"
+  },
+  {
+   "a": "g255",
+   "b": "g383",
+   "kind": "knows"
+  },
+  {
+   "a": "g255",
+   "b": "g258",
+   "kind": "knows"
+  },
+  {
+   "a": "g342",
+   "b": "g258",
+   "kind": "knows"
+  },
+  {
+   "a": "g342",
+   "b": "g368",
+   "kind": "knows"
+  },
+  {
+   "a": "g258",
+   "b": "g358",
+   "kind": "knows"
+  },
+  {
+   "a": "g258",
+   "b": "g246",
+   "kind": "knows"
+  },
+  {
+   "a": "g383",
+   "b": "g342",
+   "kind": "knows"
+  },
+  {
+   "a": "g383",
+   "b": "g246",
+   "kind": "knows"
+  },
+  {
+   "a": "g303",
+   "b": "g358",
+   "kind": "knows"
+  },
+  {
+   "a": "g303",
+   "b": "g255",
+   "kind": "knows"
+  },
+  {
+   "a": "g368",
+   "b": "g258",
+   "kind": "knows"
+  },
+  {
+   "a": "g368",
+   "b": "g246",
+   "kind": "knows"
+  },
+  {
+   "a": "g246",
+   "b": "g358",
+   "kind": "close"
+  },
+  {
+   "a": "g040",
+   "b": "g239",
+   "kind": "knows"
+  },
+  {
+   "a": "g040",
+   "b": "g130",
+   "kind": "knows"
+  },
+  {
+   "a": "g130",
+   "b": "g045",
+   "kind": "knows"
+  },
+  {
+   "a": "g130",
+   "b": "g161",
+   "kind": "knows"
+  },
+  {
+   "a": "g239",
+   "b": "g045",
+   "kind": "knows"
+  },
+  {
+   "a": "g239",
+   "b": "g182",
+   "kind": "knows"
+  },
+  {
+   "a": "g161",
+   "b": "g045",
+   "kind": "knows"
+  },
+  {
+   "a": "g161",
+   "b": "g239",
+   "kind": "knows"
+  },
+  {
+   "a": "g159",
+   "b": "g161",
+   "kind": "knows"
+  },
+  {
+   "a": "g159",
+   "b": "g130",
+   "kind": "knows"
+  },
+  {
+   "a": "g182",
+   "b": "g159",
+   "kind": "knows"
+  },
+  {
+   "a": "g182",
+   "b": "g045",
+   "kind": "knows"
+  },
+  {
+   "a": "g045",
+   "b": "g159",
+   "kind": "knows"
+  },
+  {
+   "a": "g045",
+   "b": "g161",
+   "kind": "knows"
+  },
+  {
+   "a": "g040",
+   "b": "g130",
+   "kind": "close"
+  },
+  {
+   "a": "g009",
+   "b": "g054",
+   "kind": "knows"
+  },
+  {
+   "a": "g009",
+   "b": "g395",
+   "kind": "knows"
+  },
+  {
+   "a": "g054",
+   "b": "g009",
+   "kind": "knows"
+  },
+  {
+   "a": "g054",
+   "b": "g146",
+   "kind": "knows"
+  },
+  {
+   "a": "g395",
+   "b": "g080",
+   "kind": "knows"
+  },
+  {
+   "a": "g080",
+   "b": "g054",
+   "kind": "knows"
+  },
+  {
+   "a": "g080",
+   "b": "g395",
+   "kind": "knows"
+  },
+  {
+   "a": "g191",
+   "b": "g009",
+   "kind": "knows"
+  },
+  {
+   "a": "g191",
+   "b": "g290",
+   "kind": "knows"
+  },
+  {
+   "a": "g290",
+   "b": "g054",
+   "kind": "knows"
+  },
+  {
+   "a": "g290",
+   "b": "g146",
+   "kind": "knows"
+  },
+  {
+   "a": "g146",
+   "b": "g191",
+   "kind": "knows"
+  },
+  {
+   "a": "g146",
+   "b": "g009",
+   "kind": "knows"
+  },
+  {
+   "a": "g095",
+   "b": "g080",
+   "kind": "knows"
+  },
+  {
+   "a": "g095",
+   "b": "g009",
+   "kind": "knows"
+  },
+  {
+   "a": "g009",
+   "b": "g054",
+   "kind": "close"
+  },
+  {
+   "a": "g367",
+   "b": "g098",
+   "kind": "knows"
+  },
+  {
+   "a": "g367",
+   "b": "g186",
+   "kind": "knows"
+  },
+  {
+   "a": "g098",
+   "b": "g367",
+   "kind": "knows"
+  },
+  {
+   "a": "g098",
+   "b": "g301",
+   "kind": "knows"
+  },
+  {
+   "a": "g301",
+   "b": "g034",
+   "kind": "knows"
+  },
+  {
+   "a": "g186",
+   "b": "g301",
+   "kind": "knows"
+  },
+  {
+   "a": "g186",
+   "b": "g367",
+   "kind": "knows"
+  },
+  {
+   "a": "g008",
+   "b": "g186",
+   "kind": "knows"
+  },
+  {
+   "a": "g008",
+   "b": "g367",
+   "kind": "knows"
+  },
+  {
+   "a": "g134",
+   "b": "g301",
+   "kind": "knows"
+  },
+  {
+   "a": "g134",
+   "b": "g355",
+   "kind": "knows"
+  },
+  {
+   "a": "g034",
+   "b": "g367",
+   "kind": "knows"
+  },
+  {
+   "a": "g034",
+   "b": "g098",
+   "kind": "knows"
+  },
+  {
+   "a": "g355",
+   "b": "g186",
+   "kind": "knows"
+  },
+  {
+   "a": "g355",
+   "b": "g301",
+   "kind": "knows"
+  },
+  {
+   "a": "g367",
+   "b": "g098",
+   "kind": "close"
+  },
+  {
+   "a": "g328",
+   "b": "g335",
+   "kind": "knows"
+  },
+  {
+   "a": "g328",
+   "b": "g210",
+   "kind": "knows"
+  },
+  {
+   "a": "g387",
+   "b": "g235",
+   "kind": "knows"
+  },
+  {
+   "a": "g387",
+   "b": "g371",
+   "kind": "knows"
+  },
+  {
+   "a": "g210",
+   "b": "g235",
+   "kind": "knows"
+  },
+  {
+   "a": "g335",
+   "b": "g332",
+   "kind": "knows"
+  },
+  {
+   "a": "g335",
+   "b": "g074",
+   "kind": "knows"
+  },
+  {
+   "a": "g371",
+   "b": "g328",
+   "kind": "knows"
+  },
+  {
+   "a": "g371",
+   "b": "g210",
+   "kind": "knows"
+  },
+  {
+   "a": "g332",
+   "b": "g328",
+   "kind": "knows"
+  },
+  {
+   "a": "g332",
+   "b": "g235",
+   "kind": "knows"
+  },
+  {
+   "a": "g074",
+   "b": "g328",
+   "kind": "knows"
+  },
+  {
+   "a": "g074",
+   "b": "g332",
+   "kind": "knows"
+  },
+  {
+   "a": "g235",
+   "b": "g335",
+   "kind": "knows"
+  },
+  {
+   "a": "g235",
+   "b": "g371",
+   "kind": "knows"
+  },
+  {
+   "a": "g328",
+   "b": "g387",
+   "kind": "close"
+  },
+  {
+   "a": "g319",
+   "b": "g097",
+   "kind": "knows"
+  },
+  {
+   "a": "g319",
+   "b": "g243",
+   "kind": "knows"
+  },
+  {
+   "a": "g027",
+   "b": "g125",
+   "kind": "knows"
+  },
+  {
+   "a": "g391",
+   "b": "g243",
+   "kind": "knows"
+  },
+  {
+   "a": "g391",
+   "b": "g125",
+   "kind": "knows"
+  },
+  {
+   "a": "g097",
+   "b": "g002",
+   "kind": "knows"
+  },
+  {
+   "a": "g097",
+   "b": "g209",
+   "kind": "knows"
+  },
+  {
+   "a": "g209",
+   "b": "g097",
+   "kind": "knows"
+  },
+  {
+   "a": "g209",
+   "b": "g002",
+   "kind": "knows"
+  },
+  {
+   "a": "g170",
+   "b": "g097",
+   "kind": "knows"
+  },
+  {
+   "a": "g125",
+   "b": "g391",
+   "kind": "knows"
+  },
+  {
+   "a": "g243",
+   "b": "g170",
+   "kind": "knows"
+  },
+  {
+   "a": "g243",
+   "b": "g319",
+   "kind": "knows"
+  },
+  {
+   "a": "g002",
+   "b": "g391",
+   "kind": "knows"
+  },
+  {
+   "a": "g002",
+   "b": "g319",
+   "kind": "knows"
+  },
+  {
+   "a": "g319",
+   "b": "g027",
+   "kind": "close"
+  },
+  {
+   "a": "g340",
+   "b": "g234",
+   "kind": "knows"
+  },
+  {
+   "a": "g340",
+   "b": "g264",
+   "kind": "knows"
+  },
+  {
+   "a": "g207",
+   "b": "g117",
+   "kind": "knows"
+  },
+  {
+   "a": "g264",
+   "b": "g340",
+   "kind": "knows"
+  },
+  {
+   "a": "g264",
+   "b": "g234",
+   "kind": "knows"
+  },
+  {
+   "a": "g117",
+   "b": "g234",
+   "kind": "knows"
+  },
+  {
+   "a": "g354",
+   "b": "g264",
+   "kind": "knows"
+  },
+  {
+   "a": "g234",
+   "b": "g354",
+   "kind": "knows"
+  },
+  {
+   "a": "g234",
+   "b": "g207",
+   "kind": "knows"
+  },
+  {
+   "a": "g340",
+   "b": "g207",
+   "kind": "close"
+  },
+  {
+   "a": "g231",
+   "b": "g110",
+   "kind": "knows"
+  },
+  {
+   "a": "g226",
+   "b": "g192",
+   "kind": "knows"
+  },
+  {
+   "a": "g192",
+   "b": "g075",
+   "kind": "knows"
+  },
+  {
+   "a": "g192",
+   "b": "g110",
+   "kind": "knows"
+  },
+  {
+   "a": "g110",
+   "b": "g231",
+   "kind": "knows"
+  },
+  {
+   "a": "g110",
+   "b": "g192",
+   "kind": "knows"
+  },
+  {
+   "a": "g075",
+   "b": "g382",
+   "kind": "knows"
+  },
+  {
+   "a": "g075",
+   "b": "g192",
+   "kind": "knows"
+  },
+  {
+   "a": "g382",
+   "b": "g226",
+   "kind": "knows"
+  },
+  {
+   "a": "g306",
+   "b": "g231",
+   "kind": "knows"
+  },
+  {
+   "a": "g306",
+   "b": "g192",
+   "kind": "knows"
+  },
+  {
+   "a": "g016",
+   "b": "g110",
+   "kind": "knows"
+  },
+  {
+   "a": "g016",
+   "b": "g192",
+   "kind": "knows"
+  },
+  {
+   "a": "g231",
+   "b": "g226",
+   "kind": "close"
+  },
+  {
+   "a": "g225",
+   "b": "g108",
+   "kind": "knows"
+  },
+  {
+   "a": "g325",
+   "b": "g141",
+   "kind": "knows"
+  },
+  {
+   "a": "g325",
+   "b": "g225",
+   "kind": "knows"
+  },
+  {
+   "a": "g108",
+   "b": "g141",
+   "kind": "knows"
+  },
+  {
+   "a": "g141",
+   "b": "g251",
+   "kind": "knows"
+  },
+  {
+   "a": "g141",
+   "b": "g050",
+   "kind": "knows"
+  },
+  {
+   "a": "g251",
+   "b": "g325",
+   "kind": "knows"
+  },
+  {
+   "a": "g251",
+   "b": "g163",
+   "kind": "knows"
+  },
+  {
+   "a": "g050",
+   "b": "g251",
+   "kind": "knows"
+  },
+  {
+   "a": "g050",
+   "b": "g225",
+   "kind": "knows"
+  },
+  {
+   "a": "g163",
+   "b": "g225",
+   "kind": "knows"
+  },
+  {
+   "a": "g163",
+   "b": "g108",
+   "kind": "knows"
+  },
+  {
+   "a": "g225",
+   "b": "g325",
+   "kind": "close"
+  },
+  {
+   "a": "g283",
+   "b": "g392",
+   "kind": "knows"
+  },
+  {
+   "a": "g283",
+   "b": "g055",
+   "kind": "knows"
+  },
+  {
+   "a": "g392",
+   "b": "g022",
+   "kind": "knows"
+  },
+  {
+   "a": "g392",
+   "b": "g283",
+   "kind": "knows"
+  },
+  {
+   "a": "g375",
+   "b": "g055",
+   "kind": "knows"
+  },
+  {
+   "a": "g375",
+   "b": "g283",
+   "kind": "knows"
+  },
+  {
+   "a": "g055",
+   "b": "g375",
+   "kind": "knows"
+  },
+  {
+   "a": "g055",
+   "b": "g361",
+   "kind": "knows"
+  },
+  {
+   "a": "g022",
+   "b": "g361",
+   "kind": "knows"
+  },
+  {
+   "a": "g022",
+   "b": "g392",
+   "kind": "knows"
+  },
+  {
+   "a": "g361",
+   "b": "g283",
+   "kind": "knows"
+  },
+  {
+   "a": "g361",
+   "b": "g022",
+   "kind": "knows"
+  },
+  {
+   "a": "g283",
+   "b": "g392",
+   "kind": "close"
+  },
+  {
+   "a": "g169",
+   "b": "g149",
+   "kind": "knows"
+  },
+  {
+   "a": "g169",
+   "b": "g275",
+   "kind": "knows"
+  },
+  {
+   "a": "g287",
+   "b": "g211",
+   "kind": "knows"
+  },
+  {
+   "a": "g287",
+   "b": "g106",
+   "kind": "knows"
+  },
+  {
+   "a": "g149",
+   "b": "g140",
+   "kind": "knows"
+  },
+  {
+   "a": "g216",
+   "b": "g082",
+   "kind": "knows"
+  },
+  {
+   "a": "g216",
+   "b": "g149",
+   "kind": "knows"
+  },
+  {
+   "a": "g140",
+   "b": "g169",
+   "kind": "knows"
+  },
+  {
+   "a": "g140",
+   "b": "g010",
+   "kind": "knows"
+  },
+  {
+   "a": "g211",
+   "b": "g275",
+   "kind": "knows"
+  },
+  {
+   "a": "g211",
+   "b": "g010",
+   "kind": "knows"
+  },
+  {
+   "a": "g275",
+   "b": "g149",
+   "kind": "knows"
+  },
+  {
+   "a": "g275",
+   "b": "g010",
+   "kind": "knows"
+  },
+  {
+   "a": "g106",
+   "b": "g010",
+   "kind": "knows"
+  },
+  {
+   "a": "g106",
+   "b": "g169",
+   "kind": "knows"
+  },
+  {
+   "a": "g010",
+   "b": "g082",
+   "kind": "knows"
+  },
+  {
+   "a": "g010",
+   "b": "g216",
+   "kind": "knows"
+  },
+  {
+   "a": "g082",
+   "b": "g287",
+   "kind": "knows"
+  },
+  {
+   "a": "g082",
+   "b": "g169",
+   "kind": "knows"
+  },
+  {
+   "a": "g169",
+   "b": "g287",
+   "kind": "close"
+  },
+  {
+   "a": "g263",
+   "b": "g381",
+   "kind": "knows"
+  },
+  {
+   "a": "g263",
+   "b": "g083",
+   "kind": "knows"
+  },
+  {
+   "a": "g381",
+   "b": "g263",
+   "kind": "knows"
+  },
+  {
+   "a": "g381",
+   "b": "g178",
+   "kind": "knows"
+  },
+  {
+   "a": "g083",
+   "b": "g178",
+   "kind": "knows"
+  },
+  {
+   "a": "g083",
+   "b": "g271",
+   "kind": "knows"
+  },
+  {
+   "a": "g178",
+   "b": "g263",
+   "kind": "knows"
+  },
+  {
+   "a": "g178",
+   "b": "g241",
+   "kind": "knows"
+  },
+  {
+   "a": "g271",
+   "b": "g241",
+   "kind": "knows"
+  },
+  {
+   "a": "g241",
+   "b": "g381",
+   "kind": "knows"
+  },
+  {
+   "a": "g263",
+   "b": "g381",
+   "kind": "close"
+  },
+  {
+   "a": "g078",
+   "b": "g172",
+   "kind": "knows"
+  },
+  {
+   "a": "g115",
+   "b": "g312",
+   "kind": "knows"
+  },
+  {
+   "a": "g308",
+   "b": "g180",
+   "kind": "knows"
+  },
+  {
+   "a": "g308",
+   "b": "g115",
+   "kind": "knows"
+  },
+  {
+   "a": "g237",
+   "b": "g180",
+   "kind": "knows"
+  },
+  {
+   "a": "g237",
+   "b": "g115",
+   "kind": "knows"
+  },
+  {
+   "a": "g172",
+   "b": "g312",
+   "kind": "knows"
+  },
+  {
+   "a": "g043",
+   "b": "g115",
+   "kind": "knows"
+  },
+  {
+   "a": "g043",
+   "b": "g172",
+   "kind": "knows"
+  },
+  {
+   "a": "g196",
+   "b": "g237",
+   "kind": "knows"
+  },
+  {
+   "a": "g196",
+   "b": "g180",
+   "kind": "knows"
+  },
+  {
+   "a": "g312",
+   "b": "g237",
+   "kind": "knows"
+  },
+  {
+   "a": "g180",
+   "b": "g312",
+   "kind": "knows"
+  },
+  {
+   "a": "g180",
+   "b": "g196",
+   "kind": "knows"
+  },
+  {
+   "a": "g078",
+   "b": "g115",
+   "kind": "close"
+  },
+  {
+   "a": "g393",
+   "b": "g184",
+   "kind": "knows"
+  },
+  {
+   "a": "g393",
+   "b": "g304",
+   "kind": "knows"
+  },
+  {
+   "a": "g266",
+   "b": "g393",
+   "kind": "knows"
+  },
+  {
+   "a": "g266",
+   "b": "g089",
+   "kind": "knows"
+  },
+  {
+   "a": "g304",
+   "b": "g370",
+   "kind": "knows"
+  },
+  {
+   "a": "g304",
+   "b": "g266",
+   "kind": "knows"
+  },
+  {
+   "a": "g184",
+   "b": "g393",
+   "kind": "knows"
+  },
+  {
+   "a": "g184",
+   "b": "g089",
+   "kind": "knows"
+  },
+  {
+   "a": "g089",
+   "b": "g266",
+   "kind": "knows"
+  },
+  {
+   "a": "g089",
+   "b": "g304",
+   "kind": "knows"
+  },
+  {
+   "a": "g370",
+   "b": "g304",
+   "kind": "knows"
+  },
+  {
+   "a": "g393",
+   "b": "g266",
+   "kind": "close"
+  },
+  {
+   "a": "g344",
+   "b": "g155",
+   "kind": "knows"
+  },
+  {
+   "a": "g344",
+   "b": "g330",
+   "kind": "knows"
+  },
+  {
+   "a": "g224",
+   "b": "g344",
+   "kind": "knows"
+  },
+  {
+   "a": "g224",
+   "b": "g152",
+   "kind": "knows"
+  },
+  {
+   "a": "g330",
+   "b": "g344",
+   "kind": "knows"
+  },
+  {
+   "a": "g330",
+   "b": "g152",
+   "kind": "knows"
+  },
+  {
+   "a": "g120",
+   "b": "g071",
+   "kind": "knows"
+  },
+  {
+   "a": "g120",
+   "b": "g224",
+   "kind": "knows"
+  },
+  {
+   "a": "g071",
+   "b": "g120",
+   "kind": "knows"
+  },
+  {
+   "a": "g071",
+   "b": "g152",
+   "kind": "knows"
+  },
+  {
+   "a": "g302",
+   "b": "g071",
+   "kind": "knows"
+  },
+  {
+   "a": "g302",
+   "b": "g273",
+   "kind": "knows"
+  },
+  {
+   "a": "g007",
+   "b": "g071",
+   "kind": "knows"
+  },
+  {
+   "a": "g007",
+   "b": "g152",
+   "kind": "knows"
+  },
+  {
+   "a": "g152",
+   "b": "g155",
+   "kind": "knows"
+  },
+  {
+   "a": "g273",
+   "b": "g224",
+   "kind": "knows"
+  },
+  {
+   "a": "g155",
+   "b": "g120",
+   "kind": "knows"
+  },
+  {
+   "a": "g155",
+   "b": "g071",
+   "kind": "knows"
+  },
+  {
+   "a": "g344",
+   "b": "g224",
+   "kind": "close"
+  },
+  {
+   "a": "g051",
+   "b": "g061",
+   "kind": "knows"
+  },
+  {
+   "a": "g058",
+   "b": "g248",
+   "kind": "knows"
+  },
+  {
+   "a": "g058",
+   "b": "g061",
+   "kind": "knows"
+  },
+  {
+   "a": "g248",
+   "b": "g051",
+   "kind": "knows"
+  },
+  {
+   "a": "g248",
+   "b": "g341",
+   "kind": "knows"
+  },
+  {
+   "a": "g061",
+   "b": "g248",
+   "kind": "knows"
+  },
+  {
+   "a": "g341",
+   "b": "g061",
+   "kind": "knows"
+  },
+  {
+   "a": "g341",
+   "b": "g058",
+   "kind": "knows"
+  },
+  {
+   "a": "g151",
+   "b": "g058",
+   "kind": "knows"
+  },
+  {
+   "a": "g151",
+   "b": "g051",
+   "kind": "knows"
+  },
+  {
+   "a": "g051",
+   "b": "g058",
+   "kind": "close"
+  },
+  {
+   "a": "g309",
+   "b": "g128",
+   "kind": "knows"
+  },
+  {
+   "a": "g309",
+   "b": "g345",
+   "kind": "knows"
+  },
+  {
+   "a": "g128",
+   "b": "g230",
+   "kind": "knows"
+  },
+  {
+   "a": "g128",
+   "b": "g057",
+   "kind": "knows"
+  },
+  {
+   "a": "g345",
+   "b": "g091",
+   "kind": "knows"
+  },
+  {
+   "a": "g240",
+   "b": "g389",
+   "kind": "knows"
+  },
+  {
+   "a": "g240",
+   "b": "g230",
+   "kind": "knows"
+  },
+  {
+   "a": "g057",
+   "b": "g128",
+   "kind": "knows"
+  },
+  {
+   "a": "g091",
+   "b": "g240",
+   "kind": "knows"
+  },
+  {
+   "a": "g256",
+   "b": "g260",
+   "kind": "knows"
+  },
+  {
+   "a": "g256",
+   "b": "g389",
+   "kind": "knows"
+  },
+  {
+   "a": "g260",
+   "b": "g256",
+   "kind": "knows"
+  },
+  {
+   "a": "g260",
+   "b": "g309",
+   "kind": "knows"
+  },
+  {
+   "a": "g230",
+   "b": "g345",
+   "kind": "knows"
+  },
+  {
+   "a": "g230",
+   "b": "g309",
+   "kind": "knows"
+  },
+  {
+   "a": "g389",
+   "b": "g260",
+   "kind": "knows"
+  },
+  {
+   "a": "g309",
+   "b": "g128",
+   "kind": "close"
+  },
+  {
+   "a": "g360",
+   "b": "g139",
+   "kind": "knows"
+  },
+  {
+   "a": "g360",
+   "b": "g164",
+   "kind": "knows"
+  },
+  {
+   "a": "g076",
+   "b": "g324",
+   "kind": "knows"
+  },
+  {
+   "a": "g076",
+   "b": "g291",
+   "kind": "knows"
+  },
+  {
+   "a": "g164",
+   "b": "g324",
+   "kind": "knows"
+  },
+  {
+   "a": "g164",
+   "b": "g291",
+   "kind": "knows"
+  },
+  {
+   "a": "g193",
+   "b": "g076",
+   "kind": "knows"
+  },
+  {
+   "a": "g193",
+   "b": "g291",
+   "kind": "knows"
+  },
+  {
+   "a": "g139",
+   "b": "g360",
+   "kind": "knows"
+  },
+  {
+   "a": "g139",
+   "b": "g291",
+   "kind": "knows"
+  },
+  {
+   "a": "g291",
+   "b": "g324",
+   "kind": "knows"
+  },
+  {
+   "a": "g324",
+   "b": "g076",
+   "kind": "knows"
+  },
+  {
+   "a": "g324",
+   "b": "g193",
+   "kind": "knows"
+  },
+  {
+   "a": "g135",
+   "b": "g360",
+   "kind": "knows"
+  },
+  {
+   "a": "g135",
+   "b": "g139",
+   "kind": "knows"
+  },
+  {
+   "a": "g347",
+   "b": "g139",
+   "kind": "knows"
+  },
+  {
+   "a": "g347",
+   "b": "g291",
+   "kind": "knows"
+  },
+  {
+   "a": "g360",
+   "b": "g076",
+   "kind": "close"
+  },
+  {
+   "a": "g005",
+   "b": "g284",
+   "kind": "knows"
+  },
+  {
+   "a": "g005",
+   "b": "g221",
+   "kind": "knows"
+  },
+  {
+   "a": "g132",
+   "b": "g245",
+   "kind": "knows"
+  },
+  {
+   "a": "g132",
+   "b": "g005",
+   "kind": "knows"
+  },
+  {
+   "a": "g206",
+   "b": "g284",
+   "kind": "knows"
+  },
+  {
+   "a": "g284",
+   "b": "g206",
+   "kind": "knows"
+  },
+  {
+   "a": "g284",
+   "b": "g005",
+   "kind": "knows"
+  },
+  {
+   "a": "g245",
+   "b": "g206",
+   "kind": "knows"
+  },
+  {
+   "a": "g245",
+   "b": "g005",
+   "kind": "knows"
+  },
+  {
+   "a": "g221",
+   "b": "g005",
+   "kind": "knows"
+  },
+  {
+   "a": "g221",
+   "b": "g206",
+   "kind": "knows"
+  },
+  {
+   "a": "g005",
+   "b": "g132",
+   "kind": "close"
+  },
+  {
+   "a": "g201",
+   "b": "g036",
+   "kind": "knows"
+  },
+  {
+   "a": "g201",
+   "b": "g021",
+   "kind": "knows"
+  },
+  {
+   "a": "g036",
+   "b": "g079",
+   "kind": "knows"
+  },
+  {
+   "a": "g036",
+   "b": "g310",
+   "kind": "knows"
+  },
+  {
+   "a": "g021",
+   "b": "g036",
+   "kind": "knows"
+  },
+  {
+   "a": "g079",
+   "b": "g119",
+   "kind": "knows"
+  },
+  {
+   "a": "g079",
+   "b": "g021",
+   "kind": "knows"
+  },
+  {
+   "a": "g310",
+   "b": "g119",
+   "kind": "knows"
+  },
+  {
+   "a": "g310",
+   "b": "g079",
+   "kind": "knows"
+  },
+  {
+   "a": "g122",
+   "b": "g201",
+   "kind": "knows"
+  },
+  {
+   "a": "g119",
+   "b": "g079",
+   "kind": "knows"
+  },
+  {
+   "a": "g119",
+   "b": "g310",
+   "kind": "knows"
+  },
+  {
+   "a": "g201",
+   "b": "g036",
+   "kind": "close"
+  },
+  {
+   "a": "g249",
+   "b": "g121",
+   "kind": "knows"
+  },
+  {
+   "a": "g249",
+   "b": "g385",
+   "kind": "knows"
+  },
+  {
+   "a": "g385",
+   "b": "g249",
+   "kind": "knows"
+  },
+  {
+   "a": "g385",
+   "b": "g088",
+   "kind": "knows"
+  },
+  {
+   "a": "g372",
+   "b": "g064",
+   "kind": "knows"
+  },
+  {
+   "a": "g121",
+   "b": "g195",
+   "kind": "knows"
+  },
+  {
+   "a": "g121",
+   "b": "g064",
+   "kind": "knows"
+  },
+  {
+   "a": "g195",
+   "b": "g249",
+   "kind": "knows"
+  },
+  {
+   "a": "g195",
+   "b": "g213",
+   "kind": "knows"
+  },
+  {
+   "a": "g154",
+   "b": "g372",
+   "kind": "knows"
+  },
+  {
+   "a": "g154",
+   "b": "g198",
+   "kind": "knows"
+  },
+  {
+   "a": "g088",
+   "b": "g064",
+   "kind": "knows"
+  },
+  {
+   "a": "g064",
+   "b": "g154",
+   "kind": "knows"
+  },
+  {
+   "a": "g064",
+   "b": "g195",
+   "kind": "knows"
+  },
+  {
+   "a": "g213",
+   "b": "g195",
+   "kind": "knows"
+  },
+  {
+   "a": "g213",
+   "b": "g198",
+   "kind": "knows"
+  },
+  {
+   "a": "g198",
+   "b": "g195",
+   "kind": "knows"
+  },
+  {
+   "a": "g198",
+   "b": "g088",
+   "kind": "knows"
+  },
+  {
+   "a": "g249",
+   "b": "g385",
+   "kind": "close"
+  },
+  {
+   "a": "g343",
+   "b": "g208",
+   "kind": "knows"
+  },
+  {
+   "a": "g343",
+   "b": "g018",
+   "kind": "knows"
+  },
+  {
+   "a": "g384",
+   "b": "g006",
+   "kind": "knows"
+  },
+  {
+   "a": "g384",
+   "b": "g351",
+   "kind": "knows"
+  },
+  {
+   "a": "g208",
+   "b": "g018",
+   "kind": "knows"
+  },
+  {
+   "a": "g208",
+   "b": "g343",
+   "kind": "knows"
+  },
+  {
+   "a": "g018",
+   "b": "g384",
+   "kind": "knows"
+  },
+  {
+   "a": "g018",
+   "b": "g351",
+   "kind": "knows"
+  },
+  {
+   "a": "g006",
+   "b": "g384",
+   "kind": "knows"
+  },
+  {
+   "a": "g006",
+   "b": "g343",
+   "kind": "knows"
+  },
+  {
+   "a": "g351",
+   "b": "g384",
+   "kind": "knows"
+  },
+  {
+   "a": "g351",
+   "b": "g006",
+   "kind": "knows"
+  },
+  {
+   "a": "g093",
+   "b": "g018",
+   "kind": "knows"
+  },
+  {
+   "a": "g343",
+   "b": "g384",
+   "kind": "close"
+  },
+  {
+   "a": "g362",
+   "b": "g350",
+   "kind": "knows"
+  },
+  {
+   "a": "g362",
+   "b": "g320",
+   "kind": "knows"
+  },
+  {
+   "a": "g137",
+   "b": "g305",
+   "kind": "knows"
+  },
+  {
+   "a": "g137",
+   "b": "g320",
+   "kind": "knows"
+  },
+  {
+   "a": "g270",
+   "b": "g227",
+   "kind": "knows"
+  },
+  {
+   "a": "g350",
+   "b": "g087",
+   "kind": "knows"
+  },
+  {
+   "a": "g000",
+   "b": "g350",
+   "kind": "knows"
+  },
+  {
+   "a": "g000",
+   "b": "g137",
+   "kind": "knows"
+  },
+  {
+   "a": "g305",
+   "b": "g270",
+   "kind": "knows"
+  },
+  {
+   "a": "g227",
+   "b": "g087",
+   "kind": "knows"
+  },
+  {
+   "a": "g227",
+   "b": "g137",
+   "kind": "knows"
+  },
+  {
+   "a": "g320",
+   "b": "g305",
+   "kind": "knows"
+  },
+  {
+   "a": "g320",
+   "b": "g350",
+   "kind": "knows"
+  },
+  {
+   "a": "g087",
+   "b": "g305",
+   "kind": "knows"
+  },
+  {
+   "a": "g087",
+   "b": "g000",
+   "kind": "knows"
+  },
+  {
+   "a": "g028",
+   "b": "g350",
+   "kind": "knows"
+  },
+  {
+   "a": "g362",
+   "b": "g137",
+   "kind": "close"
+  },
+  {
+   "a": "g269",
+   "b": "g015",
+   "kind": "knows"
+  },
+  {
+   "a": "g269",
+   "b": "g017",
+   "kind": "knows"
+  },
+  {
+   "a": "g112",
+   "b": "g017",
+   "kind": "knows"
+  },
+  {
+   "a": "g112",
+   "b": "g015",
+   "kind": "knows"
+  },
+  {
+   "a": "g053",
+   "b": "g015",
+   "kind": "knows"
+  },
+  {
+   "a": "g053",
+   "b": "g388",
+   "kind": "knows"
+  },
+  {
+   "a": "g017",
+   "b": "g112",
+   "kind": "knows"
+  },
+  {
+   "a": "g388",
+   "b": "g053",
+   "kind": "knows"
+  },
+  {
+   "a": "g388",
+   "b": "g015",
+   "kind": "knows"
+  },
+  {
+   "a": "g015",
+   "b": "g269",
+   "kind": "knows"
+  },
+  {
+   "a": "g015",
+   "b": "g017",
+   "kind": "knows"
+  },
+  {
+   "a": "g269",
+   "b": "g112",
+   "kind": "close"
+  },
+  {
+   "a": "g374",
+   "b": "g102",
+   "kind": "knows"
+  },
+  {
+   "a": "g374",
+   "b": "g162",
+   "kind": "knows"
+  },
+  {
+   "a": "g162",
+   "b": "g026",
+   "kind": "knows"
+  },
+  {
+   "a": "g162",
+   "b": "g374",
+   "kind": "knows"
+  },
+  {
+   "a": "g377",
+   "b": "g365",
+   "kind": "knows"
+  },
+  {
+   "a": "g377",
+   "b": "g162",
+   "kind": "knows"
+  },
+  {
+   "a": "g026",
+   "b": "g101",
+   "kind": "knows"
+  },
+  {
+   "a": "g365",
+   "b": "g100",
+   "kind": "knows"
+  },
+  {
+   "a": "g365",
+   "b": "g026",
+   "kind": "knows"
+  },
+  {
+   "a": "g102",
+   "b": "g365",
+   "kind": "knows"
+  },
+  {
+   "a": "g102",
+   "b": "g101",
+   "kind": "knows"
+  },
+  {
+   "a": "g101",
+   "b": "g374",
+   "kind": "knows"
+  },
+  {
+   "a": "g101",
+   "b": "g162",
+   "kind": "knows"
+  },
+  {
+   "a": "g100",
+   "b": "g374",
+   "kind": "knows"
+  },
+  {
+   "a": "g100",
+   "b": "g026",
+   "kind": "knows"
+  },
+  {
+   "a": "g374",
+   "b": "g162",
+   "kind": "close"
+  },
+  {
+   "a": "g143",
+   "b": "g013",
+   "kind": "knows"
+  },
+  {
+   "a": "g204",
+   "b": "g116",
+   "kind": "knows"
+  },
+  {
+   "a": "g329",
+   "b": "g189",
+   "kind": "knows"
+  },
+  {
+   "a": "g329",
+   "b": "g013",
+   "kind": "knows"
+  },
+  {
+   "a": "g223",
+   "b": "g013",
+   "kind": "knows"
+  },
+  {
+   "a": "g199",
+   "b": "g204",
+   "kind": "knows"
+  },
+  {
+   "a": "g199",
+   "b": "g223",
+   "kind": "knows"
+  },
+  {
+   "a": "g380",
+   "b": "g329",
+   "kind": "knows"
+  },
+  {
+   "a": "g380",
+   "b": "g189",
+   "kind": "knows"
+  },
+  {
+   "a": "g116",
+   "b": "g189",
+   "kind": "knows"
+  },
+  {
+   "a": "g116",
+   "b": "g204",
+   "kind": "knows"
+  },
+  {
+   "a": "g013",
+   "b": "g204",
+   "kind": "knows"
+  },
+  {
+   "a": "g189",
+   "b": "g143",
+   "kind": "knows"
+  },
+  {
+   "a": "g143",
+   "b": "g204",
+   "kind": "close"
+  },
+  {
+   "a": "g173",
+   "b": "g167",
+   "kind": "knows"
+  },
+  {
+   "a": "g173",
+   "b": "g176",
+   "kind": "knows"
+  },
+  {
+   "a": "g167",
+   "b": "g219",
+   "kind": "knows"
+  },
+  {
+   "a": "g167",
+   "b": "g173",
+   "kind": "knows"
+  },
+  {
+   "a": "g338",
+   "b": "g176",
+   "kind": "knows"
+  },
+  {
+   "a": "g131",
+   "b": "g167",
+   "kind": "knows"
+  },
+  {
+   "a": "g131",
+   "b": "g338",
+   "kind": "knows"
+  },
+  {
+   "a": "g219",
+   "b": "g131",
+   "kind": "knows"
+  },
+  {
+   "a": "g176",
+   "b": "g173",
+   "kind": "knows"
+  },
+  {
+   "a": "g173",
+   "b": "g167",
+   "kind": "close"
+  },
+  {
+   "a": "g339",
+   "b": "g144",
+   "kind": "knows"
+  },
+  {
+   "a": "g081",
+   "b": "g094",
+   "kind": "knows"
+  },
+  {
+   "a": "g081",
+   "b": "g136",
+   "kind": "knows"
+  },
+  {
+   "a": "g144",
+   "b": "g081",
+   "kind": "knows"
+  },
+  {
+   "a": "g144",
+   "b": "g156",
+   "kind": "knows"
+  },
+  {
+   "a": "g156",
+   "b": "g144",
+   "kind": "knows"
+  },
+  {
+   "a": "g156",
+   "b": "g081",
+   "kind": "knows"
+  },
+  {
+   "a": "g094",
+   "b": "g339",
+   "kind": "knows"
+  },
+  {
+   "a": "g136",
+   "b": "g339",
+   "kind": "knows"
+  },
+  {
+   "a": "g136",
+   "b": "g094",
+   "kind": "knows"
+  },
+  {
+   "a": "g339",
+   "b": "g081",
+   "kind": "close"
+  },
+  {
+   "a": "g107",
+   "b": "g261",
+   "kind": "knows"
+  },
+  {
+   "a": "g107",
+   "b": "g001",
+   "kind": "knows"
+  },
+  {
+   "a": "g313",
+   "b": "g376",
+   "kind": "knows"
+  },
+  {
+   "a": "g313",
+   "b": "g261",
+   "kind": "knows"
+  },
+  {
+   "a": "g001",
+   "b": "g072",
+   "kind": "knows"
+  },
+  {
+   "a": "g001",
+   "b": "g261",
+   "kind": "knows"
+  },
+  {
+   "a": "g072",
+   "b": "g067",
+   "kind": "knows"
+  },
+  {
+   "a": "g067",
+   "b": "g072",
+   "kind": "knows"
+  },
+  {
+   "a": "g067",
+   "b": "g107",
+   "kind": "knows"
+  },
+  {
+   "a": "g376",
+   "b": "g150",
+   "kind": "knows"
+  },
+  {
+   "a": "g150",
+   "b": "g067",
+   "kind": "knows"
+  },
+  {
+   "a": "g150",
+   "b": "g107",
+   "kind": "knows"
+  },
+  {
+   "a": "g261",
+   "b": "g107",
+   "kind": "knows"
+  },
+  {
+   "a": "g261",
+   "b": "g313",
+   "kind": "knows"
+  },
+  {
+   "a": "g107",
+   "b": "g313",
+   "kind": "close"
+  },
+  {
+   "a": "g323",
+   "b": "g090",
+   "kind": "knows"
+  },
+  {
+   "a": "g323",
+   "b": "g003",
+   "kind": "knows"
+  },
+  {
+   "a": "g003",
+   "b": "g279",
+   "kind": "knows"
+  },
+  {
+   "a": "g003",
+   "b": "g168",
+   "kind": "knows"
+  },
+  {
+   "a": "g318",
+   "b": "g090",
+   "kind": "knows"
+  },
+  {
+   "a": "g318",
+   "b": "g038",
+   "kind": "knows"
+  },
+  {
+   "a": "g168",
+   "b": "g042",
+   "kind": "knows"
+  },
+  {
+   "a": "g279",
+   "b": "g323",
+   "kind": "knows"
+  },
+  {
+   "a": "g279",
+   "b": "g038",
+   "kind": "knows"
+  },
+  {
+   "a": "g038",
+   "b": "g090",
+   "kind": "knows"
+  },
+  {
+   "a": "g090",
+   "b": "g168",
+   "kind": "knows"
+  },
+  {
+   "a": "g042",
+   "b": "g323",
+   "kind": "knows"
+  },
+  {
+   "a": "g042",
+   "b": "g279",
+   "kind": "knows"
+  },
+  {
+   "a": "g307",
+   "b": "g003",
+   "kind": "knows"
+  },
+  {
+   "a": "g323",
+   "b": "g003",
+   "kind": "close"
+  },
+  {
+   "a": "g118",
+   "b": "g212",
+   "kind": "knows"
+  },
+  {
+   "a": "g118",
+   "b": "g194",
+   "kind": "knows"
+  },
+  {
+   "a": "g194",
+   "b": "g183",
+   "kind": "knows"
+  },
+  {
+   "a": "g183",
+   "b": "g194",
+   "kind": "knows"
+  },
+  {
+   "a": "g183",
+   "b": "g212",
+   "kind": "knows"
+  },
+  {
+   "a": "g212",
+   "b": "g194",
+   "kind": "knows"
+  },
+  {
+   "a": "g212",
+   "b": "g183",
+   "kind": "knows"
+  },
+  {
+   "a": "g265",
+   "b": "g070",
+   "kind": "knows"
+  },
+  {
+   "a": "g265",
+   "b": "g183",
+   "kind": "knows"
+  },
+  {
+   "a": "g220",
+   "b": "g118",
+   "kind": "knows"
+  },
+  {
+   "a": "g220",
+   "b": "g265",
+   "kind": "knows"
+  },
+  {
+   "a": "g070",
+   "b": "g212",
+   "kind": "knows"
+  },
+  {
+   "a": "g070",
+   "b": "g265",
+   "kind": "knows"
+  },
+  {
+   "a": "g118",
+   "b": "g194",
+   "kind": "close"
+  },
+  {
+   "a": "g142",
+   "b": "g205",
+   "kind": "knows"
+  },
+  {
+   "a": "g142",
+   "b": "g085",
+   "kind": "knows"
+  },
+  {
+   "a": "g205",
+   "b": "g085",
+   "kind": "knows"
+  },
+  {
+   "a": "g205",
+   "b": "g346",
+   "kind": "knows"
+  },
+  {
+   "a": "g336",
+   "b": "g142",
+   "kind": "knows"
+  },
+  {
+   "a": "g336",
+   "b": "g369",
+   "kind": "knows"
+  },
+  {
+   "a": "g085",
+   "b": "g205",
+   "kind": "knows"
+  },
+  {
+   "a": "g369",
+   "b": "g142",
+   "kind": "knows"
+  },
+  {
+   "a": "g369",
+   "b": "g205",
+   "kind": "knows"
+  },
+  {
+   "a": "g346",
+   "b": "g142",
+   "kind": "knows"
+  },
+  {
+   "a": "g346",
+   "b": "g369",
+   "kind": "knows"
+  },
+  {
+   "a": "g200",
+   "b": "g205",
+   "kind": "knows"
+  },
+  {
+   "a": "g200",
+   "b": "g085",
+   "kind": "knows"
+  },
+  {
+   "a": "g142",
+   "b": "g205",
+   "kind": "close"
+  },
+  {
+   "a": "g363",
+   "b": "g337",
+   "kind": "knows"
+  },
+  {
+   "a": "g126",
+   "b": "g315",
+   "kind": "knows"
+  },
+  {
+   "a": "g066",
+   "b": "g315",
+   "kind": "knows"
+  },
+  {
+   "a": "g315",
+   "b": "g337",
+   "kind": "knows"
+  },
+  {
+   "a": "g315",
+   "b": "g363",
+   "kind": "knows"
+  },
+  {
+   "a": "g111",
+   "b": "g363",
+   "kind": "knows"
+  },
+  {
+   "a": "g111",
+   "b": "g126",
+   "kind": "knows"
+  },
+  {
+   "a": "g337",
+   "b": "g066",
+   "kind": "knows"
+  },
+  {
+   "a": "g337",
+   "b": "g126",
+   "kind": "knows"
+  },
+  {
+   "a": "g363",
+   "b": "g126",
+   "kind": "close"
+  },
+  {
+   "a": "g252",
+   "b": "g011",
+   "kind": "knows"
+  },
+  {
+   "a": "g252",
+   "b": "g236",
+   "kind": "knows"
+  },
+  {
+   "a": "g059",
+   "b": "g011",
+   "kind": "knows"
+  },
+  {
+   "a": "g059",
+   "b": "g181",
+   "kind": "knows"
+  },
+  {
+   "a": "g086",
+   "b": "g252",
+   "kind": "knows"
+  },
+  {
+   "a": "g181",
+   "b": "g011",
+   "kind": "knows"
+  },
+  {
+   "a": "g181",
+   "b": "g177",
+   "kind": "knows"
+  },
+  {
+   "a": "g236",
+   "b": "g181",
+   "kind": "knows"
+  },
+  {
+   "a": "g236",
+   "b": "g086",
+   "kind": "knows"
+  },
+  {
+   "a": "g011",
+   "b": "g086",
+   "kind": "knows"
+  },
+  {
+   "a": "g011",
+   "b": "g181",
+   "kind": "knows"
+  },
+  {
+   "a": "g177",
+   "b": "g059",
+   "kind": "knows"
+  },
+  {
+   "a": "g177",
+   "b": "g252",
+   "kind": "knows"
+  },
+  {
+   "a": "g252",
+   "b": "g059",
+   "kind": "close"
+  },
+  {
+   "a": "g197",
+   "b": "g228",
+   "kind": "knows"
+  },
+  {
+   "a": "g145",
+   "b": "g197",
+   "kind": "knows"
+  },
+  {
+   "a": "g145",
+   "b": "g228",
+   "kind": "knows"
+  },
+  {
+   "a": "g228",
+   "b": "g158",
+   "kind": "knows"
+  },
+  {
+   "a": "g228",
+   "b": "g197",
+   "kind": "knows"
+  },
+  {
+   "a": "g158",
+   "b": "g366",
+   "kind": "knows"
+  },
+  {
+   "a": "g158",
+   "b": "g145",
+   "kind": "knows"
+  },
+  {
+   "a": "g366",
+   "b": "g158",
+   "kind": "knows"
+  },
+  {
+   "a": "g366",
+   "b": "g228",
+   "kind": "knows"
+  },
+  {
+   "a": "g033",
+   "b": "g228",
+   "kind": "knows"
+  },
+  {
+   "a": "g033",
+   "b": "g158",
+   "kind": "knows"
+  },
+  {
+   "a": "g197",
+   "b": "g145",
+   "kind": "close"
+  },
+  {
+   "a": "g242",
+   "b": "g378",
+   "kind": "knows"
+  },
+  {
+   "a": "g138",
+   "b": "g047",
+   "kind": "knows"
+  },
+  {
+   "a": "g047",
+   "b": "g233",
+   "kind": "knows"
+  },
+  {
+   "a": "g047",
+   "b": "g378",
+   "kind": "knows"
+  },
+  {
+   "a": "g378",
+   "b": "g138",
+   "kind": "knows"
+  },
+  {
+   "a": "g378",
+   "b": "g047",
+   "kind": "knows"
+  },
+  {
+   "a": "g233",
+   "b": "g047",
+   "kind": "knows"
+  },
+  {
+   "a": "g233",
+   "b": "g378",
+   "kind": "knows"
+  },
+  {
+   "a": "g296",
+   "b": "g242",
+   "kind": "knows"
+  },
+  {
+   "a": "g296",
+   "b": "g378",
+   "kind": "knows"
+  },
+  {
+   "a": "g242",
+   "b": "g138",
+   "kind": "close"
+  },
+  {
+   "a": "g334",
+   "b": "g039",
+   "kind": "knows"
+  },
+  {
+   "a": "g334",
+   "b": "g359",
+   "kind": "knows"
+  },
+  {
+   "a": "g179",
+   "b": "g039",
+   "kind": "knows"
+  },
+  {
+   "a": "g179",
+   "b": "g331",
+   "kind": "knows"
+  },
+  {
+   "a": "g174",
+   "b": "g334",
+   "kind": "knows"
+  },
+  {
+   "a": "g174",
+   "b": "g331",
+   "kind": "knows"
+  },
+  {
+   "a": "g331",
+   "b": "g334",
+   "kind": "knows"
+  },
+  {
+   "a": "g293",
+   "b": "g334",
+   "kind": "knows"
+  },
+  {
+   "a": "g293",
+   "b": "g039",
+   "kind": "knows"
+  },
+  {
+   "a": "g359",
+   "b": "g174",
+   "kind": "knows"
+  },
+  {
+   "a": "g359",
+   "b": "g179",
+   "kind": "knows"
+  },
+  {
+   "a": "g039",
+   "b": "g359",
+   "kind": "knows"
+  },
+  {
+   "a": "g039",
+   "b": "g334",
+   "kind": "knows"
+  },
+  {
+   "a": "g334",
+   "b": "g179",
+   "kind": "close"
+  },
+  {
+   "a": "g020",
+   "b": "g084",
+   "kind": "knows"
+  },
+  {
+   "a": "g020",
+   "b": "g390",
+   "kind": "knows"
+  },
+  {
+   "a": "g215",
+   "b": "g317",
+   "kind": "knows"
+  },
+  {
+   "a": "g215",
+   "b": "g084",
+   "kind": "knows"
+  },
+  {
+   "a": "g250",
+   "b": "g390",
+   "kind": "knows"
+  },
+  {
+   "a": "g250",
+   "b": "g020",
+   "kind": "knows"
+  },
+  {
+   "a": "g394",
+   "b": "g317",
+   "kind": "knows"
+  },
+  {
+   "a": "g394",
+   "b": "g084",
+   "kind": "knows"
+  },
+  {
+   "a": "g317",
+   "b": "g390",
+   "kind": "knows"
+  },
+  {
+   "a": "g084",
+   "b": "g020",
+   "kind": "knows"
+  },
+  {
+   "a": "g084",
+   "b": "g215",
+   "kind": "knows"
+  },
+  {
+   "a": "g356",
+   "b": "g020",
+   "kind": "knows"
+  },
+  {
+   "a": "g356",
+   "b": "g394",
+   "kind": "knows"
+  },
+  {
+   "a": "g262",
+   "b": "g215",
+   "kind": "knows"
+  },
+  {
+   "a": "g353",
+   "b": "g262",
+   "kind": "knows"
+  },
+  {
+   "a": "g353",
+   "b": "g356",
+   "kind": "knows"
+  },
+  {
+   "a": "g390",
+   "b": "g317",
+   "kind": "knows"
+  },
+  {
+   "a": "g390",
+   "b": "g356",
+   "kind": "knows"
+  },
+  {
+   "a": "g020",
+   "b": "g215",
+   "kind": "close"
+  },
+  {
+   "a": "g311",
+   "b": "g229",
+   "kind": "knows"
+  },
+  {
+   "a": "g311",
+   "b": "g294",
+   "kind": "knows"
+  },
+  {
+   "a": "g147",
+   "b": "g229",
+   "kind": "knows"
+  },
+  {
+   "a": "g147",
+   "b": "g311",
+   "kind": "knows"
+  },
+  {
+   "a": "g229",
+   "b": "g253",
+   "kind": "knows"
+  },
+  {
+   "a": "g175",
+   "b": "g268",
+   "kind": "knows"
+  },
+  {
+   "a": "g253",
+   "b": "g268",
+   "kind": "knows"
+  },
+  {
+   "a": "g253",
+   "b": "g294",
+   "kind": "knows"
+  },
+  {
+   "a": "g268",
+   "b": "g147",
+   "kind": "knows"
+  },
+  {
+   "a": "g326",
+   "b": "g041",
+   "kind": "knows"
+  },
+  {
+   "a": "g326",
+   "b": "g175",
+   "kind": "knows"
+  },
+  {
+   "a": "g294",
+   "b": "g326",
+   "kind": "knows"
+  },
+  {
+   "a": "g294",
+   "b": "g229",
+   "kind": "knows"
+  },
+  {
+   "a": "g041",
+   "b": "g175",
+   "kind": "knows"
+  },
+  {
+   "a": "g041",
+   "b": "g326",
+   "kind": "knows"
+  },
+  {
+   "a": "g311",
+   "b": "g147",
+   "kind": "close"
+  },
+  {
+   "a": "g124",
+   "b": "g232",
+   "kind": "knows"
+  },
+  {
+   "a": "g348",
+   "b": "g153",
+   "kind": "knows"
+  },
+  {
+   "a": "g348",
+   "b": "g185",
+   "kind": "knows"
+  },
+  {
+   "a": "g127",
+   "b": "g185",
+   "kind": "knows"
+  },
+  {
+   "a": "g153",
+   "b": "g348",
+   "kind": "knows"
+  },
+  {
+   "a": "g185",
+   "b": "g124",
+   "kind": "knows"
+  },
+  {
+   "a": "g185",
+   "b": "g232",
+   "kind": "knows"
+  },
+  {
+   "a": "g232",
+   "b": "g127",
+   "kind": "knows"
+  },
+  {
+   "a": "g232",
+   "b": "g185",
+   "kind": "knows"
+  },
+  {
+   "a": "g124",
+   "b": "g348",
+   "kind": "close"
+  },
+  {
+   "a": "g364",
+   "b": "g238",
+   "kind": "knows"
+  },
+  {
+   "a": "g238",
+   "b": "g218",
+   "kind": "knows"
+  },
+  {
+   "a": "g238",
+   "b": "g254",
+   "kind": "knows"
+  },
+  {
+   "a": "g160",
+   "b": "g254",
+   "kind": "knows"
+  },
+  {
+   "a": "g160",
+   "b": "g218",
+   "kind": "knows"
+  },
+  {
+   "a": "g218",
+   "b": "g238",
+   "kind": "knows"
+  },
+  {
+   "a": "g218",
+   "b": "g254",
+   "kind": "knows"
+  },
+  {
+   "a": "g272",
+   "b": "g238",
+   "kind": "knows"
+  },
+  {
+   "a": "g272",
+   "b": "g218",
+   "kind": "knows"
+  },
+  {
+   "a": "g254",
+   "b": "g218",
+   "kind": "knows"
+  },
+  {
+   "a": "g254",
+   "b": "g272",
+   "kind": "knows"
+  },
+  {
+   "a": "g364",
+   "b": "g238",
+   "kind": "close"
+  },
+  {
+   "a": "g105",
+   "b": "g280",
+   "kind": "knows"
+  },
+  {
+   "a": "g105",
+   "b": "g032",
+   "kind": "knows"
+  },
+  {
+   "a": "g316",
+   "b": "g049",
+   "kind": "knows"
+  },
+  {
+   "a": "g316",
+   "b": "g280",
+   "kind": "knows"
+  },
+  {
+   "a": "g373",
+   "b": "g049",
+   "kind": "knows"
+  },
+  {
+   "a": "g373",
+   "b": "g105",
+   "kind": "knows"
+  },
+  {
+   "a": "g288",
+   "b": "g049",
+   "kind": "knows"
+  },
+  {
+   "a": "g288",
+   "b": "g373",
+   "kind": "knows"
+  },
+  {
+   "a": "g032",
+   "b": "g373",
+   "kind": "knows"
+  },
+  {
+   "a": "g032",
+   "b": "g049",
+   "kind": "knows"
+  },
+  {
+   "a": "g280",
+   "b": "g032",
+   "kind": "knows"
+  },
+  {
+   "a": "g280",
+   "b": "g373",
+   "kind": "knows"
+  },
+  {
+   "a": "g049",
+   "b": "g373",
+   "kind": "knows"
+  },
+  {
+   "a": "g105",
+   "b": "g316",
+   "kind": "close"
+  },
+  {
+   "a": "g190",
+   "b": "g352",
+   "kind": "knows"
+  },
+  {
+   "a": "g190",
+   "b": "g349",
+   "kind": "knows"
+  },
+  {
+   "a": "g096",
+   "b": "g352",
+   "kind": "knows"
+  },
+  {
+   "a": "g327",
+   "b": "g352",
+   "kind": "knows"
+  },
+  {
+   "a": "g327",
+   "b": "g096",
+   "kind": "knows"
+  },
+  {
+   "a": "g352",
+   "b": "g327",
+   "kind": "knows"
+  },
+  {
+   "a": "g352",
+   "b": "g349",
+   "kind": "knows"
+  },
+  {
+   "a": "g297",
+   "b": "g352",
+   "kind": "knows"
+  },
+  {
+   "a": "g297",
+   "b": "g327",
+   "kind": "knows"
+  },
+  {
+   "a": "g052",
+   "b": "g096",
+   "kind": "knows"
+  },
+  {
+   "a": "g052",
+   "b": "g352",
+   "kind": "knows"
+  },
+  {
+   "a": "g092",
+   "b": "g297",
+   "kind": "knows"
+  },
+  {
+   "a": "g092",
+   "b": "g096",
+   "kind": "knows"
+  },
+  {
+   "a": "g349",
+   "b": "g352",
+   "kind": "knows"
+  },
+  {
+   "a": "g349",
+   "b": "g052",
+   "kind": "knows"
+  },
+  {
+   "a": "g190",
+   "b": "g096",
+   "kind": "close"
+  },
+  {
+   "a": "g286",
+   "b": "g073",
+   "kind": "knows"
+  },
+  {
+   "a": "g286",
+   "b": "g060",
+   "kind": "knows"
+  },
+  {
+   "a": "g157",
+   "b": "g286",
+   "kind": "knows"
+  },
+  {
+   "a": "g157",
+   "b": "g073",
+   "kind": "knows"
+  },
+  {
+   "a": "g292",
+   "b": "g286",
+   "kind": "knows"
+  },
+  {
+   "a": "g292",
+   "b": "g060",
+   "kind": "knows"
+  },
+  {
+   "a": "g060",
+   "b": "g157",
+   "kind": "knows"
+  },
+  {
+   "a": "g276",
+   "b": "g292",
+   "kind": "knows"
+  },
+  {
+   "a": "g276",
+   "b": "g286",
+   "kind": "knows"
+  },
+  {
+   "a": "g073",
+   "b": "g292",
+   "kind": "knows"
+  },
+  {
+   "a": "g073",
+   "b": "g157",
+   "kind": "knows"
+  },
+  {
+   "a": "g286",
+   "b": "g157",
+   "kind": "close"
+  },
+  {
+   "a": "g379",
+   "b": "g148",
+   "kind": "knows"
+  },
+  {
+   "a": "g148",
+   "b": "g023",
+   "kind": "knows"
+  },
+  {
+   "a": "g148",
+   "b": "g113",
+   "kind": "knows"
+  },
+  {
+   "a": "g068",
+   "b": "g148",
+   "kind": "knows"
+  },
+  {
+   "a": "g068",
+   "b": "g379",
+   "kind": "knows"
+  },
+  {
+   "a": "g285",
+   "b": "g068",
+   "kind": "knows"
+  },
+  {
+   "a": "g285",
+   "b": "g023",
+   "kind": "knows"
+  },
+  {
+   "a": "g023",
+   "b": "g148",
+   "kind": "knows"
+  },
+  {
+   "a": "g023",
+   "b": "g285",
+   "kind": "knows"
+  },
+  {
+   "a": "g113",
+   "b": "g023",
+   "kind": "knows"
+  },
+  {
+   "a": "g113",
+   "b": "g068",
+   "kind": "knows"
+  },
+  {
+   "a": "g379",
+   "b": "g148",
+   "kind": "close"
+  },
+  {
+   "a": "g025",
+   "b": "g031",
+   "kind": "knows"
+  },
+  {
+   "a": "g203",
+   "b": "g386",
+   "kind": "knows"
+  },
+  {
+   "a": "g203",
+   "b": "g031",
+   "kind": "knows"
+  },
+  {
+   "a": "g299",
+   "b": "g203",
+   "kind": "knows"
+  },
+  {
+   "a": "g295",
+   "b": "g025",
+   "kind": "knows"
+  },
+  {
+   "a": "g295",
+   "b": "g299",
+   "kind": "knows"
+  },
+  {
+   "a": "g031",
+   "b": "g299",
+   "kind": "knows"
+  },
+  {
+   "a": "g031",
+   "b": "g203",
+   "kind": "knows"
+  },
+  {
+   "a": "g386",
+   "b": "g025",
+   "kind": "knows"
+  },
+  {
+   "a": "g386",
+   "b": "g203",
+   "kind": "knows"
+  },
+  {
+   "a": "g025",
+   "b": "g203",
+   "kind": "close"
+  },
+  {
+   "a": "g321",
+   "b": "g289",
+   "kind": "knows"
+  },
+  {
+   "a": "g322",
+   "b": "g063",
+   "kind": "knows"
+  },
+  {
+   "a": "g322",
+   "b": "g217",
+   "kind": "knows"
+  },
+  {
+   "a": "g114",
+   "b": "g321",
+   "kind": "knows"
+  },
+  {
+   "a": "g114",
+   "b": "g217",
+   "kind": "knows"
+  },
+  {
+   "a": "g063",
+   "b": "g030",
+   "kind": "knows"
+  },
+  {
+   "a": "g289",
+   "b": "g030",
+   "kind": "knows"
+  },
+  {
+   "a": "g289",
+   "b": "g322",
+   "kind": "knows"
+  },
+  {
+   "a": "g030",
+   "b": "g289",
+   "kind": "knows"
+  },
+  {
+   "a": "g030",
+   "b": "g321",
+   "kind": "knows"
+  },
+  {
+   "a": "g217",
+   "b": "g063",
+   "kind": "knows"
+  },
+  {
+   "a": "g217",
+   "b": "g321",
+   "kind": "knows"
+  },
+  {
+   "a": "g282",
+   "b": "g289",
+   "kind": "knows"
+  },
+  {
+   "a": "g321",
+   "b": "g322",
+   "kind": "close"
+  },
+  {
+   "a": "g046",
+   "b": "g123",
+   "kind": "knows"
+  },
+  {
+   "a": "g046",
+   "b": "g019",
+   "kind": "knows"
+  },
+  {
+   "a": "g123",
+   "b": "g019",
+   "kind": "knows"
+  },
+  {
+   "a": "g035",
+   "b": "g259",
+   "kind": "knows"
+  },
+  {
+   "a": "g214",
+   "b": "g259",
+   "kind": "knows"
+  },
+  {
+   "a": "g214",
+   "b": "g123",
+   "kind": "knows"
+  },
+  {
+   "a": "g222",
+   "b": "g035",
+   "kind": "knows"
+  },
+  {
+   "a": "g222",
+   "b": "g019",
+   "kind": "knows"
+  },
+  {
+   "a": "g044",
+   "b": "g222",
+   "kind": "knows"
+  },
+  {
+   "a": "g044",
+   "b": "g019",
+   "kind": "knows"
+  },
+  {
+   "a": "g019",
+   "b": "g222",
+   "kind": "knows"
+  },
+  {
+   "a": "g019",
+   "b": "g259",
+   "kind": "knows"
+  },
+  {
+   "a": "g109",
+   "b": "g019",
+   "kind": "knows"
+  },
+  {
+   "a": "g109",
+   "b": "g046",
+   "kind": "knows"
+  },
+  {
+   "a": "g259",
+   "b": "g222",
+   "kind": "knows"
+  },
+  {
+   "a": "g259",
+   "b": "g044",
+   "kind": "knows"
+  },
+  {
+   "a": "g046",
+   "b": "g123",
+   "kind": "close"
+  },
+  {
+   "a": "g029",
+   "b": "g024",
+   "kind": "knows"
+  },
+  {
+   "a": "g298",
+   "b": "g037",
+   "kind": "knows"
+  },
+  {
+   "a": "g298",
+   "b": "g048",
+   "kind": "knows"
+  },
+  {
+   "a": "g187",
+   "b": "g024",
+   "kind": "knows"
+  },
+  {
+   "a": "g187",
+   "b": "g202",
+   "kind": "knows"
+  },
+  {
+   "a": "g048",
+   "b": "g029",
+   "kind": "knows"
+  },
+  {
+   "a": "g274",
+   "b": "g024",
+   "kind": "knows"
+  },
+  {
+   "a": "g274",
+   "b": "g187",
+   "kind": "knows"
+  },
+  {
+   "a": "g037",
+   "b": "g024",
+   "kind": "knows"
+  },
+  {
+   "a": "g037",
+   "b": "g298",
+   "kind": "knows"
+  },
+  {
+   "a": "g024",
+   "b": "g298",
+   "kind": "knows"
+  },
+  {
+   "a": "g333",
+   "b": "g037",
+   "kind": "knows"
+  },
+  {
+   "a": "g202",
+   "b": "g187",
+   "kind": "knows"
+  },
+  {
+   "a": "g029",
+   "b": "g298",
+   "kind": "close"
+  },
+  {
+   "a": "g077",
+   "b": "g165",
+   "kind": "knows"
+  },
+  {
+   "a": "g165",
+   "b": "g077",
+   "kind": "knows"
+  },
+  {
+   "a": "g077",
+   "b": "g165",
+   "kind": "close"
+  }
+ ],
  "tables": [
   {
    "accessible": true,
@@ -4348,811 +8124,829 @@
  ],
  "v1": {
   "assignment": {
-   "g000": "T06",
-   "g001": "T08",
-   "g002": "T05",
-   "g003": "T07",
-   "g004": "T04",
-   "g005": "T03",
-   "g006": "T01",
-   "g007": "T02",
-   "g008": "T09",
-   "g009": "T17",
-   "g010": "T09",
-   "g011": "T17",
-   "g012": "T16",
-   "g013": "T16",
-   "g014": "T16",
-   "g015": "T16",
-   "g016": "T14",
-   "g017": "T24",
-   "g018": "T24",
-   "g019": "T24",
-   "g020": "T13",
-   "g021": "T13",
-   "g022": "T13",
-   "g023": "T13",
+   "g000": "T02",
+   "g001": "T04",
+   "g002": "T03",
+   "g003": "T01",
+   "g004": "T06",
+   "g005": "T05",
+   "g006": "T08",
+   "g007": "T07",
+   "g008": "T25",
+   "g009": "T25",
+   "g010": "T25",
+   "g011": "T25",
+   "g012": "T05",
+   "g013": "T07",
+   "g014": "T39",
+   "g015": "T02",
+   "g016": "T02",
+   "g017": "T02",
+   "g018": "T02",
+   "g019": "T02",
+   "g020": "T33",
+   "g021": "T33",
+   "g022": "T33",
+   "g023": "T33",
    "g024": "T13",
-   "g025": "T33",
-   "g026": "T25",
+   "g025": "T13",
+   "g026": "T13",
    "g027": "T13",
-   "g028": "T13",
-   "g029": "T13",
-   "g030": "T13",
-   "g031": "T13",
-   "g032": "T26",
-   "g033": "T33",
-   "g034": "T39",
-   "g035": "T39",
-   "g036": "T12",
-   "g037": "T37",
-   "g038": "T12",
-   "g039": "T37",
-   "g040": "T11",
-   "g041": "T10",
-   "g042": "T11",
-   "g043": "T11",
-   "g044": "T11",
-   "g045": "T11",
-   "g046": "T11",
-   "g047": "T11",
-   "g048": "T37",
-   "g049": "T37",
-   "g050": "T37",
-   "g051": "T37",
-   "g052": "T39",
-   "g053": "T39",
-   "g054": "T39",
-   "g055": "T39",
-   "g056": "T34",
-   "g057": "T22",
-   "g058": "T22",
-   "g059": "T22",
-   "g060": "T14",
-   "g061": "T40",
-   "g062": "T11",
-   "g063": "T40",
-   "g064": "T11",
-   "g065": "T28",
-   "g066": "T11",
-   "g067": "T28",
-   "g068": "T10",
-   "g069": "T10",
-   "g070": "T10",
-   "g071": "T09",
-   "g072": "T09",
-   "g073": "T09",
-   "g074": "T09",
-   "g075": "T09",
-   "g076": "T09",
-   "g077": "T24",
-   "g078": "T09",
-   "g079": "T09",
-   "g080": "T08",
-   "g081": "T08",
-   "g082": "T08",
-   "g083": "T08",
-   "g084": "T08",
-   "g085": "T08",
-   "g086": "T08",
-   "g087": "T08",
-   "g088": "T10",
-   "g089": "T34",
-   "g090": "T10",
-   "g091": "T34",
-   "g092": "T05",
-   "g093": "T07",
-   "g094": "T07",
-   "g095": "T05",
-   "g096": "T37",
-   "g097": "T37",
-   "g098": "T37",
-   "g099": "T37",
-   "g100": "T07",
-   "g101": "T07",
-   "g102": "T04",
-   "g103": "T07",
-   "g104": "T06",
-   "g105": "T06",
-   "g106": "T06",
-   "g107": "T06",
-   "g108": "T36",
-   "g109": "T36",
-   "g110": "T36",
-   "g111": "T36",
-   "g112": "T05",
-   "g113": "T40",
-   "g114": "T05",
-   "g115": "T40",
-   "g116": "T38",
-   "g117": "T38",
-   "g118": "T38",
-   "g119": "T38",
-   "g120": "T04",
-   "g121": "T04",
-   "g122": "T04",
-   "g123": "T04",
-   "g124": "T05",
-   "g125": "T23",
-   "g126": "T05",
-   "g127": "T23",
-   "g128": "T33",
-   "g129": "T33",
-   "g130": "T33",
-   "g131": "T33",
-   "g132": "T05",
-   "g133": "T01",
-   "g134": "T05",
-   "g135": "T05",
-   "g136": "T29",
-   "g137": "T29",
-   "g138": "T29",
-   "g139": "T29",
-   "g140": "T04",
-   "g141": "T17",
-   "g142": "T04",
-   "g143": "T17",
-   "g144": "T12",
-   "g145": "T39",
-   "g146": "T12",
-   "g147": "T39",
-   "g148": "T04",
-   "g149": "T18",
-   "g150": "T04",
-   "g151": "T18",
-   "g152": "T03",
-   "g153": "T24",
-   "g154": "T03",
-   "g155": "T24",
-   "g156": "T15",
-   "g157": "T34",
-   "g158": "T34",
-   "g159": "T34",
-   "g160": "T03",
-   "g161": "T24",
-   "g162": "T03",
-   "g163": "T24",
+   "g028": "T37",
+   "g029": "T37",
+   "g030": "T37",
+   "g031": "T37",
+   "g032": "T03",
+   "g033": "T03",
+   "g034": "T03",
+   "g035": "T03",
+   "g036": "T10",
+   "g037": "T10",
+   "g038": "T10",
+   "g039": "T10",
+   "g040": "T04",
+   "g041": "T04",
+   "g042": "T04",
+   "g043": "T04",
+   "g044": "T18",
+   "g045": "T23",
+   "g046": "T23",
+   "g047": "T18",
+   "g048": "T31",
+   "g049": "T31",
+   "g050": "T31",
+   "g051": "T31",
+   "g052": "T32",
+   "g053": "T32",
+   "g054": "T32",
+   "g055": "T32",
+   "g056": "T06",
+   "g057": "T06",
+   "g058": "T08",
+   "g059": "T06",
+   "g060": "T08",
+   "g061": "T08",
+   "g062": "T37",
+   "g063": "T37",
+   "g064": "T21",
+   "g065": "T35",
+   "g066": "T35",
+   "g067": "T21",
+   "g068": "T07",
+   "g069": "T07",
+   "g070": "T07",
+   "g071": "T07",
+   "g072": "T21",
+   "g073": "T21",
+   "g074": "T21",
+   "g075": "T21",
+   "g076": "T30",
+   "g077": "T30",
+   "g078": "T30",
+   "g079": "T30",
+   "g080": "T36",
+   "g081": "T36",
+   "g082": "T36",
+   "g083": "T36",
+   "g084": "T02",
+   "g085": "T02",
+   "g086": "T02",
+   "g087": "T02",
+   "g088": "T28",
+   "g089": "T01",
+   "g090": "T28",
+   "g091": "T28",
+   "g092": "T36",
+   "g093": "T36",
+   "g094": "T36",
+   "g095": "T36",
+   "g096": "T24",
+   "g097": "T24",
+   "g098": "T24",
+   "g099": "T24",
+   "g100": "T16",
+   "g101": "T16",
+   "g102": "T16",
+   "g103": "T16",
+   "g104": "T11",
+   "g105": "T11",
+   "g106": "T11",
+   "g107": "T11",
+   "g108": "T11",
+   "g109": "T11",
+   "g110": "T11",
+   "g111": "T11",
+   "g112": "T31",
+   "g113": "T31",
+   "g114": "T31",
+   "g115": "T31",
+   "g116": "T39",
+   "g117": "T39",
+   "g118": "T39",
+   "g119": "T39",
+   "g120": "T23",
+   "g121": "T23",
+   "g122": "T23",
+   "g123": "T23",
+   "g124": "T28",
+   "g125": "T28",
+   "g126": "T28",
+   "g127": "T28",
+   "g128": "T11",
+   "g129": "T25",
+   "g130": "T11",
+   "g131": "T25",
+   "g132": "T38",
+   "g133": "T38",
+   "g134": "T38",
+   "g135": "T38",
+   "g136": "T26",
+   "g137": "T26",
+   "g138": "T26",
+   "g139": "T26",
+   "g140": "T16",
+   "g141": "T16",
+   "g142": "T34",
+   "g143": "T34",
+   "g144": "T15",
+   "g145": "T15",
+   "g146": "T15",
+   "g147": "T15",
+   "g148": "T16",
+   "g149": "T16",
+   "g150": "T16",
+   "g151": "T16",
+   "g152": "T20",
+   "g153": "T20",
+   "g154": "T20",
+   "g155": "T20",
+   "g156": "T05",
+   "g157": "T05",
+   "g158": "T05",
+   "g159": "T05",
+   "g160": "T17",
+   "g161": "T17",
+   "g162": "T17",
+   "g163": "T17",
    "g164": "T39",
-   "g165": "T36",
-   "g166": "T39",
-   "g167": "T36",
-   "g168": "T02",
-   "g169": "T36",
-   "g170": "T02",
-   "g171": "T36",
-   "g172": "T35",
-   "g173": "T35",
-   "g174": "T35",
-   "g175": "T35",
-   "g176": "T02",
-   "g177": "T02",
-   "g178": "T02",
-   "g179": "T02",
-   "g180": "T01",
-   "g181": "T01",
-   "g182": "T01",
-   "g183": "T01",
-   "g184": "T33",
-   "g185": "T33",
-   "g186": "T33",
-   "g187": "T33",
-   "g188": "T10",
-   "g189": "T31",
-   "g190": "T10",
-   "g191": "T31",
-   "g192": "T14",
-   "g193": "T32",
-   "g194": "T14",
-   "g195": "T32",
-   "g196": "T14",
-   "g197": "T32",
-   "g198": "T14",
-   "g199": "T32",
-   "g200": "T38",
-   "g201": "T31",
-   "g202": "T38",
-   "g203": "T31",
-   "g204": "T31",
-   "g205": "T31",
-   "g206": "T31",
-   "g207": "T31",
-   "g208": "T31",
-   "g209": "T31",
-   "g210": "T30",
-   "g211": "T30",
-   "g212": "T30",
-   "g213": "T29",
-   "g214": "T29",
-   "g215": "T30",
-   "g216": "T30",
-   "g217": "T30",
-   "g218": "T30",
-   "g219": "T30",
-   "g220": "T29",
-   "g221": "T29",
-   "g222": "T29",
-   "g223": "T29",
-   "g224": "T35",
-   "g225": "T35",
-   "g226": "T35",
-   "g227": "T35",
+   "g165": "T12",
+   "g166": "T12",
+   "g167": "T04",
+   "g168": "T22",
+   "g169": "T22",
+   "g170": "T22",
+   "g171": "T22",
+   "g172": "T04",
+   "g173": "T04",
+   "g174": "T04",
+   "g175": "T04",
+   "g176": "T40",
+   "g177": "T40",
+   "g178": "T40",
+   "g179": "T40",
+   "g180": "T19",
+   "g181": "T19",
+   "g182": "T19",
+   "g183": "T19",
+   "g184": "T13",
+   "g185": "T13",
+   "g186": "T13",
+   "g187": "T13",
+   "g188": "T30",
+   "g189": "T30",
+   "g190": "T30",
+   "g191": "T30",
+   "g192": "T30",
+   "g193": "T30",
+   "g194": "T19",
+   "g195": "T19",
+   "g196": "T19",
+   "g197": "T19",
+   "g198": "T19",
+   "g199": "T19",
+   "g200": "T35",
+   "g201": "T35",
+   "g202": "T35",
+   "g203": "T35",
+   "g204": "T34",
+   "g205": "T34",
+   "g206": "T34",
+   "g207": "T34",
+   "g208": "T27",
+   "g209": "T27",
+   "g210": "T27",
+   "g211": "T27",
+   "g212": "T18",
+   "g213": "T18",
+   "g214": "T18",
+   "g215": "T18",
+   "g216": "T25",
+   "g217": "T25",
+   "g218": "T25",
+   "g219": "T25",
+   "g220": "T39",
+   "g221": "T39",
+   "g222": "T39",
+   "g223": "T39",
+   "g224": "T23",
+   "g225": "T23",
+   "g226": "T23",
+   "g227": "T23",
    "g228": "T15",
-   "g229": "T30",
+   "g229": "T15",
    "g230": "T15",
-   "g231": "T30",
-   "g232": "T35",
-   "g233": "T35",
-   "g234": "T32",
-   "g235": "T32",
-   "g236": "T38",
-   "g237": "T38",
-   "g238": "T38",
-   "g239": "T38",
-   "g240": "T28",
-   "g241": "T28",
-   "g242": "T27",
-   "g243": "T27",
-   "g244": "T34",
-   "g245": "T34",
-   "g246": "T34",
-   "g247": "T34",
-   "g248": "T27",
-   "g249": "T27",
-   "g250": "T27",
-   "g251": "T27",
-   "g252": "T27",
-   "g253": "T27",
-   "g254": "T27",
-   "g255": "T27",
-   "g256": "T10",
-   "g257": "T40",
-   "g258": "T10",
-   "g259": "T40",
-   "g260": "T26",
-   "g261": "T26",
-   "g262": "T26",
-   "g263": "T26",
-   "g264": "T12",
-   "g265": "T26",
-   "g266": "T12",
-   "g267": "T26",
-   "g268": "T28",
-   "g269": "T28",
-   "g270": "T28",
-   "g271": "T28",
-   "g272": "T26",
-   "g273": "T25",
-   "g274": "T26",
-   "g275": "T26",
-   "g276": "T25",
-   "g277": "T25",
-   "g278": "T25",
-   "g279": "T25",
-   "g280": "T03",
-   "g281": "T03",
-   "g282": "T03",
-   "g283": "T03",
-   "g284": "T01",
-   "g285": "T36",
-   "g286": "T01",
-   "g287": "T36",
-   "g288": "T03",
-   "g289": "T32",
-   "g290": "T01",
-   "g291": "T32",
-   "g292": "T25",
-   "g293": "T25",
-   "g294": "T25",
-   "g295": "T25",
-   "g296": "T02",
-   "g297": "T02",
-   "g298": "T01",
-   "g299": "T02",
-   "g300": "T23",
-   "g301": "T23",
-   "g302": "T23",
-   "g303": "T23",
-   "g304": "T06",
-   "g305": "T16",
-   "g306": "T06",
-   "g307": "T16",
-   "g308": "T06",
-   "g309": "T06",
-   "g310": "T06",
-   "g311": "T22",
-   "g312": "T14",
-   "g313": "T40",
-   "g314": "T14",
-   "g315": "T40",
-   "g316": "T07",
-   "g317": "T24",
-   "g318": "T07",
-   "g319": "T24",
-   "g320": "T08",
-   "g321": "T40",
-   "g322": "T15",
-   "g323": "T40",
-   "g324": "T23",
-   "g325": "T23",
-   "g326": "T23",
-   "g327": "T23",
-   "g328": "T22",
-   "g329": "T22",
-   "g330": "T22",
-   "g331": "T22",
-   "g332": "T07",
-   "g333": "T22",
-   "g334": "T07",
-   "g335": "T22",
-   "g336": "T14",
-   "g337": "T21",
-   "g338": "T14",
-   "g339": "T21",
-   "g340": "T20",
-   "g341": "T20",
-   "g342": "T20",
-   "g343": "T20",
-   "g344": "T20",
-   "g345": "T20",
-   "g346": "T20",
-   "g347": "T20",
-   "g348": "T19",
-   "g349": "T20",
-   "g350": "T20",
-   "g351": "T19",
-   "g352": "T19",
-   "g353": "T19",
-   "g354": "T19",
-   "g355": "T19",
-   "g356": "T21",
-   "g357": "T21",
-   "g358": "T21",
-   "g359": "T21",
-   "g360": "T18",
-   "g361": "T18",
-   "g362": "T18",
-   "g363": "T18",
-   "g364": "T19",
-   "g365": "T19",
-   "g366": "T19",
-   "g367": "T19",
-   "g368": "T18",
-   "g369": "T18",
-   "g370": "T18",
-   "g371": "T18",
-   "g372": "T17",
-   "g373": "T17",
-   "g374": "T17",
-   "g375": "T17",
-   "g376": "T17",
-   "g377": "T17",
-   "g378": "T16",
-   "g379": "T16",
-   "g380": "T15",
-   "g381": "T16",
-   "g382": "T15",
-   "g383": "T16",
-   "g384": "T15",
-   "g385": "T28",
-   "g386": "T15",
-   "g387": "T28",
-   "g388": "T15",
-   "g389": "T32",
-   "g390": "T15",
-   "g391": "T32",
-   "g392": "T21",
-   "g393": "T21",
-   "g394": "T21",
-   "g395": "T21"
+   "g231": "T15",
+   "g232": "T27",
+   "g233": "T27",
+   "g234": "T27",
+   "g235": "T27",
+   "g236": "T28",
+   "g237": "T28",
+   "g238": "T03",
+   "g239": "T28",
+   "g240": "T22",
+   "g241": "T22",
+   "g242": "T22",
+   "g243": "T22",
+   "g244": "T12",
+   "g245": "T12",
+   "g246": "T12",
+   "g247": "T12",
+   "g248": "T33",
+   "g249": "T38",
+   "g250": "T33",
+   "g251": "T38",
+   "g252": "T17",
+   "g253": "T17",
+   "g254": "T17",
+   "g255": "T17",
+   "g256": "T18",
+   "g257": "T18",
+   "g258": "T18",
+   "g259": "T18",
+   "g260": "T01",
+   "g261": "T01",
+   "g262": "T01",
+   "g263": "T01",
+   "g264": "T27",
+   "g265": "T27",
+   "g266": "T24",
+   "g267": "T24",
+   "g268": "T15",
+   "g269": "T20",
+   "g270": "T15",
+   "g271": "T20",
+   "g272": "T13",
+   "g273": "T31",
+   "g274": "T13",
+   "g275": "T31",
+   "g276": "T24",
+   "g277": "T24",
+   "g278": "T24",
+   "g279": "T24",
+   "g280": "T09",
+   "g281": "T09",
+   "g282": "T09",
+   "g283": "T09",
+   "g284": "T05",
+   "g285": "T05",
+   "g286": "T05",
+   "g287": "T05",
+   "g288": "T14",
+   "g289": "T14",
+   "g290": "T14",
+   "g291": "T14",
+   "g292": "T21",
+   "g293": "T21",
+   "g294": "T21",
+   "g295": "T21",
+   "g296": "T37",
+   "g297": "T37",
+   "g298": "T37",
+   "g299": "T37",
+   "g300": "T06",
+   "g301": "T06",
+   "g302": "T06",
+   "g303": "T06",
+   "g304": "T01",
+   "g305": "T01",
+   "g306": "T01",
+   "g307": "T01",
+   "g308": "T10",
+   "g309": "T10",
+   "g310": "T10",
+   "g311": "T10",
+   "g312": "T29",
+   "g313": "T29",
+   "g314": "T29",
+   "g315": "T29",
+   "g316": "T10",
+   "g317": "T06",
+   "g318": "T10",
+   "g319": "T06",
+   "g320": "T14",
+   "g321": "T14",
+   "g322": "T14",
+   "g323": "T14",
+   "g324": "T20",
+   "g325": "T20",
+   "g326": "T20",
+   "g327": "T20",
+   "g328": "T40",
+   "g329": "T14",
+   "g330": "T14",
+   "g331": "T40",
+   "g332": "T40",
+   "g333": "T40",
+   "g334": "T40",
+   "g335": "T40",
+   "g336": "T09",
+   "g337": "T36",
+   "g338": "T09",
+   "g339": "T36",
+   "g340": "T35",
+   "g341": "T35",
+   "g342": "T35",
+   "g343": "T35",
+   "g344": "T07",
+   "g345": "T07",
+   "g346": "T07",
+   "g347": "T07",
+   "g348": "T32",
+   "g349": "T32",
+   "g350": "T08",
+   "g351": "T08",
+   "g352": "T32",
+   "g353": "T32",
+   "g354": "T32",
+   "g355": "T32",
+   "g356": "T29",
+   "g357": "T29",
+   "g358": "T29",
+   "g359": "T29",
+   "g360": "T26",
+   "g361": "T29",
+   "g362": "T26",
+   "g363": "T29",
+   "g364": "T03",
+   "g365": "T03",
+   "g366": "T03",
+   "g367": "T03",
+   "g368": "T34",
+   "g369": "T34",
+   "g370": "T34",
+   "g371": "T34",
+   "g372": "T09",
+   "g373": "T09",
+   "g374": "T09",
+   "g375": "T09",
+   "g376": "T26",
+   "g377": "T26",
+   "g378": "T26",
+   "g379": "T26",
+   "g380": "T17",
+   "g381": "T22",
+   "g382": "T22",
+   "g383": "T17",
+   "g384": "T38",
+   "g385": "T38",
+   "g386": "T38",
+   "g387": "T38",
+   "g388": "T08",
+   "g389": "T08",
+   "g390": "T08",
+   "g391": "T08",
+   "g392": "T33",
+   "g393": "T33",
+   "g394": "T33",
+   "g395": "T33"
   },
-  "penalty": 156
+  "baseline": {
+   "alone": 9,
+   "avoid_shared": 0,
+   "close_apart": 52,
+   "household_splits": 28,
+   "knows_apart": 588,
+   "total": 1069,
+   "warm_missed": 123
+  },
+  "penalty": 966,
+  "score": {
+   "alone": 7,
+   "avoid_shared": 0,
+   "close_apart": 41,
+   "household_splits": 30,
+   "knows_apart": 531,
+   "total": 966,
+   "warm_missed": 122
+  }
  },
  "v2": {
   "assignment": {
-   "g000": "T06",
-   "g001": "T08",
-   "g002": "T05",
-   "g003": "T07",
-   "g004": "T04",
-   "g005": "T03",
-   "g006": "T01",
-   "g007": "T02",
-   "g008": "T09",
-   "g009": "T17",
-   "g010": "T09",
-   "g011": "T17",
-   "g012": "T16",
-   "g013": "T16",
-   "g014": "T16",
-   "g015": "T16",
-   "g016": "T14",
-   "g017": "T24",
-   "g018": "T24",
-   "g019": "T24",
-   "g020": "T13",
-   "g021": "T13",
-   "g022": "T13",
-   "g023": "T13",
+   "g000": "T02",
+   "g001": "T04",
+   "g002": "T03",
+   "g003": "T01",
+   "g004": "T06",
+   "g005": "T05",
+   "g006": "T08",
+   "g007": "T07",
+   "g008": "T25",
+   "g009": "T25",
+   "g010": "T25",
+   "g011": "T25",
+   "g012": "T05",
+   "g013": "T07",
+   "g014": "T39",
+   "g015": "T02",
+   "g016": "T02",
+   "g017": "T02",
+   "g018": "T02",
+   "g019": "T02",
+   "g020": "T33",
+   "g021": "T33",
+   "g022": "T33",
+   "g023": "T33",
    "g024": "T13",
-   "g025": "T33",
-   "g026": "T25",
+   "g025": "T13",
+   "g026": "T13",
    "g027": "T13",
-   "g028": "T13",
-   "g029": "T13",
-   "g030": "T13",
-   "g031": "T13",
-   "g032": "T26",
-   "g033": "T33",
-   "g034": "T39",
-   "g035": "T39",
-   "g036": "T12",
-   "g037": "T37",
-   "g038": "T12",
-   "g039": "T37",
-   "g040": "T11",
-   "g041": "T10",
-   "g042": "T11",
-   "g043": "T11",
-   "g044": "T11",
-   "g045": "T11",
-   "g046": "T11",
-   "g047": "T11",
-   "g048": "T37",
-   "g049": "T37",
-   "g050": "T37",
-   "g051": "T37",
-   "g052": "T39",
-   "g053": "T39",
-   "g054": "T39",
-   "g055": "T39",
-   "g056": "T34",
-   "g057": "T22",
-   "g058": "T22",
-   "g059": "T22",
-   "g060": "T14",
-   "g061": "T40",
-   "g062": "T11",
-   "g063": "T40",
-   "g064": "T11",
-   "g065": "T28",
-   "g066": "T11",
-   "g067": "T28",
-   "g068": "T10",
-   "g069": "T10",
-   "g070": "T10",
-   "g071": "T09",
-   "g072": "T09",
-   "g073": "T09",
-   "g074": "T09",
-   "g075": "T09",
-   "g076": "T09",
-   "g077": "T24",
-   "g078": "T09",
-   "g079": "T09",
-   "g080": "T08",
-   "g081": "T08",
-   "g082": "T08",
-   "g083": "T08",
-   "g084": "T08",
-   "g085": "T08",
-   "g086": "T08",
-   "g087": "T08",
-   "g088": "T10",
-   "g089": "T34",
-   "g090": "T10",
-   "g091": "T34",
-   "g092": "T05",
-   "g093": "T07",
-   "g094": "T07",
-   "g095": "T05",
-   "g096": "T37",
-   "g097": "T37",
-   "g098": "T37",
-   "g099": "T37",
-   "g100": "T07",
-   "g101": "T07",
-   "g102": "T04",
-   "g103": "T07",
-   "g104": "T06",
-   "g105": "T06",
-   "g106": "T06",
-   "g107": "T06",
-   "g108": "T36",
-   "g109": "T36",
-   "g110": "T36",
-   "g111": "T36",
-   "g112": "T05",
-   "g113": "T40",
-   "g114": "T05",
-   "g115": "T40",
-   "g116": "T38",
-   "g117": "T38",
-   "g118": "T38",
-   "g119": "T38",
-   "g120": "T04",
-   "g121": "T04",
-   "g122": "T04",
-   "g123": "T04",
-   "g124": "T05",
-   "g125": "T23",
-   "g126": "T05",
-   "g127": "T23",
-   "g128": "T33",
-   "g129": "T33",
-   "g130": "T33",
-   "g131": "T33",
-   "g132": "T05",
-   "g133": "T01",
-   "g134": "T05",
-   "g135": "T05",
-   "g136": "T29",
-   "g137": "T29",
-   "g138": "T29",
-   "g139": "T29",
-   "g140": "T04",
-   "g141": "T17",
-   "g142": "T04",
-   "g143": "T17",
-   "g144": "T12",
-   "g145": "T39",
-   "g146": "T12",
-   "g147": "T39",
-   "g148": "T04",
-   "g149": "T18",
-   "g150": "T04",
-   "g151": "T18",
-   "g152": "T03",
-   "g153": "T24",
-   "g154": "T03",
-   "g155": "T24",
-   "g156": "T15",
-   "g157": "T34",
-   "g158": "T34",
-   "g159": "T34",
-   "g160": "T03",
-   "g161": "T24",
-   "g162": "T03",
-   "g163": "T24",
+   "g028": "T37",
+   "g029": "T37",
+   "g030": "T37",
+   "g031": "T37",
+   "g032": "T03",
+   "g033": "T03",
+   "g034": "T03",
+   "g035": "T12",
+   "g036": "T10",
+   "g037": "T10",
+   "g038": "T10",
+   "g039": "T10",
+   "g040": "T04",
+   "g041": "T04",
+   "g042": "T04",
+   "g043": "T04",
+   "g044": "T18",
+   "g045": "T23",
+   "g046": "T23",
+   "g047": "T18",
+   "g048": "T31",
+   "g049": "T31",
+   "g050": "T31",
+   "g051": "T31",
+   "g052": "T32",
+   "g053": "T32",
+   "g054": "T32",
+   "g055": "T32",
+   "g056": "T06",
+   "g057": "T06",
+   "g058": "T08",
+   "g059": "T06",
+   "g060": "T08",
+   "g061": "T08",
+   "g062": "T37",
+   "g063": "T37",
+   "g064": "T21",
+   "g065": "T35",
+   "g066": "T35",
+   "g067": "T21",
+   "g068": "T07",
+   "g069": "T07",
+   "g070": "T07",
+   "g071": "T07",
+   "g072": "T21",
+   "g073": "T21",
+   "g074": "T21",
+   "g075": "T21",
+   "g076": "T30",
+   "g077": "T30",
+   "g078": "T30",
+   "g079": "T30",
+   "g080": "T36",
+   "g081": "T36",
+   "g082": "T36",
+   "g083": "T36",
+   "g084": "T02",
+   "g085": "T02",
+   "g086": "T02",
+   "g087": "T02",
+   "g088": "T28",
+   "g089": "T01",
+   "g090": "T28",
+   "g091": "T28",
+   "g092": "T36",
+   "g093": "T36",
+   "g094": "T36",
+   "g095": "T36",
+   "g096": "T24",
+   "g097": "T24",
+   "g098": "T24",
+   "g099": "T24",
+   "g100": "T16",
+   "g101": "T16",
+   "g102": "T16",
+   "g103": "T16",
+   "g104": "T11",
+   "g105": "T11",
+   "g106": "T11",
+   "g107": "T11",
+   "g108": "T11",
+   "g109": "T11",
+   "g110": "T11",
+   "g111": "T11",
+   "g112": "T31",
+   "g113": "T31",
+   "g114": "T31",
+   "g115": "T31",
+   "g116": "T39",
+   "g117": "T39",
+   "g118": "T39",
+   "g119": "T39",
+   "g120": "T23",
+   "g121": "T23",
+   "g122": "T23",
+   "g123": "T23",
+   "g124": "T28",
+   "g125": "T28",
+   "g126": "T28",
+   "g127": "T28",
+   "g128": "T11",
+   "g129": "T25",
+   "g130": "T11",
+   "g131": "T25",
+   "g132": "T38",
+   "g133": "T38",
+   "g134": "T38",
+   "g135": "T38",
+   "g136": "T26",
+   "g137": "T26",
+   "g138": "T26",
+   "g139": "T26",
+   "g140": "T16",
+   "g141": "T16",
+   "g142": "T34",
+   "g143": "T34",
+   "g144": "T15",
+   "g145": "T15",
+   "g146": "T15",
+   "g147": "T15",
+   "g148": "T16",
+   "g149": "T16",
+   "g150": "T16",
+   "g151": "T16",
+   "g152": "T20",
+   "g153": "T20",
+   "g154": "T20",
+   "g155": "T20",
+   "g156": "T05",
+   "g157": "T05",
+   "g158": "T05",
+   "g159": "T05",
+   "g160": "T17",
+   "g161": "T17",
+   "g162": "T17",
+   "g163": "T17",
    "g164": "T39",
-   "g165": "T36",
-   "g166": "T39",
-   "g167": "T36",
-   "g168": "T02",
-   "g169": "T36",
-   "g170": "T02",
-   "g171": "T36",
-   "g172": "T35",
-   "g173": "T35",
-   "g174": "T35",
-   "g175": "T35",
-   "g176": "T02",
-   "g177": "T02",
-   "g178": "T02",
-   "g179": "T02",
-   "g180": "T01",
-   "g181": "T01",
-   "g182": "T01",
-   "g183": "T01",
-   "g184": "T33",
-   "g185": "T33",
-   "g186": "T33",
-   "g187": "T33",
-   "g188": "T10",
-   "g189": "T31",
-   "g190": "T10",
-   "g191": "T31",
-   "g192": "T14",
-   "g193": "T32",
-   "g194": "T14",
-   "g195": "T32",
-   "g196": "T14",
-   "g197": "T32",
-   "g198": "T14",
-   "g199": "T32",
-   "g200": "T38",
-   "g201": "T31",
-   "g202": "T38",
-   "g203": "T31",
-   "g204": "T31",
-   "g205": "T31",
-   "g206": "T31",
-   "g207": "T31",
-   "g208": "T31",
-   "g209": "T31",
-   "g210": "T30",
-   "g211": "T30",
-   "g212": "T30",
-   "g213": "T29",
-   "g214": "T29",
-   "g215": "T30",
-   "g216": "T30",
-   "g217": "T30",
-   "g218": "T30",
-   "g219": "T30",
-   "g220": "T29",
-   "g221": "T29",
-   "g222": "T29",
-   "g223": "T29",
-   "g224": "T35",
-   "g225": "T35",
-   "g226": "T35",
-   "g227": "T35",
+   "g165": "T12",
+   "g166": "T12",
+   "g167": "T04",
+   "g168": "T22",
+   "g169": "T22",
+   "g170": "T22",
+   "g171": "T22",
+   "g172": "T04",
+   "g173": "T04",
+   "g174": "T04",
+   "g175": "T04",
+   "g176": "T40",
+   "g177": "T40",
+   "g178": "T40",
+   "g179": "T40",
+   "g180": "T19",
+   "g181": "T19",
+   "g182": "T19",
+   "g183": "T19",
+   "g184": "T13",
+   "g185": "T13",
+   "g186": "T13",
+   "g187": "T13",
+   "g188": "T30",
+   "g189": "T30",
+   "g190": "T30",
+   "g191": "T30",
+   "g192": "T30",
+   "g193": "T30",
+   "g194": "T19",
+   "g195": "T19",
+   "g196": "T19",
+   "g197": "T19",
+   "g198": "T19",
+   "g199": "T19",
+   "g200": "T35",
+   "g201": "T35",
+   "g202": "T35",
+   "g203": "T35",
+   "g204": "T34",
+   "g205": "T34",
+   "g206": "T34",
+   "g207": "T34",
+   "g208": "T27",
+   "g209": "T27",
+   "g210": "T27",
+   "g211": "T27",
+   "g212": "T18",
+   "g213": "T18",
+   "g214": "T18",
+   "g215": "T18",
+   "g216": "T25",
+   "g217": "T25",
+   "g218": "T25",
+   "g219": "T25",
+   "g220": "T39",
+   "g221": "T39",
+   "g222": "T39",
+   "g223": "T39",
+   "g224": "T23",
+   "g225": "T23",
+   "g226": "T23",
+   "g227": "T23",
    "g228": "T15",
-   "g229": "T30",
+   "g229": "T15",
    "g230": "T15",
-   "g231": "T30",
-   "g232": "T35",
-   "g233": "T35",
-   "g234": "T32",
-   "g235": "T32",
-   "g236": "T38",
-   "g237": "T38",
-   "g238": "T38",
-   "g239": "T38",
-   "g240": "T28",
-   "g241": "T28",
-   "g242": "T27",
-   "g243": "T27",
-   "g244": "T34",
-   "g245": "T34",
-   "g246": "T34",
-   "g247": "T34",
-   "g248": "T27",
-   "g249": "T27",
-   "g250": "T27",
-   "g251": "T27",
-   "g252": "T27",
-   "g253": "T27",
-   "g254": "T27",
-   "g255": "T27",
-   "g256": "T10",
-   "g257": "T40",
-   "g258": "T10",
-   "g259": "T40",
-   "g260": "T26",
-   "g261": "T26",
-   "g262": "T26",
-   "g263": "T26",
-   "g264": "T12",
-   "g265": "T26",
-   "g266": "T12",
-   "g267": "T26",
-   "g268": "T28",
-   "g269": "T28",
-   "g270": "T28",
-   "g271": "T28",
-   "g272": "T26",
-   "g273": "T25",
-   "g274": "T26",
-   "g275": "T26",
-   "g276": "T25",
-   "g277": "T25",
-   "g278": "T25",
-   "g279": "T25",
-   "g280": "T03",
-   "g281": "T03",
-   "g282": "T03",
-   "g283": "T03",
-   "g284": "T01",
-   "g285": "T36",
-   "g286": "T01",
-   "g287": "T36",
-   "g288": "T12",
-   "g289": "T32",
-   "g290": "T01",
-   "g291": "T32",
-   "g292": "T25",
-   "g293": "T25",
-   "g294": "T25",
-   "g295": "T25",
-   "g296": "T02",
-   "g297": "T02",
-   "g298": "T01",
-   "g299": "T02",
-   "g300": "T23",
-   "g301": "T23",
-   "g302": "T23",
-   "g303": "T23",
-   "g304": "T06",
-   "g305": "T16",
-   "g306": "T06",
-   "g307": "T16",
-   "g308": "T06",
-   "g309": "T06",
-   "g310": "T06",
-   "g311": "T22",
-   "g312": "T14",
-   "g313": "T40",
-   "g314": "T14",
-   "g315": "T40",
-   "g316": "T07",
-   "g317": "T24",
-   "g318": "T07",
-   "g319": "T24",
-   "g320": "T08",
-   "g321": "T40",
-   "g322": "T15",
-   "g323": "T40",
-   "g324": "T23",
-   "g325": "T23",
-   "g326": "T23",
-   "g327": "T23",
-   "g328": "T22",
-   "g329": "T22",
-   "g330": "T22",
-   "g331": "T22",
-   "g332": "T07",
-   "g333": "T22",
-   "g334": "T07",
-   "g335": "T22",
-   "g336": "T14",
-   "g337": "T21",
-   "g338": "T14",
-   "g339": "T21",
-   "g340": "T20",
-   "g341": "T20",
-   "g342": "T20",
-   "g343": "T20",
-   "g344": "T20",
-   "g345": "T20",
-   "g346": "T20",
-   "g347": "T20",
-   "g348": "T19",
-   "g349": "T20",
-   "g350": "T20",
-   "g351": "T19",
-   "g352": "T19",
-   "g353": "T19",
-   "g354": "T19",
-   "g355": "T19",
-   "g356": "T21",
-   "g357": "T21",
-   "g358": "T21",
-   "g359": "T21",
-   "g360": "T18",
-   "g361": "T18",
-   "g362": "T18",
-   "g363": "T18",
-   "g364": "T19",
-   "g365": "T19",
-   "g366": "T19",
-   "g367": "T19",
-   "g368": "T18",
-   "g369": "T18",
-   "g370": "T18",
-   "g371": "T18",
-   "g372": "T17",
-   "g373": "T17",
-   "g374": "T17",
-   "g375": "T17",
-   "g376": "T17",
-   "g377": "T17",
-   "g378": "T16",
-   "g379": "T16",
-   "g380": "T15",
-   "g381": "T16",
-   "g382": "T15",
-   "g383": "T16",
-   "g384": "T15",
-   "g385": "T28",
-   "g386": "T15",
-   "g387": "T28",
-   "g388": "T15",
-   "g389": "T32",
-   "g390": "T15",
-   "g391": "T32",
-   "g392": "T21",
-   "g393": "T21",
-   "g394": "T21",
-   "g395": "T21",
+   "g231": "T15",
+   "g232": "T27",
+   "g233": "T27",
+   "g234": "T27",
+   "g235": "T27",
+   "g236": "T28",
+   "g237": "T28",
+   "g238": "T03",
+   "g239": "T28",
+   "g240": "T22",
+   "g241": "T22",
+   "g242": "T22",
+   "g243": "T22",
+   "g244": "T12",
+   "g245": "T12",
+   "g246": "T12",
+   "g247": "T12",
+   "g248": "T33",
+   "g249": "T38",
+   "g250": "T33",
+   "g251": "T38",
+   "g252": "T17",
+   "g253": "T17",
+   "g254": "T17",
+   "g255": "T17",
+   "g256": "T18",
+   "g257": "T18",
+   "g258": "T18",
+   "g259": "T18",
+   "g260": "T01",
+   "g261": "T01",
+   "g262": "T01",
+   "g263": "T01",
+   "g264": "T27",
+   "g265": "T27",
+   "g266": "T24",
+   "g267": "T24",
+   "g268": "T15",
+   "g269": "T20",
+   "g270": "T15",
+   "g271": "T20",
+   "g272": "T13",
+   "g273": "T31",
+   "g274": "T13",
+   "g275": "T31",
+   "g276": "T24",
+   "g277": "T24",
+   "g278": "T24",
+   "g279": "T24",
+   "g280": "T09",
+   "g281": "T09",
+   "g282": "T09",
+   "g283": "T09",
+   "g284": "T05",
+   "g285": "T05",
+   "g286": "T05",
+   "g287": "T05",
+   "g288": "T14",
+   "g289": "T14",
+   "g290": "T14",
+   "g291": "T14",
+   "g292": "T21",
+   "g293": "T21",
+   "g294": "T21",
+   "g295": "T21",
+   "g296": "T37",
+   "g297": "T37",
+   "g298": "T37",
+   "g299": "T37",
+   "g300": "T06",
+   "g301": "T06",
+   "g302": "T06",
+   "g303": "T06",
+   "g304": "T01",
+   "g305": "T01",
+   "g306": "T01",
+   "g307": "T01",
+   "g308": "T10",
+   "g309": "T10",
+   "g310": "T10",
+   "g311": "T10",
+   "g312": "T29",
+   "g313": "T29",
+   "g314": "T29",
+   "g315": "T29",
+   "g316": "T10",
+   "g317": "T06",
+   "g318": "T10",
+   "g319": "T06",
+   "g320": "T14",
+   "g321": "T14",
+   "g322": "T14",
+   "g323": "T14",
+   "g324": "T20",
+   "g325": "T20",
+   "g326": "T20",
+   "g327": "T20",
+   "g328": "T40",
+   "g329": "T14",
+   "g330": "T14",
+   "g331": "T40",
+   "g332": "T40",
+   "g333": "T40",
+   "g334": "T40",
+   "g335": "T40",
+   "g336": "T09",
+   "g337": "T36",
+   "g338": "T09",
+   "g339": "T36",
+   "g340": "T35",
+   "g341": "T35",
+   "g342": "T35",
+   "g343": "T35",
+   "g344": "T07",
+   "g345": "T07",
+   "g346": "T07",
+   "g347": "T07",
+   "g348": "T32",
+   "g349": "T32",
+   "g350": "T08",
+   "g351": "T08",
+   "g352": "T32",
+   "g353": "T32",
+   "g354": "T32",
+   "g355": "T32",
+   "g356": "T29",
+   "g357": "T29",
+   "g358": "T29",
+   "g359": "T29",
+   "g360": "T26",
+   "g361": "T29",
+   "g362": "T26",
+   "g363": "T29",
+   "g364": "T03",
+   "g365": "T03",
+   "g366": "T03",
+   "g367": "T03",
+   "g368": "T34",
+   "g369": "T34",
+   "g370": "T34",
+   "g371": "T34",
+   "g372": "T09",
+   "g373": "T09",
+   "g374": "T09",
+   "g375": "T09",
+   "g376": "T26",
+   "g377": "T26",
+   "g378": "T26",
+   "g379": "T26",
+   "g380": "T17",
+   "g381": "T22",
+   "g382": "T22",
+   "g383": "T17",
+   "g384": "T38",
+   "g385": "T38",
+   "g386": "T38",
+   "g387": "T38",
+   "g388": "T08",
+   "g389": "T08",
+   "g390": "T08",
+   "g391": "T08",
+   "g392": "T33",
+   "g393": "T33",
+   "g394": "T33",
+   "g395": "T33",
    "n1": "T03",
    "n2": "T12",
    "n3": "T12",
    "n4": "T12"
   },
-  "penalty": 157,
+  "penalty": 984,
   "reasons": {
-   "g288": "Made room at T03: Savitri Sharma must sit with her sister.",
+   "g035": "Made room at T03: Savitri Sharma must sit with her sister.",
    "n1": "Must sit with her sister, Shanti Sharma, at T03."
   },
   "source": "solver"

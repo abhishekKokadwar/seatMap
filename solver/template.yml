@@ -2,13 +2,33 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: SeatMap seating solver
 
+Parameters:
+  BedrockModel:
+    Type: String
+    Default: anthropic.claude-opus-5-5
+    Description: Claude model on Amazon Bedrock that reads guest lists
+  BedrockFallbackModel:
+    Type: String
+    Default: anthropic.claude-opus-4-8
+    Description: Model that retries a guest list the main model declines
+  SolverMemory:
+    Type: Number
+    Default: 3008
+    Description: MB per solver Lambda. 10240 gives 6 vCPUs, if the account's quota allows it
+  PortfolioSize:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 8
+    Description: Solver Lambdas that search in parallel with different seeds
+
 Resources:
   SolverFunction:
     Type: AWS::Serverless::Function
     Properties:
       PackageType: Image
       Architectures: [x86_64]
-      MemorySize: 3008
+      MemorySize: !Ref SolverMemory
       Timeout: 120
     Metadata:
       DockerContext: .
@@ -45,30 +65,65 @@ Resources:
       DefinitionSubstitutions:
         SolverArn: !GetAtt SolverFunction.Arn
         PlansTable: !Ref PlansTable
+        PortfolioSize: !Ref PortfolioSize
       Definition:
         QueryLanguage: JSONata
         TimeoutSeconds: 300
-        StartAt: Solve seating
+        StartAt: Search in parallel
         States:
-          Solve seating:
-            Type: Task
-            Resource: arn:aws:states:::lambda:invoke
-            Arguments:
-              FunctionName: ${SolverArn}
-              Payload: "{% $states.input %}"
+          # A new seating runs several solvers with different seeds at once; a repair runs one,
+          # because the fewest moves is already proven by a single run.
+          Search in parallel:
+            Type: Map
+            Items: "{% $exists($states.input.previous) ? [0] : [0..(${PortfolioSize} - 1)] %}"
             Assign:
               event_id: "{% $states.input.event_id %}"
               plan_id: "{% $states.context.Execution.StartTime & '#' & $states.context.Execution.Name %}"
-            Output: "{% $states.result.Payload %}"
-            Retry:
-              - ErrorEquals:
-                  - Lambda.ServiceException
-                  - Lambda.AWSLambdaException
-                  - Lambda.SdkClientException
-                  - Lambda.TooManyRequestsException
-                IntervalSeconds: 2
-                BackoffRate: 2
-                MaxAttempts: 3
+            ItemSelector: "{% $merge([$states.input, {'seed': $states.context.Map.Item.Value}]) %}"
+            MaxConcurrency: 8
+            ItemProcessor:
+              ProcessorConfig: { Mode: INLINE }
+              StartAt: Solve seating
+              States:
+                Solve seating:
+                  Type: Task
+                  Resource: arn:aws:states:::lambda:invoke
+                  Arguments:
+                    FunctionName: ${SolverArn}
+                    Payload: "{% $states.input %}"
+                  Output: "{% $states.result.Payload %}"
+                  Retry:
+                    - ErrorEquals:
+                        - Lambda.ServiceException
+                        - Lambda.AWSLambdaException
+                        - Lambda.SdkClientException
+                        - Lambda.TooManyRequestsException
+                      IntervalSeconds: 2
+                      BackoffRate: 2
+                      MaxAttempts: 3
+                  End: true
+            Next: Pick best
+          # Each solver Lambda has already re-checked its own answer with the independent
+          # checker. Keep the lowest score; any run's proof is a lower bound for all of them.
+          Pick best:
+            Type: Pass
+            Output: >-
+                {% (
+                  $seated := [$states.input[status in ['optimal', 'feasible']]];
+                  $count($seated) = 0 ? $states.input[0] : (
+                    $best := $sort($seated, function($l, $r) { $l.score.total > $r.score.total })[0];
+                    $bound := $max($seated.score.bound);
+                    $proof := $exists($bound) ? {'bound': $bound, 'proven_gap': $best.score.total - $bound} : {};
+                    $merge([
+                      $best,
+                      {
+                        'status': $exists($bound) and $bound >= $best.score.total ? 'optimal' : $best.status,
+                        'score': $merge([$best.score, $proof]),
+                        'portfolio': [$states.input.(status in ['optimal', 'feasible'] ? score.total : null)]
+                      }
+                    ])
+                  )
+                ) %}
             Next: Seating found?
           Seating found?:
             Type: Choice
@@ -91,9 +146,64 @@ Resources:
             End: true
           Explain why not:
             Type: Succeed
-            Output:
-              status: "{% $states.input.status %}"
-              messages: "{% $states.input.messages %}"
+            # Fields a run did not report are left out rather than sent as empty.
+            Output: "{% $sift($states.input, function($v, $k) { $k in ['status', 'messages', 'conflicts', 'fixes'] }) %}"
+
+  # Reads a photo or pasted guest list with Claude on Amazon Bedrock. The planner reviews
+  # every guest before anything is added, so the model only ever proposes.
+  ImportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: intake/
+      Handler: intake.handler
+      MemorySize: 512
+      Timeout: 120
+      Environment:
+        Variables:
+          BEDROCK_MODEL: !Ref BedrockModel
+          BEDROCK_FALLBACK_MODEL: !Ref BedrockFallbackModel
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: bedrock-mantle:CreateInference
+              Resource: !Sub arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/default
+              Condition:
+                StringEquals:
+                  bedrock-mantle:Model:
+                    - !Ref BedrockModel
+                    - !Ref BedrockFallbackModel
+
+  ImportWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref ImportFunction }
+      DefinitionSubstitutions:
+        ImportArn: !GetAtt ImportFunction.Arn
+      Definition:
+        QueryLanguage: JSONata
+        TimeoutSeconds: 180
+        StartAt: Read guest list
+        States:
+          Read guest list:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Arguments:
+              FunctionName: ${ImportArn}
+              # The owner stays in the execution input for access checks; Claude never sees it.
+              Payload: "{% $sift($states.input, function($v, $k) { $k != 'owner' }) %}"
+            Output: "{% $states.result.Payload %}"
+            Retry:
+              - ErrorEquals:
+                  - Lambda.ServiceException
+                  - Lambda.AWSLambdaException
+                  - Lambda.SdkClientException
+                  - Lambda.TooManyRequestsException
+                IntervalSeconds: 2
+                BackoffRate: 2
+                MaxAttempts: 3
+            End: true
 
   UserPool:
     Type: AWS::Cognito::UserPool
@@ -138,6 +248,9 @@ Resources:
         POST /seatings:
           ThrottlingRateLimit: 1
           ThrottlingBurstLimit: 3
+        POST /imports:
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 2
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -149,6 +262,7 @@ Resources:
       Environment:
         Variables:
           STATE_MACHINE_ARN: !Ref SeatingWorkflow
+          IMPORT_MACHINE_ARN: !Ref ImportWorkflow
           EVENTS_TABLE: !Ref EventsTable
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref EventsTable }
@@ -159,6 +273,12 @@ Resources:
             - Effect: Allow
               Action: states:DescribeExecution
               Resource: !Sub arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${SeatingWorkflow.Name}:*
+            - Effect: Allow
+              Action: states:StartExecution
+              Resource: !Ref ImportWorkflow
+            - Effect: Allow
+              Action: states:DescribeExecution
+              Resource: !Sub arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${ImportWorkflow.Name}:*
       Events:
         Start:
           Type: HttpApi
@@ -184,6 +304,12 @@ Resources:
         DeleteEvent:
           Type: HttpApi
           Properties: { ApiId: !Ref SeatingApi, Method: DELETE, Path: "/events/{id}" }
+        StartImport:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: POST, Path: /imports }
+        ImportResult:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: "/imports/{id}" }
     Metadata:
       SkipBuild: true  # no dependencies beyond the runtime's boto3
 
@@ -250,3 +376,5 @@ Outputs:
     Value: !Ref SeatingWorkflow
   PlansTableName:
     Value: !Ref PlansTable
+  ImportWorkflowArn:
+    Value: !Ref ImportWorkflow

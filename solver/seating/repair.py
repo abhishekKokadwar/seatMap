@@ -9,7 +9,16 @@ from api.seatmap_core.budget import DEFAULT_TIME_LIMIT
 
 from .check import penalty, violations
 from .domain import Event, Result, validate
-from .model import NO_SEATING, TIMED_OUT, _solver, build_model, read_assignment
+from .model import (
+    LARGE,
+    NO_SEATING,
+    TIMED_OUT,
+    _solver,
+    build_model,
+    infeasible,
+    read_assignment,
+    worst_penalty,
+)
 from .precheck import precheck
 
 
@@ -44,6 +53,8 @@ def repair(
             return replace(result, minimum_moves_proven=True)
 
     result = _search(event, returning, deadline)
+    if result.status == "infeasible":  # no moves cap or pins here: the event itself is impossible
+        return infeasible(event, deadline)
     if zero_excluded and result.moves == 1:
         return replace(result, minimum_moves_proven=True)
     return result
@@ -55,19 +66,22 @@ def _search(
     timeout = Result("unknown", messages=[TIMED_OUT])
     if time.monotonic() >= deadline:
         return timeout
-    model, x, preferences = build_model(event)
+    model, x, preferences, _ = build_model(event)
     moves = sum(1 - x.get((g, t), 0) for g, t in returning.items())
     if cap is not None:
         model.add(moves <= cap)
     for g, t in returning.items():
         if (g, t) in x:
             model.add_hint(x[g, t], 1)
-    # At most one missed warmth request and one extra household table per guest.
-    model.minimize((2 * len(event.guests) + 1) * moves + sum(preferences))
+    # One move outweighs every preference combined.
+    model.minimize((worst_penalty(event) + 1) * moves + sum(preferences))
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         return timeout
     solver = _solver(remaining)
+    if len(x) > LARGE:  # symmetry and probing cost seconds of presolve on big events
+        solver.parameters.symmetry_level = 0
+        solver.parameters.cp_model_probing_level = 0
     status = solver.solve(model)
     if status == cp_model.INFEASIBLE:
         return Result("infeasible", messages=[NO_SEATING])

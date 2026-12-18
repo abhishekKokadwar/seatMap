@@ -12,6 +12,7 @@ from errors import BadRequest
 from seatmap_core.budget import DEFAULT_TIME_LIMIT, request_seconds
 
 STATE_MACHINE_ARN = os.environ["STATE_MACHINE_ARN"]
+IMPORT_MACHINE_ARN = os.environ.get("IMPORT_MACHINE_ARN", "")
 MAX_INPUT_BYTES = 256 * 1024  # Step Functions input limit
 MAX_GUESTS = 1000
 MAX_TABLES = 100
@@ -92,21 +93,46 @@ def start(event: dict) -> dict:
     return _reply(202, {"id": run_id})
 
 
-def result(run_id: str, owner: str) -> dict:
+def result(run_id: str, owner: str, machine: str = "", what: str = "seating") -> dict:
     if not RUN_ID.fullmatch(run_id):
-        raise BadRequest("seating not found", 404)
-    arn = STATE_MACHINE_ARN.replace(":stateMachine:", ":execution:") + f":{run_id}"
+        raise BadRequest(f"{what} not found", 404)
+    arn = (machine or STATE_MACHINE_ARN).replace(":stateMachine:", ":execution:") + f":{run_id}"
     try:
         run = sfn.describe_execution(executionArn=arn)
     except sfn.exceptions.ExecutionDoesNotExist:
-        raise BadRequest("seating not found", 404) from None
+        raise BadRequest(f"{what} not found", 404) from None
     if json.loads(run.get("input", "{}")).get("owner") != owner:
-        raise BadRequest("seating not found", 404)
+        raise BadRequest(f"{what} not found", 404)
     if run["status"] == "RUNNING":
         return _reply(200, {"state": "running"})
     if run["status"] == "SUCCEEDED":
         return _reply(200, {"state": "done", "result": json.loads(run["output"])})
     return _reply(200, {"state": "failed"})  # details stay in the Step Functions console
+
+
+def start_import(event: dict) -> dict:
+    """Ask Claude on Bedrock to read a guest list; the planner reviews it before adding."""
+    if not IMPORT_MACHINE_ARN:
+        raise BadRequest("Reading guest lists is not set up here.", 404)
+    body = _request_body(event)
+    text, image = body.get("text"), body.get("image")
+    if set(body) - {"text", "image"} or (text is None) == (image is None):
+        raise BadRequest("send either text or image")
+    if text is not None and (not isinstance(text, str) or not text.strip()):
+        raise BadRequest("text must be a non-empty string")
+    if image is not None and not (
+        isinstance(image, dict)
+        and set(image) == {"media_type", "data"}
+        and all(isinstance(v, str) for v in image.values())
+    ):
+        raise BadRequest("image must have media_type and data")
+    owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+    text = json.dumps(body | {"owner": owner})
+    if len(text) > MAX_INPUT_BYTES:
+        raise BadRequest("That photo is too large. Try a smaller one.", 413)
+    run_id = uuid.uuid4().hex
+    sfn.start_execution(stateMachineArn=IMPORT_MACHINE_ARN, name=run_id, input=text)
+    return _reply(202, {"id": run_id})
 
 
 def _event_route(event: dict) -> dict:
@@ -133,9 +159,13 @@ def handler(event: dict, context=None) -> dict:
             return _event_route(event)
         if event["routeKey"] == "POST /seatings":
             return start(event)
-        return result(
-            event["pathParameters"]["id"],
-            event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"],
-        )
+        owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+        if event["routeKey"] == "POST /imports":
+            return start_import(event)
+        if event["routeKey"] == "GET /imports/{id}":
+            if not IMPORT_MACHINE_ARN:
+                raise BadRequest("guest list not found", 404)
+            return result(event["pathParameters"]["id"], owner, IMPORT_MACHINE_ARN, "guest list")
+        return result(event["pathParameters"]["id"], owner)
     except BadRequest as e:
         return _reply(e.status, {"error": str(e)})
