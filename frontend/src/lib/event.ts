@@ -186,7 +186,8 @@ export function wishes(event: WeddingEvent, assignment: Assignment) {
 
 export type Publication = {
   version: number
-  guests: { id: string; name: string }[]
+  // Older snapshots predate wheelchair tracking.
+  guests: { id: string; name: string; wheelchair?: boolean }[]
   assignment: Record<string, string>
 }
 

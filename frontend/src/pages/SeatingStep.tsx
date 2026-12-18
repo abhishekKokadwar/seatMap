@@ -28,7 +28,7 @@ const TABLE_FILTERS: { id: TableFilter; label: string }[] = [
 
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, loading, error, retry, publish } = usePublication(eventId)
-  const [filters, setFilters] = useState<ReadonlySet<TableFilter>>(() => new Set())
+  const [selectedFilters, setFilters] = useState<ReadonlySet<TableFilter>>(() => new Set())
   const [overview, setOverview] = useState(false)
   const [view, setView] = useState<'published' | 'preview'>('preview')
   const [changeId, setChangeId] = useState<string | null>(null)
@@ -49,11 +49,16 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const changes = preview ? diff(plan.assignment, assignment) : null
   const publishedView = !!preview && view === 'published'
   const shownAssignment = publishedView ? plan.assignment : assignment
+  const missingNeeds = publishedView && plan.guests.some((g) => g.wheelchair === undefined)
+  const filters = missingNeeds
+    ? new Set([...selectedFilters].filter((id) => id === 'warm'))
+    : selectedFilters
   const shownGuests = publishedView ? plan.guests.map((entry) => ({
-    household: '', wheelchair: false, needs_warm: false, needs_draught_free: false,
+    household: '', needs_warm: false, needs_draught_free: false,
     needs_accessible: false, prefers_warm: false,
     ...guests.find((g) => g.id === entry.id),
     ...entry,
+    wheelchair: entry.wheelchair ?? false,
   })) : guests
   const matches = filters.size ? filterTables(tables, countSeated(shownGuests, shownAssignment), filters) : undefined
   const inspected = preview && changeId !== null ? changeId : null
@@ -140,6 +145,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           <div className="pills" role="group" aria-label="Filter tables">
             {TABLE_FILTERS.map(({ id, label }) => (
               <button className="pill" key={id} type="button" aria-pressed={filters.has(id)}
+                disabled={missingNeeds && id !== 'warm'}
                 onClick={() => toggleFilter(id)}>{label}</button>
             ))}
             {matches && <button className="ghost small" type="button" onClick={() => setFilters(new Set())}>Clear filters</button>}
@@ -149,8 +155,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               ? `${matches.size} of ${tables.length} tables match`
               : 'No tables match. Clear a filter to see more tables.')}
           </div>
+          {missingNeeds && (
+            <p className="muted small-text">This older plan did not record wheelchair needs. Seat availability filters are unavailable.</p>
+          )}
           {publishedView && (filters.has('wheelchair') || filters.has('openSeats')) && (
-            <p className="muted small-text">Availability uses current guest needs and table capacities.</p>
+            <p className="muted small-text">Availability uses published wheelchair needs and current table capacities.</p>
           )}
         </div>
         <div ref={setMap}>

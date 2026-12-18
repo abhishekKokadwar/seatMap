@@ -62,3 +62,37 @@ it('shows a departed guest in the published roster and keeps that table highligh
   expect(table).toHaveClass('inspected', 'selected')
   expect(screen.getByRole('list', { name: 'Guests at T04' })).toHaveTextContent('Maya Shah')
 })
+
+it.each([true, false, undefined])('uses the published wheelchair flag %s independently of edits', async (wheelchair) => {
+  const user = userEvent.setup()
+  const event = newEvent({ name: 'Wedding', date: '', venue: '' })
+  const guest = { ...newGuest('Maya Shah'), wheelchair: !wheelchair }
+  const assignment = { [guest.id]: 'T01' }
+  vi.mocked(usePublication).mockReturnValue({
+    plan: { version: 1, guests: [{ id: guest.id, name: guest.name, wheelchair }], assignment },
+    loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  render(<SeatingStep eventId="event" savedRev={2} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
+    event={{ ...event, tables: [{ ...event.tables[0], seats: 1, wheelchair_spaces: 1 }], guests: [guest],
+      seating: { assignment, baseVersion: 1, seconds: 0, stale: false, status: 'feasible' },
+    }} />)
+  const spaces = screen.getByRole('button', { name: 'Wheelchair space available' })
+  const seats = screen.getByRole('button', { name: 'Open seats' })
+  const table = screen.getByRole('button', { name: /^T01:/ })
+  await user.click(spaces)
+  expect(table.classList.contains('dimmed')).toBe(guest.wheelchair)
+  await user.click(screen.getByRole('radio', { name: 'Published' }))
+  if (wheelchair === undefined) {
+    expect(spaces).toBeDisabled()
+    expect(seats).toBeDisabled()
+    expect(table).not.toHaveClass('dimmed')
+    expect(screen.getByText(/older plan/)).toBeVisible()
+    await user.click(screen.getByRole('radio', { name: 'Preview' }))
+    expect(spaces).toHaveAttribute('aria-pressed', 'true')
+    return
+  }
+  expect(table.classList.contains('dimmed')).toBe(wheelchair)
+  await user.click(spaces)
+  await user.click(seats)
+  expect(table.classList.contains('dimmed')).toBe(!wheelchair)
+})

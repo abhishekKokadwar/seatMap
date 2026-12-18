@@ -73,6 +73,22 @@ test('plan a wedding from an empty event to a saved seating', async ({ page }) =
   await expect(page.getByText('All changes saved')).toBeVisible()
   await page.reload()
   await expect(page.getByTestId('seated')).toHaveText('3 / 3')
+
+  await press(page, 'Publish plan')
+  await expect(page.getByText(/Published v1/)).toBeVisible()
+  await step(page, /Guests/)
+  await press(page, 'Wheelchair: Harish Kapoor')
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  await step(page, /Seating/)
+  await page.reload()
+  await press(page, 'Replan')
+  await expect(page.getByText('v2 Preview')).toBeVisible()
+  await press(page, 'Wheelchair space available')
+  await expect(page.getByText('1 of 3 tables match')).toBeVisible()
+  await page.getByRole('radio', { name: 'Published' }).check()
+  await expect(page.locator('.table.dimmed')).toHaveCount(3)
+  await page.getByRole('radio', { name: 'Preview' }).check()
+  await expect(page.getByText('1 of 3 tables match')).toBeVisible()
 })
 
 test('an impossible change is explained and keeps the last plan', async ({ page }) => {
