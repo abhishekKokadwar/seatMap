@@ -119,12 +119,16 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
 }
 
 function AddGuest({ full, onAdd }: { full: boolean; onAdd: (guest: Guest) => void }) {
+  const [missing, setMissing] = useState(false)
   const name = useRef<HTMLInputElement>(null)
   const family = useRef<HTMLInputElement>(null)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const text = name.current!.value.trim()
-    if (!text) return name.current!.focus()
+    if (!text) {
+      setMissing(true)
+      return name.current!.focus()
+    }
     onAdd(newGuest(text, family.current!.value.trim()))
     name.current!.value = '' // keep the family: the next person is usually from it too
     name.current!.focus()
@@ -133,13 +137,17 @@ function AddGuest({ full, onAdd }: { full: boolean; onAdd: (guest: Guest) => voi
     <form className="add-guest" onSubmit={submit}>
       <div className="field">
         <label htmlFor="new-name">Guest name</label>
-        <input ref={name} id="new-name" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Kamla Mehta" />
+        <input ref={name} id="new-name" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Kamla Mehta"
+          aria-invalid={missing} aria-describedby={missing ? 'name-hint' : undefined}
+          onBlur={e => { if (e.target.value) setMissing(!e.target.value.trim()) }}
+          onChange={e => { if (e.target.value.trim()) setMissing(false) }} />
+        {missing && <small id="name-hint" className="form-error" role="alert">Enter the guest's name before adding them.</small>}
       </div>
       <div className="field">
-        <label htmlFor="new-family">Family</label>
+        <label htmlFor="new-family">Family <span className="optional">optional</span></label>
         <input ref={family} id="new-family" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Mehta" />
       </div>
-      <button className="secondary" disabled={full}><UserPlus size={18} aria-hidden /> Add</button>
+      <button className="secondary" disabled={full}><UserPlus size={18} aria-hidden /> Add guest</button>
       {full && <p className="form-error">SeatMap handles up to {MAX_GUESTS} guests per event.</p>}
     </form>
   )

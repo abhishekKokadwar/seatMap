@@ -28,6 +28,9 @@ test('plan a wedding from an empty event to a saved seating', async ({ page }) =
   await signIn(page)
 
   await press(page, 'New event')
+  await page.getByLabel('Event name').fill('   ')
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Event name')).toHaveAccessibleDescription(/Enter an event name/)
   await page.getByLabel('Event name').fill('Asha and Ravi')
   await page.getByLabel('Date').fill('2030-01-14')
   await page.getByLabel('Guests expected').fill('30')
@@ -43,7 +46,7 @@ test('plan a wedding from an empty event to a saved seating', async ({ page }) =
   // Guests: one typed, two pasted.
   await page.getByRole('link', { name: 'Next: add guests' }).click()
   await page.getByLabel('Guest name').fill('Kamla Mehta')
-  await page.getByLabel('Family', { exact: true }).fill('Mehta')
+  await page.getByLabel('Family optional').fill('Mehta')
   await press(page, 'Add')
   await press(page, 'Paste or upload a list')
   await page.getByLabel(/One guest per line/).fill('Harish Kapoor, Kapoor, wheelchair\nRaj Mehta, Mehta')
@@ -274,6 +277,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await signIn(page)
   await press(page, 'Try the sample wedding')
   await step(page, /Seating/)
+  await expect(page.getByRole('button', { name: 'Publish plan' })).toHaveAccessibleDescription(/Generate a current seating/)
   await expect(page.getByRole('button', { name: 'Publish plan' })).toBeDisabled()
   const filters = page.getByRole('group', { name: 'Filter tables' })
   const allTables = page.locator('[data-table]')

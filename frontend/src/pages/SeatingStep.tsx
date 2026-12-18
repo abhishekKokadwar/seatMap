@@ -107,6 +107,10 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const camera = matches || locatedTable || overview ? null : inspected ? inspectedTables : focus
   const unchanged = changes && plan ? plan.guests.length - changes.moved.length - changes.removed.length : 0
 
+  const publishHint = error ? 'Check the published roster again before publishing.'
+    : loading ? 'Checking the published roster...'
+    : !current ? 'Generate a current seating plan before publishing.'
+    : savedRev === null ? 'Wait for all changes to save before publishing.' : ''
   function toggleFilter(id: TableFilter) {
     setFilters((currentFilters) => {
       const next = new Set(currentFilters)
@@ -354,13 +358,15 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           )}
         {preview && (
           <footer className="review-actions">
+            {publishHint && <small id="publish-hint">{publishHint}</small>}
             <button type="button" className="secondary" disabled={loading} onClick={discard}>Discard preview</button>
-            <button type="button" className="primary" disabled={loading || !!error || savedRev === null}
+            <button type="button" className="primary" aria-describedby={publishHint ? 'publish-hint' : undefined} disabled={!!publishHint}
               onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
           </footer>
         )}
         {!plan && !solving && guests.length > 0 && (
           <footer className="review-actions">
+            {publishHint && <small id="publish-hint">{publishHint}</small>}
             {!current && (
               <button type="button" className="primary"
                 disabled={loading || !!error}
@@ -370,7 +376,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
                   : <><Sparkles size={18} aria-hidden /> Generate seating</>}
               </button>
             )}
-            <button type="button" className={current ? 'primary' : 'secondary'} disabled={loading || !!error || !current || savedRev === null}
+            <button type="button" className={current ? 'primary' : 'secondary'} aria-describedby={publishHint ? 'publish-hint' : undefined} disabled={!!publishHint}
               onClick={() => publish(savedRev)}>Publish plan</button>
           </footer>
         )}
