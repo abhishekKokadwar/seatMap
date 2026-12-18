@@ -185,7 +185,9 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
         raise BadRequest(f"Cannot publish: {problems[0]}", 409)
     publication = {
         "version": base + 1,
-        "guests": [{"id": g["id"], "name": g["name"]} for g in guests],
+        "guests": [
+            {"id": g.id, "name": g.name, "wheelchair": g.wheelchair} for g in domain_event.guests
+        ],
         "assignment": assignment,
     }
     try:

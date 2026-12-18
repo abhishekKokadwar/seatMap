@@ -158,7 +158,7 @@ def test_publication_is_a_private_versioned_copy(call):
     snapshot = {
         "publication": {
             "version": 1,
-            "guests": [{"id": "a", "name": "Nani"}],
+            "guests": [{"id": "a", "name": "Nani", "wheelchair": False}],
             "assignment": {"a": "T01"},
         }
     }
@@ -178,6 +178,23 @@ def test_publication_requires_complete_current_seating(call, change):
     save(call, event=SEATED | {"seating": SEATED["seating"] | change})
     assert call(PUBLISH, "e1", {"rev": 1})[0] == 409
     assert call(ROSTER, "e1")[1]["publication"] is None
+
+
+def test_wheelchair_requirement_changes_only_on_republication(call):
+    guest = SEATED["guests"][0]
+    event = SEATED | {
+        "tables": [SEATED["tables"][0] | {"wheelchair_spaces": 1}],
+        "guests": [guest | {"wheelchair": True}],
+    }
+    save(call, event=event)
+    first = call(PUBLISH, "e1", {"rev": 1})[1]
+    assert first["publication"]["guests"] == [{"id": "a", "name": "Nani", "wheelchair": True}]
+    draft = SEATED | {"seating": SEATED["seating"] | {"baseVersion": 1}}
+    save(call, rev=1, event=draft)
+    assert call(ROSTER, "e1")[1] == first
+    second = call(PUBLISH, "e1", {"rev": 2, "baseVersion": 1})[1]
+    assert second["publication"]["guests"][0]["wheelchair"] is False
+    assert call(ROSTER, "e1")[1] == second
 
 
 def test_publish_repair_checks_both_revision_and_publication(call):
