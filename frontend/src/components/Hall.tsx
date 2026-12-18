@@ -1,5 +1,5 @@
 import { Accessibility } from 'lucide-react'
-import { useMemo, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useMemo, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
 import { H, layoutHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
 import { capacity, countSeated, type Move } from '../lib/plan'
@@ -62,6 +62,7 @@ type Props = {
   zoomDelayMs?: number
   selected?: Set<string>
   locatedTable?: string
+  affectedTables?: string[]
   inspectedTables?: string[]
   matchingTables?: ReadonlySet<string>
   /** Makes tables clickable. */
@@ -87,16 +88,18 @@ export function Hall({
   selected,
   locatedTable,
   inspectedTables = NONE,
+  affectedTables = NONE,
   matchingTables,
   onToggle,
   onSweep,
   busy = false,
 }: Props) {
+  const markerId = useId()
   const plan = useMemo(() => stretch(layoutHall(setup, tables.length), width), [setup, tables.length, width])
   const counts = useMemo(() => countSeated(guests, assignment), [guests, assignment])
   const at = Object.fromEntries(tables.map((t, i) => [t.id, plan.points[i]]))
   const scale = plan.radius / BOX
-  const changed = new Set([...Object.keys(arrivals), ...moves.flatMap((m) => [m.from, m.to])])
+  const changed = new Set([...affectedTables, ...Object.keys(arrivals), ...moves.flatMap((m) => [m.from, m.to])])
   const seated = Object.values(counts).reduce((n, c) => n + c.seats + c.spaces, 0)
   const camera: CSSProperties = {
     transform: zoomTransform(focus ? focus.map((id) => at[id]) : [], width),
@@ -132,7 +135,7 @@ export function Hall({
         aria-label={`Hall plan: ${tables.length} tables, ${seated} guests seated`}
       >
         <defs>
-          <marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <marker id={markerId} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0 0 L10 5 L0 10 z" className="arrowhead" />
           </marker>
         </defs>
@@ -199,11 +202,11 @@ export function Hall({
               d={arrowPath(at[m.from], at[m.to], plan.radius)}
               pathLength={1}
               className="move-path"
-              markerEnd="url(#arrowhead)"
+              markerEnd={`url(#${markerId})`}
             />
           ))}
 
-          {[...changed].map((id) => (
+          {[...changed].filter((id) => at[id]).map((id) => (
             <g key={id} transform={`translate(${at[id].x} ${at[id].y + plan.radius})`}>
               {arrivals[id] ? <text className="badge" y={16}>{`+${arrivals[id]} new`}</text> : null}
               {moves

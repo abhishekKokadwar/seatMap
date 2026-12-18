@@ -1829,3 +1829,11 @@ dialog::backdrop {
 .table-filters p {
   margin: 0;
 }
+
+.plan-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-pane { min-width: 0; border: 2px solid #92bbac; border-radius: 12px; overflow: hidden; }
+.plan-pane.draft { border-color: #bd892d; border-style: dashed; }
+.plan-pane > header { display: grid; gap: 3px; padding: 10px 14px; background: #eaf5ef; color: #164c39; }
+.plan-pane.draft > header { background: #fff3d9; color: #694809; }
+.plan-pane > header span { font-size: .85rem; }
+.plan-pair .hall { min-width: 0; }
