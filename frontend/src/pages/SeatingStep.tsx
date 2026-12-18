@@ -41,6 +41,7 @@ function watchComparisonSpace(update: () => void) {
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, publishing, loading, error, retry, publish, confirmed } = usePublication(eventId)
   const [selectedFilters, setFilters] = useRemembered<ReadonlySet<TableFilter>>('tableFilters', new Set())
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [onlyChanges, setOnlyChanges] = useState(false)
   const [rosterOpen, setRosterOpen] = useState(false)
   const [addingGuests, setAddingGuests] = useState(false)
@@ -109,6 +110,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const focus = [...new Set([...previousChanges, ...nextChanges])].filter((id) => tables.some((t) => t.id === id))
   const reveal = !!preview && !reviewed && !inspected && !locatedTable && !overview
   const changedOnly = !!preview && onlyChanges
+  const filterCount = filters.size + Number(changedOnly)
   function matching(roster: Guest[], seats: Assignment) {
     const eligible = filters.size ? filterTables(tables, countSeated(roster, seats), filters) : undefined
     return changedOnly ? new Set(focus.filter(id => !eligible || eligible.has(id))) : eligible
@@ -214,6 +216,12 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
           <h2 id="plan-title">{preview ? comparing ? 'Compare seating' : publishedView ? 'Live seating' : 'Proposed seating' : 'Seating plan'}</h2>
+          {preview && (
+            <button type="button" className="secondary small filter-toggle" aria-controls="table-filters"
+              aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+              Filters{filterCount > 0 && ` (${filterCount})`}
+            </button>
+          )}
           {(inspectedTables.length > 0 || focus.length > 0) && !locatedTable && !matches && (
             <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
               {overview ? 'Zoom to changes' : 'Show whole hall'}
@@ -241,7 +249,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' A table is missing from the current hall.'}
           </p>
         )}
-        <div className="table-filters">
+        <div id="table-filters" className="table-filters" data-expanded={filtersOpen}>
           <div className="pills" role="group" aria-label="Filter tables">
             {TABLE_FILTERS.map(({ id, label }) => (
               <button className="pill" key={id} type="button" aria-pressed={filters.has(id)}

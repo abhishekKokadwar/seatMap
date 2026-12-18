@@ -2142,3 +2142,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
 @keyframes open-detail {
   from { opacity: .35; transform: translateY(-4px); }
 }
+
+/* Prioritize the comparison maps over secondary controls on short screens. */
+.filter-toggle { display: none; }
+.comparing .seating-view, .comparing .table-filters { margin-block: 0; }
+.comparing .table-filters [role=status]:empty { display: none; }
+.comparing .seating-view legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 680px) {
+  .comparing .hall-card { padding: 10px; gap: 8px; }
+  .comparing .card-head .filter-toggle { display: inline-flex; width: auto; margin: 0; min-height: 44px; }
+  .comparing .card-head { justify-content: space-between; }
+  .comparing .card-head .ghost { margin: 0; min-height: 44px; }
+  .comparing #plan-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .comparing .table-filters[data-expanded=false] { display: none; }
+  .comparing .plan-pane > header { padding: 6px 8px; font-size: 14px; }
+  .comparing .map-zoom { margin: 2px 0; }
+  .planner .steps a { flex-direction: row; justify-content: center; gap: 3px; padding: 4px 0; min-height: 44px; }
+  .planner .steps ol { padding: 4px; gap: 2px; }
+  .planner .step-icon { width: 16px; height: 16px; flex: none; }
+  .planner .step-icon svg { width: 13px; height: 13px; }
+  .planner .step-label { width: auto; font-size: 13px; }
+  .planner .published-bar { top: 80px; }
+  .planner .step-page { padding-top: 8px; }
+}
+@media (max-width: 360px) {
+  .planner .step-label { font-size: 12px; }
+  .planner .steps a { gap: 1px; }
+  .planner .open-roster svg { display: none; }
+}
