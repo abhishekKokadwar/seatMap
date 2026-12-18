@@ -77,8 +77,9 @@ def start(event: dict) -> dict:
     repair = body.pop("repair", False)
     if not isinstance(repair, bool):
         raise BadRequest("repair must be a boolean")
+    owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+    body["owner"] = owner
     if repair:
-        owner = event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
         snapshot = events.published(owner, _event_id(body.get("event_id")))["publication"]
         if snapshot is None:
             raise BadRequest("Publish a seating before requesting a repair.", 409)
@@ -91,7 +92,7 @@ def start(event: dict) -> dict:
     return _reply(202, {"id": run_id})
 
 
-def result(run_id: str) -> dict:
+def result(run_id: str, owner: str) -> dict:
     if not RUN_ID.fullmatch(run_id):
         raise BadRequest("seating not found", 404)
     arn = STATE_MACHINE_ARN.replace(":stateMachine:", ":execution:") + f":{run_id}"
@@ -99,6 +100,8 @@ def result(run_id: str) -> dict:
         run = sfn.describe_execution(executionArn=arn)
     except sfn.exceptions.ExecutionDoesNotExist:
         raise BadRequest("seating not found", 404) from None
+    if json.loads(run.get("input", "{}")).get("owner") != owner:
+        raise BadRequest("seating not found", 404)
     if run["status"] == "RUNNING":
         return _reply(200, {"state": "running"})
     if run["status"] == "SUCCEEDED":
@@ -130,6 +133,9 @@ def handler(event: dict, context=None) -> dict:
             return _event_route(event)
         if event["routeKey"] == "POST /seatings":
             return start(event)
-        return result(event["pathParameters"]["id"])
+        return result(
+            event["pathParameters"]["id"],
+            event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"],
+        )
     except BadRequest as e:
         return _reply(e.status, {"error": str(e)})

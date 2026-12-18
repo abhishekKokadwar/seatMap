@@ -39,14 +39,26 @@ def api(monkeypatch):
     return app
 
 
+def context(user):
+    return {"authorizer": {"jwt": {"claims": {"sub": user}}}}
+
+
 def post(api, body, **extra):
     raw = body if isinstance(body, str) else json.dumps(body)
-    reply = api.handler({"routeKey": "POST /seatings", "body": raw} | extra)
+    reply = api.handler(
+        {"routeKey": "POST /seatings", "body": raw, "requestContext": context("asha")} | extra
+    )
     return reply["statusCode"], json.loads(reply["body"])
 
 
-def get(api, run_id):
-    reply = api.handler({"routeKey": "GET /seatings/{id}", "pathParameters": {"id": run_id}})
+def get(api, run_id, user="asha"):
+    reply = api.handler(
+        {
+            "routeKey": "GET /seatings/{id}",
+            "pathParameters": {"id": run_id},
+            "requestContext": context(user),
+        }
+    )
     return reply["statusCode"], json.loads(reply["body"])
 
 
@@ -55,7 +67,7 @@ def test_start_runs_the_workflow_and_returns_its_id(api):
     [run] = api.sfn.started
     assert (status, reply) == (202, {"id": run["name"]})
     assert run["stateMachineArn"] == ARN
-    assert json.loads(run["input"]) == BODY | {"time_limit": 10}
+    assert json.loads(run["input"]) == BODY | {"time_limit": 10, "owner": "asha"}
 
 
 def test_start_accepts_a_base64_body(api):
@@ -106,7 +118,9 @@ def test_bad_requests_never_start_a_run(api, body, status):
 )
 def test_result_reports_the_run_state(api, run, expected):
     run_id = "0" * 32
-    api.sfn.runs[f"arn:aws:states:ap-south-1:123456789012:execution:seating:{run_id}"] = run
+    api.sfn.runs[f"arn:aws:states:ap-south-1:123456789012:execution:seating:{run_id}"] = run | {
+        "input": json.dumps({"owner": "asha"})
+    }
     assert get(api, run_id) == (200, expected)
 
 
@@ -129,3 +143,23 @@ def test_repair_uses_only_the_callers_published_plan(api, monkeypatch):
     assert post(api, body | {"previous": {}})[0] == 400
     monkeypatch.setattr(api.events, "published", lambda *_: {"publication": None})
     assert post(api, body, requestContext=context)[0] == 409
+
+
+@pytest.mark.parametrize("state", ["RUNNING", "SUCCEEDED"])
+def test_only_creator_can_poll(api, state):
+    _, started = post(api, BODY | {"owner": "ravi"})
+    run_id = started["id"]
+    execution = {"status": state, "input": api.sfn.started[0]["input"], "output": "{}"}
+    api.sfn.runs[f"arn:aws:states:ap-south-1:123456789012:execution:seating:{run_id}"] = execution
+    assert get(api, run_id, "ravi") == (404, {"error": "seating not found"})
+    assert get(api, run_id, "asha")[0] == 200
+
+
+def test_old_run_without_owner_is_private(api):
+    run_id = "a" * 32
+    api.sfn.runs[f"arn:aws:states:ap-south-1:123456789012:execution:seating:{run_id}"] = {
+        "status": "SUCCEEDED",
+        "input": json.dumps(BODY),
+        "output": "{}",
+    }
+    assert get(api, run_id) == (404, {"error": "seating not found"})
