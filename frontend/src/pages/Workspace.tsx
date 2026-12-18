@@ -236,6 +236,7 @@ function useSolver(doc: EventDoc) {
         doc.update((now) => ({ ...now, seating: {
           status, assignment, seconds, stale: !sameSolverInput(sent, now),
           baseVersion, minimumMovesProven: result.minimum_moves_proven,
+          score: result.score, baseline: result.baseline,
         } }))
         setRun({ state: 'idle', fresh: true })
       } else if (result.status === 'infeasible')
