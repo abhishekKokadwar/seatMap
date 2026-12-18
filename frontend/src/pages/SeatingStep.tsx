@@ -257,6 +257,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {preview && <header><strong>{publishedView ? 'Published' : 'Preview'} v{plan.version + (publishedView ? 0 : 1)}</strong>
               <span>{publishedView ? 'Live for ushers' : 'Awaiting publication'} &middot; {seated} guests</span></header>}
           <Hall
+            zoomable={!wide}
             width={width}
             setup={event.hall}
             tables={tables}
@@ -303,9 +304,6 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
             <GuestChanges changes={changes} before={plan.assignment} after={assignment}
               names={names} selected={inspected} onSelect={inspect} />
-            <button type="button" className="primary wide" disabled={loading || !!error || savedRev === null}
-              onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
-            <button type="button" className="secondary wide" disabled={loading} onClick={discard}>Discard preview</button>
           </section>
         )}
         {solving ? (
@@ -359,9 +357,19 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               marker?.focus({ preventScroll: true })
             } : undefined} />
         )}
-        {plan ? <PublishedRoster key={plan.version} plan={plan} /> : (
-          <button type="button" className="primary wide" disabled={loading || !!error || !current || solving || savedRev === null}
-            onClick={() => publish(savedRev)}>Publish plan</button>
+        {plan && <PublishedRoster key={plan.version} plan={plan} />}
+        {preview && (
+          <footer className="review-actions">
+            <button type="button" className="primary" disabled={loading || !!error || savedRev === null}
+              onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
+            <button type="button" className="secondary" disabled={loading} onClick={discard}>Discard preview</button>
+          </footer>
+        )}
+        {!plan && (
+          <footer className="review-actions">
+            <button type="button" className="primary wide" disabled={loading || !!error || !current || solving || savedRev === null}
+              onClick={() => publish(savedRev)}>Publish plan</button>
+          </footer>
         )}
       </aside>
     </div>
