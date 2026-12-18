@@ -68,9 +68,11 @@ function groupArrivals(ids: string[], assignment: Record<string, string>) {
 
 export default function Demo() {
   const [state, dispatch] = useReducer((s: State, a: Action) => step(s, a), undefined, () => initialState())
+  const [reviewed, setReviewed] = useState(false)
   const [overview, setOverview] = useState(false) // user chose "Show whole hall" during preview
   const act = (action: Action) => {
     setOverview(false)
+    if (action === 'restart') setReviewed(false)
     dispatch(action)
   }
 
@@ -132,7 +134,7 @@ export default function Demo() {
               {plan ? `Showing v${plan.version} ${draft ? (draft.version === 1 ? 'draft' : 'preview') : 'published'}` : 'No seating yet'}
             </span>
             {changes && (
-              <button className="ghost small" onClick={() => setOverview(!overview)}>
+              <button className="ghost small" onClick={() => { setReviewed(true); setOverview(!overview) }}>
                 {overview ? 'Zoom to changes' : 'Show whole hall'}
               </button>
             )}
@@ -146,7 +148,7 @@ export default function Demo() {
             arrivals={arrivals}
             moves={moves}
             focus={focus}
-            zoomDelayMs={overview ? 0 : 700}
+            reveal={stage === 'preview' && !reviewed}
           />
           <HallLegend also="changed" />
         </section>

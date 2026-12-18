@@ -76,3 +76,17 @@ test('a blocked replan leaves the published plan exactly as it was', async ({ pa
   await page.getByLabel('Find a guest').fill('Harish Kapoor')
   await expect(page.getByText('No seated guest matches')).toBeVisible()
 })
+
+test('first reveal gives way to quick navigation and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#/demo')
+  for (const label of ['Generate seating', 'Publish v1', 'Receive late RSVP', 'Replan']) await press(page, label)
+  const arrow = page.locator('.move-path')
+  await expect(arrow).toHaveCSS('animation-delay', '0.32s')
+  await press(page, 'Show whole hall')
+  await expect(arrow).toHaveCSS('animation-delay', '0s')
+  await expect(page.locator('.camera')).toHaveCSS('transition-duration', '0.18s')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(arrow).toHaveCSS('animation-duration', '0.001s')
+  await expect(page.locator('.camera')).toHaveCSS('transition-duration', '0.001s')
+})

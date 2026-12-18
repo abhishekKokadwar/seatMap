@@ -13,7 +13,11 @@
 
 .camera {
   transform-origin: 0 0;
-  transition: transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  transition: transform 180ms var(--ease);
+}
+
+.hall.reveal .camera {
+  transition: transform 580ms cubic-bezier(0.65, 0, 0.35, 1) 100ms;
 }
 
 .hall text {
@@ -162,7 +166,7 @@
 }
 
 .hall.stagger .chair {
-  transition-delay: calc(var(--i) * 35ms);
+  transition-delay: min(800ms, calc(var(--i) * 20ms));
 }
 
 .hall.busy .chair {
@@ -209,7 +213,11 @@
   stroke-width: 3.5;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: draw 800ms var(--ease) 1.7s forwards;
+  animation: draw 160ms var(--ease) forwards;
+}
+
+.hall.reveal .move-path {
+  animation: draw 420ms var(--ease) 320ms forwards;
 }
 
 .arrowhead {
@@ -313,3 +321,11 @@
 
 .table .table-check { pointer-events: none; }
 .table[role='button']:focus-visible .halo { stroke: var(--ink); stroke-width: 5; stroke-dasharray: 5 3; }
+
+.hall-scroll:has(.reveal) + .move-labels {
+  animation: reveal-route 340ms var(--ease) 200ms backwards;
+}
+@keyframes reveal-route {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
