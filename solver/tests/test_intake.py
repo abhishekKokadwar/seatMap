@@ -1,0 +1,93 @@
+"""Guest-list reading with Claude on Bedrock, with the model call replaced by a fake."""
+
+from types import SimpleNamespace
+
+import pytest
+
+import intake
+from intake import GuestList
+
+
+class FakeMessages:
+    def __init__(self, output, stop="end_turn"):
+        self.output, self.stop, self.sent = output, stop, None
+
+    def parse(self, **kwargs):
+        self.sent = kwargs
+        return SimpleNamespace(stop_reason=self.stop, parsed_output=self.output)
+
+
+def fake(output, stop="end_turn"):
+    messages = FakeMessages(output, stop)
+    return SimpleNamespace(beta=SimpleNamespace(messages=messages)), messages
+
+
+LIST = GuestList.model_validate(
+    {
+        "guests": [
+            {"name": "Kamla  Mehta", "household": " Mehta ", "needs_draught_free": True},
+            {"name": "Raj Mehta", "household": "Mehta"},
+            {"name": "raj mehta", "household": "Mehta"},
+            {"name": "   "},
+            {"name": "Ravi Iyer", "wheelchair": True},
+        ],
+        "knows": [
+            {"a": "Ravi Iyer", "b": "Raj  Mehta"},
+            {"a": "Raj Mehta", "b": "Ravi Iyer"},
+            {"a": "Ravi Iyer", "b": "Nobody"},
+        ],
+        "unsure": ["Line 4 is smudged", " "],
+    }
+)
+
+
+def test_reads_text_and_tidies_the_answer():
+    api, messages = fake(LIST)
+    result = intake.read_list(text="Kamla Mehta\nRaj Mehta\nRavi Iyer", api=api)
+    assert result["status"] == "done"
+    assert [g["name"] for g in result["guests"]] == ["Kamla Mehta", "Raj Mehta", "Ravi Iyer"]
+    assert result["guests"][0]["household"] == "Mehta"
+    assert result["guests"][0]["needs_draught_free"] and result["guests"][2]["wheelchair"]
+    assert result["knows"] == [{"a": "Ravi Iyer", "b": "Raj Mehta", "kind": "knows"}]
+    assert result["unsure"] == ["Line 4 is smudged"]
+    assert messages.sent["model"] == intake.MODEL
+    assert messages.sent["output_format"] is GuestList
+    assert messages.sent["output_config"] == {"effort": "low"}
+
+
+def test_sends_a_photo_as_an_image_block():
+    api, messages = fake(LIST)
+    intake.read_list(image={"media_type": "image/jpeg", "data": "aGVsbG8="}, api=api)
+    first = messages.sent["messages"][0]["content"][0]
+    assert first == {
+        "type": "image",
+        "source": {"type": "base64", "media_type": "image/jpeg", "data": "aGVsbG8="},
+    }
+
+
+@pytest.mark.parametrize(
+    "text, image, message",
+    [
+        (None, None, "either text or one image"),
+        ("x", {"media_type": "image/png", "data": "x"}, "either text or one image"),
+        ("x" * (intake.MAX_TEXT + 1), None, "at most"),
+        (None, {"media_type": "image/gif", "data": "x"}, "JPEG, PNG or WebP"),
+        (None, {"media_type": "image/png", "data": "x" * (intake.MAX_IMAGE_CHARS + 1)}, "large"),
+    ],
+)
+def test_bad_input_never_reaches_bedrock(text, image, message, monkeypatch):
+    monkeypatch.setattr(intake, "client", lambda: pytest.fail("called Bedrock"))
+    result = intake.handler({"text": text, "image": image})
+    assert result["status"] == "failed" and message in result["message"]
+
+
+@pytest.mark.parametrize("stop, output", [("refusal", None), ("max_tokens", None)])
+def test_unreadable_answers_are_explained(stop, output):
+    api, _ = fake(output, stop)
+    result = intake.read_list(text="list", api=api)
+    assert result["status"] == "failed" and result["message"]
+
+
+def test_client_targets_bedrock_with_a_fallback():
+    c = intake.client()
+    assert "bedrock" in str(c.base_url)

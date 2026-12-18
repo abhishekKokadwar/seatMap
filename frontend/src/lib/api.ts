@@ -67,3 +67,30 @@ export const loadPublished = (id: string, signal?: AbortSignal) =>
 
 export const publishPlan = (id: string, rev: number, baseVersion = 0) =>
   call<{ publication: Publication }>('POST', `/events/${id}/published`, { rev, baseVersion })
+
+export type ReadGuest = {
+  name: string
+  household: string
+  wheelchair: boolean
+  needs_accessible: boolean
+  needs_draught_free: boolean
+  needs_warm: boolean
+  prefers_warm: boolean
+}
+export type ReadList =
+  | { status: 'done'; guests: ReadGuest[]; knows: { a: string; b: string; kind: string }[]; unsure: string[] }
+  | { status: 'failed'; message: string }
+
+/** Claude on Amazon Bedrock reads a photo or messy text; the planner reviews before adding. */
+export async function readGuestList(input: { text: string } | { image: { media_type: string; data: string } }, signal: AbortSignal): Promise<ReadList> {
+  const { id } = await call<{ id: string }>('POST', '/imports', input, signal)
+  const deadline = Date.now() + GIVE_UP_MS
+  while (Date.now() < deadline) {
+    await wait(POLL_MS)
+    signal.throwIfAborted()
+    const run = await call<{ state: string; result: ReadList }>('GET', `/imports/${id}`, undefined, signal)
+    if (run.state === 'done') return run.result
+    if (run.state === 'failed') break
+  }
+  throw new ApiError(500, 'The list could not be read this time. Try again, or type it in.')
+}

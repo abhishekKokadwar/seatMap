@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { MAX_GUESTS, type Guest } from '../lib/event'
 import { parseGuests } from '../lib/importGuests'
 import { NEEDS } from '../lib/needs'
+import { PhotoReader } from './PhotoReader'
 import { Dialog } from './ui'
 
 const EXAMPLE = 'Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair, likes warmth'
@@ -43,6 +44,7 @@ export function ImportDialog({ existing, onImport, onClose }: Props) {
             }}
           />
         </label>
+        <PhotoReader text={text} onText={setText} />
 
         {text.trim() && (
           <section className="import-preview" aria-live="polite">

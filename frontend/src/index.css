@@ -1829,3 +1829,21 @@ dialog::backdrop {
 .table-filters p {
   margin: 0;
 }
+
+/* Reading a photographed list (PhotoReader). Reuses the dialog's file button and pills. */
+.photo-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-reader .file.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.photo-reader [role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
