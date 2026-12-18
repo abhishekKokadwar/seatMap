@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { fakeAws } from './fakeAws'
 
@@ -530,9 +530,51 @@ test('guest search and phone list position survive Back', async ({ page }) => {
   await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(1700)
   const field = page.getByLabel('Search guests')
   await field.fill('Kamlla')
+  await expect(list.locator('.guest-row').first().getByText('Wheelchair', { exact: true })).toBeVisible()
+  expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await expect(page.getByRole('button', { name: 'Wheelchair: Kamla Mehta (Nani)' })).toBeVisible()
   await step(page, /Rules/)
   await expect(list).toHaveCount(0)
   await page.goBack()
   await expect(field).toHaveValue('Kamlla')
+})
+
+test('large guest list responds to typing and need filters', async ({ page }, testInfo) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await step(page, /Guests/)
+  await expect(page.locator('.guest-row:not(.guest-head)')).toHaveCount(396)
+  // Measure from the actual browser input event to the frame after React updates the count.
+  const measure = async (event: 'input' | 'click', action: () => Promise<void>) => {
+    await page.evaluate(type => {
+      const count = document.querySelector('.guest-count')!
+      window.addEventListener(type, () => {
+        const start = performance.now()
+        const observer = new MutationObserver(() => {
+          observer.disconnect()
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            performance.measure('guest-' + type, { start, end: performance.now() })
+          }))
+        })
+        observer.observe(count, { subtree: true, childList: true, characterData: true })
+      }, { capture: true, once: true })
+    }, event)
+    await action()
+    await page.waitForFunction(type => performance.getEntriesByName('guest-' + type).length > 0, event)
+    return page.evaluate(type => Math.round(performance.getEntriesByName('guest-' + type)[0].duration), event)
+  }
+  const search = page.getByLabel('Search guests')
+  const searchMs = await measure('input', () => search.fill('Kamlla'))
+  await expect(page.getByText('1 of 396 guests shown')).toBeVisible()
+  await search.clear()
+  await expect(page.getByText('396 of 396 guests shown')).toBeVisible()
+  const filterMs = await measure('click', () => page.getByRole('group', { name: 'Show only guests with this need' })
+    .getByRole('button', { name: /Wheelchair/ }).click())
+  await expect(page.getByText('8 of 396 guests shown')).toBeVisible()
+  const timings = JSON.stringify({ guests: 396, searchMs, filterMs })
+  console.log(timings)
+  const timingPath = testInfo.outputPath('guest-interactions.json')
+  await writeFile(timingPath, timings)
+  await testInfo.attach('guest-interactions.json', { body: timings, contentType: 'application/json' })
 })

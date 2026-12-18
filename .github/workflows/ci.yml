@@ -114,6 +114,12 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - name: Save guest interaction timings
+        uses: actions/upload-artifact@v4
+        with:
+          name: guest-interactions
+          path: frontend/test-results/**/guest-interactions.json
+          if-no-files-found: error
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

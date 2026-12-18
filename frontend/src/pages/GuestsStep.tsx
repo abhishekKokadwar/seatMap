@@ -50,9 +50,9 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
               <div className="guest-search">
                 <label htmlFor="guest-search">Search guests</label>
                 <div className="search">
-                <Search size={18} aria-hidden />
-                <input type="search" id="guest-search" placeholder="Search by name or family" value={query} onChange={(e) => setQuery(e.target.value)} />
-              </div>
+                  <Search size={18} aria-hidden />
+                  <input type="search" id="guest-search" placeholder="Search by name or family" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </div>
               </div>
               <div className="pills" role="group" aria-label="Show only guests with this need">
                 {NEEDS.map(({ key, label, icon: Icon }) => (
@@ -69,6 +69,7 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
               {NEEDS.map((n) => <span key={n.key} className="col-need">{n.label}</span>)}
               <span />
             </div>
+            <p className="guest-count muted small-text" role="status">{shown.length} of {guests.length} guests shown</p>
             <ul className="guest-list" aria-label="Guests">
               {shown.map((g) => <GuestRow key={g.id} guest={g} onEdit={edit} onRemove={remove} />)}
             </ul>
@@ -162,6 +163,8 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
   const { id, name, household } = guest
   return (
     <li className="guest-row">
+      <label className="row-field name">
+        <span className="mobile-caption" aria-hidden>Name</span>
       <input
         className="inline-input name"
         aria-label={`Name of ${name}`}
@@ -175,6 +178,9 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
         }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
+      </label>
+      <label className="row-field family">
+        <span className="mobile-caption">Family (optional)</span>
       <input
         className="inline-input family"
         aria-label={`Family of ${name}`}
@@ -185,6 +191,7 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
         onBlur={(e) => e.target.value.trim() !== household && onEdit(id, { household: e.target.value.trim() })}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
+      </label>
       {NEEDS.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
@@ -196,11 +203,13 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
           onClick={() => onEdit(id, { [key]: !guest[key] })}
         >
           <Icon size={17} aria-hidden />
+          <span className="mobile-caption">{label}</span>
           {guest[key] && <Check className="need-check" size={14} strokeWidth={3} aria-hidden />}
         </button>
       ))}
       <button type="button" className="icon-button" aria-label={`Remove ${name}`} onClick={() => onRemove(guest)}>
         <Trash2 size={17} aria-hidden />
+        <span className="mobile-caption">Remove</span>
       </button>
     </li>
   )
