@@ -37,9 +37,9 @@ def read_assignment(solver, variables) -> tuple[dict[str, str], tuple[str, ...]]
     return dict(rows), ids
 
 
-def infeasible(event: Event) -> Result:
+def infeasible(event: Event, deadline: float) -> Result:
     """A proven-impossible event, with the clashing rules named when they can be found."""
-    why = explain(event)
+    why = explain(event, deadline=deadline)
     return Result(
         "infeasible",
         messages=why.messages() or [NO_SEATING],
@@ -94,7 +94,7 @@ def solve(event: Event, time_limit: float = DEFAULT_TIME_LIMIT, seed: int = 0) -
         first.parameters.random_seed = seed
         status = first.solve(m)  # no objective yet: feasibility only
         if status == cp_model.INFEASIBLE:
-            return infeasible(event)
+            return infeasible(event, deadline)
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             return Result("unknown", messages=[TIMED_OUT])
         start, _ = read_assignment(first, x)

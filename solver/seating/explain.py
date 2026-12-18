@@ -97,16 +97,25 @@ def relax(event: Event, rule: str) -> Event:
     return replace(event, tables=tables)
 
 
-def _switched_model(event: Event) -> tuple[cp_model.CpModel, dict[str, cp_model.IntVar]]:
+def _switched_model(
+    event: Event, deadline: float
+) -> tuple[cp_model.CpModel, dict[str, cp_model.IntVar]] | None:
     """Every rule enforced only while its switch is on. 'One table per guest' is always on."""
     m = cp_model.CpModel()
-    x = {
-        (g.id, t.id): m.new_bool_var(f"x_{g.id}_{t.id}") for g in event.guests for t in event.tables
-    }
+    x = {}
+    for g in event.guests:
+        if time.monotonic() >= deadline:
+            return None
+        for t in event.tables:
+            x[g.id, t.id] = m.new_bool_var(f"x_{g.id}_{t.id}")
     switch = {rule: m.new_bool_var(rule) for rule in rules(event)}
     for g in event.guests:
+        if time.monotonic() >= deadline:
+            return None
         m.add_exactly_one(x[g.id, t.id] for t in event.tables)
     for t in event.tables:
+        if time.monotonic() >= deadline:
+            return None
         ordinary = [x[g.id, t.id] for g in event.guests if not g.wheelchair]
         wheel = [x[g.id, t.id] for g in event.guests if g.wheelchair]
         m.add(sum(ordinary) <= t.seats).only_enforce_if(switch[f"seats:{t.id}"])
@@ -120,6 +129,8 @@ def _switched_model(event: Event) -> tuple[cp_model.CpModel, dict[str, cp_model.
     for g, t in event.locks.items():
         m.add_implication(switch[f"lock:{g}"], x[g, t])
     for g in event.guests:
+        if time.monotonic() >= deadline:
+            return None
         for key, (attr, _) in NEEDS.items():
             if not getattr(g, attr):
                 continue
@@ -134,14 +145,20 @@ def _switched_model(event: Event) -> tuple[cp_model.CpModel, dict[str, cp_model.
     return m, switch
 
 
-def _check(m, switch, on: list[str], seconds: float) -> tuple[int, list[str]]:
+def _check(m, switch, on: list[str], deadline: float) -> tuple[int, list[str]]:
     """Solve with exactly the rules in `on` switched on. Returns (status, core) on failure."""
+    if time.monotonic() >= deadline:
+        return cp_model.UNKNOWN, []
+    enabled = set(on)
     m.clear_assumptions()
     m.add_assumptions([switch[r] for r in on])
-    m.add_assumptions([switch[r].Not() for r in switch if r not in set(on)])
+    m.add_assumptions([switch[r].Not() for r in switch if r not in enabled])
     solver = cp_model.CpSolver()
     solver.parameters.num_workers = 1  # core extraction needs a single worker
-    solver.parameters.max_time_in_seconds = max(0.05, seconds)
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return cp_model.UNKNOWN, []
+    solver.parameters.max_time_in_seconds = remaining
     status = solver.solve(m)
     core: list[str] = []
     if status == cp_model.INFEASIBLE:
@@ -152,19 +169,28 @@ def _check(m, switch, on: list[str], seconds: float) -> tuple[int, list[str]]:
     return status, core
 
 
-def explain(event: Event, seconds: float = EXPLAIN_SECONDS) -> Explanation:
-    deadline = time.monotonic() + seconds
+def explain(event: Event, *, deadline: float | None = None) -> Explanation:
+    """Six seconds is a cap within the caller's budget, never an extension."""
+    now = time.monotonic()
+    deadline = now + EXPLAIN_SECONDS if deadline is None else min(deadline, now + EXPLAIN_SECONDS)
+    if now >= deadline:
+        return Explanation()
     sentences = rules(event)
-    m, switch = _switched_model(event)
+    built = _switched_model(event, deadline)
+    if built is None:
+        return Explanation()
+    m, switch = built
 
     def left():
         return deadline - time.monotonic()
 
-    status, core = _check(m, switch, list(sentences), left() * 0.4)
+    if left() <= 0:
+        return Explanation()
+    status, core = _check(m, switch, list(sentences), deadline - left() * 0.6)
     if status != cp_model.INFEASIBLE:
         return Explanation()
     core = core or list(sentences)
-    shrink_until = time.monotonic() + left() * 0.6  # keep the rest for checking fixes
+    shrink_until = deadline - left() * 0.4  # keep the rest for checking fixes
     minimal = True
     for rule in list(core):  # drop each rule; keep it out if the rest still clash
         if rule not in core:
@@ -173,9 +199,10 @@ def explain(event: Event, seconds: float = EXPLAIN_SECONDS) -> Explanation:
             minimal = False
             break
         rest = [r for r in core if r != rule]
-        status, smaller = _check(m, switch, rest, min(1.0, shrink_until - time.monotonic()))
+        status, smaller = _check(m, switch, rest, min(shrink_until, time.monotonic() + 1.0))
         if status == cp_model.INFEASIBLE:
-            core = [r for r in rest if r in set(smaller)] if smaller else rest
+            smaller_set = set(smaller)
+            core = [r for r in rest if r in smaller_set] if smaller else rest
         elif status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
             minimal = False  # unknown: keep the rule to stay correct
 
@@ -185,10 +212,18 @@ def explain(event: Event, seconds: float = EXPLAIN_SECONDS) -> Explanation:
         if len(fixes) >= MAX_FIXES or left() <= 0.1:
             break
         if rule.startswith(("seats:", "spaces:")):  # one more place, not no limit at all
-            m2, switch2 = _switched_model(relax(event, rule))
-            status, _ = _check(m2, switch2, list(switch2), min(1.5, left()))
+            built = _switched_model(relax(event, rule), deadline)
+            if built is None:
+                break
+            m2, switch2 = built
+            status, _ = _check(m2, switch2, list(switch2), min(deadline, time.monotonic() + 1.5))
         else:  # same model, that one rule switched off
-            status, _ = _check(m, switch, [r for r in everything if r != rule], min(1.5, left()))
+            status, _ = _check(
+                m,
+                switch,
+                [r for r in everything if r != rule],
+                min(deadline, time.monotonic() + 1.5),
+            )
         if status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
             fixes.append({"rule": rule, "text": fix_text(event, rule)})
     return Explanation(

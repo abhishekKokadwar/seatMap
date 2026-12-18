@@ -54,7 +54,7 @@ def repair(
 
     result = _search(event, returning, deadline)
     if result.status == "infeasible":  # no moves cap or pins here: the event itself is impossible
-        return infeasible(event)
+        return infeasible(event, deadline)
     if zero_excluded and result.moves == 1:
         return replace(result, minimum_moves_proven=True)
     return result

@@ -151,3 +151,41 @@ def _only(event: Event, keep: set[str]) -> Event:
         else:
             event = relax(event, rule)
     return event
+
+
+@pytest.mark.parametrize("mode", ["generate", "repair"])
+def test_proven_clash_passes_original_deadline_to_explanation(monkeypatch, mode):
+    from seating import model
+    from seating.explain import Explanation
+
+    observed = []
+
+    def record(event, *, deadline):
+        observed.append(deadline)
+        return Explanation()
+
+    monkeypatch.setattr(model, "explain", record)
+    before = model.time.monotonic()
+    result = solve(clash(), 2) if mode == "generate" else repair(clash(), {}, 2)
+    after = model.time.monotonic()
+    assert result.status == "infeasible" and result.messages == [model.NO_SEATING]
+    assert len(observed) == 1 and before + 2 <= observed[0] <= after + 2
+
+
+def test_expired_explanation_does_not_build_or_solve(monkeypatch):
+    from seating import explain as module
+
+    monkeypatch.setattr(module, "_switched_model", lambda *_: pytest.fail("past deadline"))
+    assert not explain(clash(), deadline=0).conflicts
+
+
+def test_no_minimum_time_extension_during_assumption_setup(monkeypatch):
+    from types import SimpleNamespace
+
+    from seating import explain as module
+
+    ticks = iter([0.99, 1.01])
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    monkeypatch.setattr(module.cp_model.CpSolver, "solve", lambda *_: pytest.fail("past deadline"))
+    status, _ = module._check(module.cp_model.CpModel(), {}, [], 1.0)
+    assert status == module.cp_model.UNKNOWN
