@@ -134,6 +134,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         </div>
 
         <nav className="steps" aria-label="Event steps">
+          <span className="step-progress">Step {STEPS.findIndex((item) => item.key === step) + 1} of {STEPS.length}</span>
           <ol>
             {STEPS.map(({ key, label, icon: Icon }) => (
               <li key={key}>

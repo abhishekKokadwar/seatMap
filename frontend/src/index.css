@@ -1973,5 +1973,35 @@ dialog.rsvp-drawer {
   }
 }
 @media (max-width: 1080px) {
-  .comparing .review-actions { order: -1; }
+  .panel > .button.primary, .review-actions {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    width: auto;
+    margin: 0;
+    z-index: 12;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -3px 16px #332c3a14;
+  }
+  .panel > .button.primary {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    inset-inline: 12px;
+    padding: 12px;
+    box-shadow: 0 0 0 12px var(--bg);
+  }
+  .step-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .toast-area { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: 100px; }
+  .review-actions button { font-size: 14px; white-space: normal; min-height: 48px; }
+
 }
+
+.steps { position: relative; }
+.step-progress { position: absolute; top: -20px; right: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+@media (max-width: 680px) {
+  .steps { position: sticky; }
+  .step-progress { position: static; display: block; text-align: center; background: var(--bg); }
+  .published-bar { top: 106px; }
+}
+
+.review-actions .primary { order: 1; }
