@@ -71,6 +71,7 @@ type Props = {
   focus?: string[] | null
   zoomDelayMs?: number
   selected?: Set<string>
+  locatedTable?: string
   /** Makes tables clickable. */
   onToggle?: (id: string) => void
   /** Also select tables that the mouse is dragged across. */
@@ -92,6 +93,7 @@ export function Hall({
   focus = null,
   zoomDelayMs = 0,
   selected,
+  locatedTable,
   onToggle,
   onSweep,
   busy = false,
@@ -151,7 +153,8 @@ export function Hall({
             const { x, y } = at[t.id]
             const n = counts[t.id] ?? { seats: 0, spaces: 0 }
             const cap = capacity(t)
-            const state = [changed.has(t.id) && 'changed', t.warm && 'warm', selected?.has(t.id) && 'selected']
+            const located = t.id === locatedTable
+            const state = [located && 'located', changed.has(t.id) && 'changed', t.warm && 'warm', selected?.has(t.id) && 'selected']
             const traits = [t.warm && 'warm', t.draughty && 'draughty', t.wheelchair_spaces > 0 && 'has wheelchair space']
             return (
               <g
@@ -160,7 +163,7 @@ export function Hall({
                 transform={`translate(${x} ${y})`}
                 style={{ '--i': i } as CSSProperties}
                 data-table={t.id}
-                aria-label={[seated ? `${t.id}: ${n.seats + n.spaces} of ${cap} places used` : `${t.id}: ${cap} places`, ...traits].filter(Boolean).join(', ')}
+                aria-label={[seated ? `${t.id}: ${n.seats + n.spaces} of ${cap} places used` : `${t.id}: ${cap} places`, ...traits, located && 'searched guest sits here'].filter(Boolean).join(', ')}
                 {...controls(t.id)}
               >
                 <g className="table-body" transform={`scale(${scale})`}>

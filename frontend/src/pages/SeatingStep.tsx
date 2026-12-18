@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
@@ -24,10 +24,19 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const { plan, loading, error, retry, publish } = usePublication(eventId)
   const [overview, setOverview] = useState(false)
   const { seating, guests, tables } = event
-  const [table, setTable] = useState<string | null>(null)
+  const [manualTable, setManualTable] = useState<string | null>(null)
+  const [guestId, setGuestId] = useState<string | null>(null)
+  const mapRef = useRef<HTMLDivElement>(null)
   const [hallBox, width] = useHallWidth()
+  const setMap = useCallback((node: HTMLDivElement | null) => {
+    mapRef.current = node
+    hallBox(node)
+  }, [hallBox])
   const solving = run.state === 'solving'
   const assignment = seating?.assignment ?? {}
+  const guest = guests.find((g) => g.id === guestId)
+  const locatedTable = guest && tables.find((t) => t.id === assignment[guest.id])?.id
+  const table = guest ? locatedTable ?? null : manualTable
   const seated = guests.filter((g) => assignment[g.id]).length
   const current = !!seating && !seating.stale
   const blocked = run.state === 'blocked' && sameSolverInput(run.input, event) ? run.messages : null
@@ -47,7 +56,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
 
   function discard() {
     if (!plan) return
-    setTable(null)
+    setManualTable(null)
     update((now) => ({
       ...now,
       seating: { status: 'feasible', assignment: plan.assignment, stale: true, seconds: 0 },
@@ -59,14 +68,14 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
           <h2 id="plan-title">{preview ? `v${plan.version + 1} Preview` : 'Seating plan'}</h2>
-          {focus.length > 0 && (
+          {focus.length > 0 && !locatedTable && (
             <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
               {overview ? 'Zoom to changes' : 'Show whole hall'}
             </button>
           )}
           <p className="muted">{seating ? 'Click a table to see who sits there' : 'Seats fill in when you generate'}</p>
         </div>
-        <div ref={hallBox}>
+        <div ref={setMap}>
           <Hall
             width={width}
             setup={event.hall}
@@ -75,11 +84,15 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             assignment={assignment}
             arrivals={arrivals}
             moves={moves}
-            focus={overview || !focus.length ? null : focus}
+            focus={locatedTable || overview || !focus.length ? null : focus}
             zoomDelayMs={overview ? 0 : 500}
             stagger={!plan && run.state === 'idle' && run.fresh}
+            locatedTable={locatedTable}
             selected={new Set(table ? [table] : [])}
-            onToggle={seating ? (id) => setTable(table === id ? null : id) : undefined}
+            onToggle={seating ? (id) => {
+              setGuestId(null)
+              setManualTable(table === id ? null : id)
+            } : undefined}
             busy={solving}
           />
         </div>
@@ -152,7 +165,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {!preview && (
               <button type="button" className={`${current ? 'secondary' : 'primary'} wide`}
                 disabled={loading || !!error}
-                onClick={() => { setOverview(false); setTable(null); generate(plan?.version) }}>
+                onClick={() => { setOverview(false); setManualTable(null); generate(plan?.version) }}>
                 {run.state === 'failed' ? 'Retry' : plan ? 'Replan' : seating
                   ? <><RefreshCw size={18} aria-hidden /> Generate again</>
                   : <><Sparkles size={18} aria-hidden /> Generate seating</>}
@@ -161,11 +174,19 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           </>
         )}
 
+        {seating && !solving && (
+          <TableGuests event={event} table={table} guest={guest?.id ?? null}
+            onGuest={(id) => { setGuestId(id); setManualTable(null) }}
+            onShowTable={locatedTable ? () => {
+              const marker = mapRef.current?.querySelector<SVGGElement>('.table.located')
+              marker?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+              marker?.focus({ preventScroll: true })
+            } : undefined} />
+        )}
         {plan ? <PublishedRoster key={plan.version} plan={plan} /> : (
           <button type="button" className="primary wide" disabled={loading || !!error || !current || solving || savedRev === null}
             onClick={() => publish(savedRev)}>Publish plan</button>
         )}
-        {seating && !solving && <TableGuests event={event} table={table} onTable={setTable} />}
       </aside>
     </div>
   )
@@ -226,12 +247,17 @@ function Blocked({ messages, base, kept }: { messages: string[]; base: string; k
   )
 }
 
-type TableGuestsProps = { event: WeddingEvent; table: string | null; onTable: (id: string | null) => void }
+type TableGuestsProps = {
+  event: WeddingEvent
+  table: string | null
+  guest: string | null
+  onGuest: (id: string | null) => void
+  onShowTable?: () => void
+}
 
-function TableGuests({ event, table, onTable }: TableGuestsProps) {
+function TableGuests({ event, table, guest, onGuest, onShowTable }: TableGuestsProps) {
   const { guests, tables } = event
   const { assignment } = event.seating!
-  const [guest, setGuest] = useState<string | null>(null)
   const info = tables.find((t) => t.id === table)
   const here = info ? guests.filter((g) => assignment[g.id] === info.id).sort((a, b) => a.household.localeCompare(b.household)) : []
 
@@ -249,12 +275,10 @@ function TableGuests({ event, table, onTable }: TableGuestsProps) {
         label="Guest name"
         guests={guests}
         value={guest}
-        onChange={(id) => {
-          setGuest(id)
-          if (id) onTable(assignment[id] ?? null)
-        }}
+        onChange={onGuest}
       />
-      {guest && !assignment[guest] && <p className="nothing">Not seated yet. Generate again to include them.</p>}
+      {guest && !info && <p className="nothing" role="status">No table in this plan. Generate or replan to seat this guest.</p>}
+      {onShowTable && <button type="button" className="secondary small" onClick={onShowTable}>Show {info?.id} on map</button>}
       {info && (
         <ul className="table-guests" aria-label={`Guests at ${info.id}`}>
           {here.map((g) => (
