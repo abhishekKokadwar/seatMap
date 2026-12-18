@@ -1102,7 +1102,7 @@ dialog::backdrop {
 
 .step-page {
   padding: 20px 0 80px;
-  animation: rise 240ms var(--ease);
+  animation: fade-in 180ms var(--ease);
 }
 
 .split {
@@ -1717,7 +1717,8 @@ dialog::backdrop {
     display: none;
   }
 
-  .guest-list { padding: 3px; }
+  /* Keep browser scroll anchoring from moving the saved offset as cards render. */
+  .guest-list { padding: 3px; overflow-anchor: none; }
   .guest-list .guest-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
@@ -1725,7 +1726,8 @@ dialog::backdrop {
     margin-bottom: 12px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    contain-intrinsic-size: auto 230px;
+    /* Include the border and padding in the estimated border-box height. */
+    contain-intrinsic-height: auto 222px;
   }
   .guest-row .mobile-caption { display: block; font-size: 13px; line-height: 1.25; }
   .guest-row .row-field { grid-column: span 3; }
@@ -1874,7 +1876,7 @@ dialog::backdrop {
   box-shadow: 0 0 0 5px var(--bg);
 }
 
-.published-status, .published-actions {
+.published-status {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1886,11 +1888,9 @@ dialog::backdrop {
 @media (max-width: 860px) {
   .published-bar { top: 156px; flex-wrap: wrap; padding: 10px; }
   .published-status { flex-wrap: wrap; gap: 4px 8px; }
-  .published-actions { width: 100%; gap: 6px; }
-  .published-actions button { flex: auto; padding-inline: 6px; }
 }
 @media (max-width: 680px) {
-  .published-bar { top: 90px; }
+  .published-bar { top: 106px; }
   .published-status span { font-size: 12px; }
 }
 
@@ -1983,7 +1983,11 @@ dialog.rsvp-drawer {
 }
 .review-actions button { flex: 1; padding-inline: 8px; }
 @media (min-width: 1081px) {
-  .panel:has(.review-actions) { scroll-padding-bottom: 88px; }
+  .panel:has(> .review-actions, > .button.primary) {
+    min-height: max(0px, 100dvh - var(--bar) - 74px);
+    scroll-padding-bottom: 110px;
+  }
+  .panel > .review-actions, .panel > .button.primary { margin-top: auto; }
   .review-actions {
     position: sticky;
     bottom: 0;
@@ -2010,7 +2014,8 @@ dialog.rsvp-drawer {
   }
   .step-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   .toast-area { bottom: calc(86px + env(safe-area-inset-bottom)); }
-  html { scroll-padding-bottom: 100px; }
+  html:has(.step-page) { scroll-padding-block: 160px 110px; }
+  .guest-list { max-height: clamp(180px, 100dvh - 280px, 70dvh); }
   .review-actions button { font-size: 14px; white-space: normal; min-height: 48px; }
 
 }
@@ -2019,8 +2024,8 @@ dialog.rsvp-drawer {
 .step-progress { position: absolute; top: -20px; right: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
 @media (max-width: 680px) {
   .steps { position: sticky; }
+  html:has(.step-page) { scroll-padding-top: 116px; }
   .step-progress { position: static; display: block; text-align: center; background: var(--bg); }
-  .published-bar { top: 106px; }
 }
 
 .review-actions .primary { order: 1; }
@@ -2039,6 +2044,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   .pill, button.small, .segmented span { min-height: 44px; }
 }
 
-.published-confirmation { color: var(--success); border-color: var(--success); padding: 14px; }
+.published-confirmation { pointer-events: none; color: var(--success); border-color: var(--success); padding: 14px; }
 .published-confirmation svg { flex: none; }
 .notice p, .card > p, .nothing { max-width: 65ch; }
+
+.save-state.saved svg, .published-confirmation svg { animation: confirm-save 180ms var(--ease); }
+@keyframes confirm-save {
+  from { transform: scale(.8); opacity: .4; }
+  to { transform: scale(1); opacity: 1; }
+}

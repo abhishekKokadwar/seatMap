@@ -47,7 +47,7 @@ type Props = {
   moves?: (Move & { name: string })[]
   /** Tables to zoom into, or null for the whole hall. */
   focus?: string[] | null
-  zoomDelayMs?: number
+  reveal?: boolean
   selected?: Set<string>
   locatedTable?: string
   affectedTables?: string[]
@@ -73,7 +73,7 @@ export function Hall({
   arrivals = {},
   moves = NONE,
   focus = null,
-  zoomDelayMs = 0,
+  reveal = false,
   selected,
   locatedTable,
   inspectedTables = NONE,
@@ -102,7 +102,6 @@ export function Hall({
   const view = manual ?? frameTables(focus ? focus.map((id) => at[id]) : [], width)
   const camera: CSSProperties = {
     transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
-    transitionDelay: `${manual ? 0 : zoomDelayMs}ms`,
     transitionProperty: manual ? 'none' : undefined,
   }
   const drag = useRef<{ id: number; x: number; y: number; start: typeof fullHall } | null>(null)
@@ -159,7 +158,7 @@ export function Hall({
     )}
     <div className={zoomable ? 'hall-scroll interactive' : 'hall-scroll'}>
       <svg
-        className={`hall${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}`}
+        className={`hall${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}${reveal && !manual ? ' reveal' : ''}`}
         viewBox={`0 0 ${width} ${H}`}
         style={pannable ? { touchAction: 'none', cursor: 'grab' } : undefined}
         onPointerDown={beginDrag}

@@ -42,6 +42,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const [selectedFilters, setFilters] = useRemembered<ReadonlySet<TableFilter>>('tableFilters', new Set())
   const [onlyChanges, setOnlyChanges] = useState(false)
   const [addingGuests, setAddingGuests] = useState(false)
+  const [reviewed, setReviewed] = useRemembered('reviewedPreview', false)
   const [overview, setOverview] = useState(false)
   const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
   const wide = useSyncExternalStore(watchComparisonSpace, hasComparisonSpace)
@@ -104,6 +105,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     : []
   const nextChanges = [...(changes?.moved ?? []).map((move) => move.to), ...Object.keys(arrivals)]
   const focus = [...new Set([...previousChanges, ...nextChanges])].filter((id) => tables.some((t) => t.id === id))
+  const reveal = !!preview && !reviewed && !inspected && !locatedTable && !overview
   const changedOnly = !!preview && onlyChanges
   function matching(roster: Guest[], seats: Assignment) {
     const eligible = filters.size ? filterTables(tables, countSeated(roster, seats), filters) : undefined
@@ -165,14 +167,14 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
 
   return (
     <>
-    {plan && confirmed === plan.version && (
-      <div className="toast-area" role="status">
-        <div className="toast published-confirmation">
-          <CircleCheck size={20} aria-hidden />
-          <span>Plan v{plan.version} published. Ushers can find {plan.guests.length} {plan.guests.length === 1 ? 'guest' : 'guests'} now.</span>
+      {plan && confirmed === plan.version && (
+        <div className="toast-area" role="status">
+          <div className="toast published-confirmation">
+            <CircleCheck size={20} aria-hidden />
+            <span>Plan v{plan.version} published. Ushers can find {plan.guests.length} {plan.guests.length === 1 ? 'guest' : 'guests'} now.</span>
+          </div>
         </div>
-      </div>
-    )}
+      )}
       {plan && (
         <section className="published-bar" aria-label="Published plan">
           <div className="published-status" role="status">
@@ -196,7 +198,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             startPlan()
           } }} />
       )}
-    <div className={preview ? "split comparing" : "split"}>
+    <div className={preview ? "split comparing" : "split"}
+      onClickCapture={reveal ? () => setReviewed(true) : undefined}>
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
           <h2 id="plan-title">{preview ? (publishedView ? `v${plan.version} Published` : `v${plan.version + 1} Preview`) : 'Seating plan'}</h2>
@@ -263,7 +266,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <section className="plan-pane live" aria-label="Published map">
               <header><strong>Published v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
               <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
-                assignment={plan.assignment} focus={camera} zoomDelayMs={overview || inspected ? 0 : 500}
+                assignment={plan.assignment} focus={camera} reveal={reveal}
                 matchingTables={publishedMatches}
                 selected={new Set(from ? [from] : [])}
                 affectedTables={previousChanges} inspectedTables={inspectedTables}
@@ -287,7 +290,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             matchingTables={matches}
             focus={camera}
             affectedTables={publishedView ? previousChanges : nextChanges}
-            zoomDelayMs={overview || inspected ? 0 : 500}
+            reveal={reveal}
             stagger={!plan && run.state === 'idle' && run.fresh}
             locatedTable={locatedTable}
             selected={new Set(table ? [table] : [])}
@@ -369,18 +372,18 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             } : undefined} />
         )}
         {plan && <PublishedRoster key={plan.version} plan={plan} />}
-          {plan && !preview && (
-            <footer className="review-actions">
-              <button type="button" className="secondary small" disabled={solving || loading || !!error}
-                onClick={() => setAddingGuests(true)}>
-                <UserPlus size={17} aria-hidden /> Late RSVP
-              </button>
-              <button type="button" className="primary small" disabled={solving || loading || !!error || !guests.length}
-                onClick={startPlan}>
-                <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry' : 'Replan & Compare'}
-              </button>
-            </footer>
-          )}
+        {plan && !preview && (
+          <footer className="review-actions">
+            <button type="button" className="secondary small" disabled={solving || loading || !!error}
+              onClick={() => setAddingGuests(true)}>
+              <UserPlus size={17} aria-hidden /> Late RSVP
+            </button>
+            <button type="button" className="primary small" disabled={solving || loading || !!error || !guests.length}
+              onClick={startPlan}>
+              <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry' : 'Replan & Compare'}
+            </button>
+          </footer>
+        )}
         {preview && (
           <footer className="review-actions">
             {publishHint && <small id="publish-hint">{publishHint}</small>}
