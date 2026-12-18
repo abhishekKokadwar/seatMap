@@ -13,5 +13,13 @@ it('turns what Claude read into lines the import preview reads back exactly', ()
   const { guests, unknown, duplicates } = parseGuests(toLines(read))
   expect(unknown).toEqual([])
   expect(duplicates).toBe(0)
-  expect(guests.map(({ id: _, ...g }) => g)).toEqual(read)
+  expect(guests).toEqual(read.map(g => ({ ...g, id: expect.any(String) })))
+})
+
+it('keeps separate identities when two extracted names and families are identical', () => {
+  const guest = { ...none, name: 'Raj Mehta', household: 'Mehta' }
+  const result = parseGuests(toLines([guest, { ...guest, wheelchair: true }]))
+  expect(result.duplicates).toBe(1)
+  expect(result.guests.map(g => g.wheelchair)).toEqual([false, true])
+  expect(new Set(result.guests.map(g => g.id)).size).toBe(2)
 })
