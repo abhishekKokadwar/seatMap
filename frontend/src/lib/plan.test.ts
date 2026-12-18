@@ -77,6 +77,22 @@ describe('demo scenario', () => {
 })
 
 describe('rosterCsv', () => {
+  it('keeps both guests when names and tables coincide', () => {
+    const guests = [guest('a', 'Maya Shah'), guest('b', 'Maya Shah')]
+    expect(rosterCsv({ a: 'T01', b: 'T01' }, guests)).toBe(
+      'Guest,Table\nMaya Shah,T01\nMaya Shah,T01\n',
+    )
+  })
+
+  it.each(['v1', 'v2'] as const)('exports each seated guest ID exactly once for %s', (version) => {
+    const assignment = scenario[version].assignment
+    // Use IDs as display names in this fixture so duplicate names cannot conceal a missing guest.
+    const guests = scenario.guests.map(({ id }) => ({ id, name: id }))
+    const rows = rosterCsv(assignment, guests).trimEnd().split('\n').slice(1)
+    const expected = Object.entries(assignment).map(([id, table]) => `${id},${table}`)
+    expect(rows.toSorted()).toEqual(expected.toSorted())
+  })
+
   it('sorts by name and escapes commas and quotes', () => {
     const guests = [guest('a', 'Zoya'), guest('b', 'Raj "RJ", Mehta'), guest('c', 'Unseated')]
     expect(rosterCsv({ a: 'T2', b: 'T1' }, guests)).toBe(
