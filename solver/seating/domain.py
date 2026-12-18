@@ -40,6 +40,8 @@ class Result:
     assignment: dict[str, str] = field(default_factory=dict)
     penalty: int | None = None
     messages: list[str] = field(default_factory=list)
+    moves: int | None = None
+    minimum_moves_proven: bool = False
 
 
 def eligible(guest: Guest, table: Table, locks: dict[str, str]) -> bool:
