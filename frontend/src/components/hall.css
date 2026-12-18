@@ -102,11 +102,16 @@
   stroke: var(--gold);
 }
 
+.table.inspected .halo,
 .table.located .halo {
   fill: var(--primary-tint);
   stroke: var(--primary);
   stroke-width: 5;
   stroke-dasharray: none;
+}
+
+.table.inspected:not(.selected) .halo {
+  stroke-dasharray: 5 3;
 }
 
 .table-top {
