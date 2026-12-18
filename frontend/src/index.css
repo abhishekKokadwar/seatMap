@@ -1211,6 +1211,8 @@ dialog::backdrop {
   text-align: center;
 }
 
+.row-field { min-width: 0; }
+.mobile-caption { display: none; }
 .guest-list {
   margin: 0;
   padding: 0;
@@ -1715,22 +1717,32 @@ dialog::backdrop {
     display: none;
   }
 
-  .guest-row {
-    grid-template-columns: repeat(5, 1fr) 44px;
-    padding: 8px 0;
-  }
-
+  .guest-list { padding: 3px; }
   .guest-list .guest-row {
-    contain-intrinsic-size: auto 104px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    contain-intrinsic-size: auto 230px;
   }
+  .guest-row .mobile-caption { display: block; font-size: 13px; line-height: 1.25; }
+  .guest-row .row-field { grid-column: span 3; }
+  .guest-row .inline-input { border: 1px solid var(--border-strong); margin-top: 4px; }
+  .guest-row button.need, .guest-row button.icon-button {
+    grid-column: span 2;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    min-height: 60px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border);
+  }
+  .guest-row button.need[aria-pressed='true'] { border-color: var(--primary); }
+  .guest-row button.icon-button { border-style: dashed; }
 
-  .inline-input.name {
-    grid-column: 1 / 4;
-  }
-
-  .inline-input.family {
-    grid-column: 4 / -1;
-  }
 }
 
 /* ---------- motion ---------- */

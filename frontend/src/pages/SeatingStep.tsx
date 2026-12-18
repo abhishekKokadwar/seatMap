@@ -1,6 +1,6 @@
 import { useRemembered } from '../lib/navigation'
 import { Check, CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { GuestChanges } from '../components/GuestChanges'
 import { ImportDialog } from '../components/ImportDialog'
 import { GuestPicker } from '../components/GuestPicker'
@@ -68,13 +68,16 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const filters = missingNeeds
     ? new Set([...selectedFilters].filter((id) => id === 'warm'))
     : selectedFilters
-  const publishedGuests = plan?.guests.map((entry) => ({
-    household: '', needs_warm: false, needs_draught_free: false,
-    needs_accessible: false, prefers_warm: false,
-    ...guests.find((g) => g.id === entry.id),
-    ...entry,
-    wheelchair: entry.wheelchair ?? false,
-  })) ?? []
+  const publishedGuests = useMemo(() => {
+    const byId = new Map(guests.map(g => [g.id, g]))
+    return plan?.guests.map(entry => ({
+      household: '', needs_warm: false, needs_draught_free: false,
+      needs_accessible: false, prefers_warm: false,
+      ...byId.get(entry.id),
+      ...entry,
+      wheelchair: entry.wheelchair ?? false,
+    })) ?? []
+  }, [guests, plan])
   const shownGuests = publishedView ? publishedGuests : guests
   const inspected = preview && changeId !== null ? changeId : null
   const from = inspected ? plan?.assignment[inspected] : undefined
