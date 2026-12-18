@@ -42,6 +42,8 @@ class Result:
     messages: list[str] = field(default_factory=list)
     moves: int | None = None
     minimum_moves_proven: bool = False
+    # One ID per selected CP-SAT variable, before indexing the assignment by guest.
+    selected_guest_ids: tuple[str, ...] = ()
 
 
 def eligible(guest: Guest, table: Table, locks: dict[str, str]) -> bool:

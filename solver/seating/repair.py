@@ -9,7 +9,7 @@ from api.seatmap_core.budget import DEFAULT_TIME_LIMIT
 
 from .check import penalty, violations
 from .domain import Event, Result, validate
-from .model import NO_SEATING, TIMED_OUT, _solver, build_model
+from .model import NO_SEATING, TIMED_OUT, _solver, build_model, read_assignment
 from .precheck import precheck
 
 
@@ -73,7 +73,7 @@ def _search(
         return Result("infeasible", messages=[NO_SEATING])
     if status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
         return timeout
-    assignment = {g: t for (g, t), var in x.items() if solver.value(var)}
+    assignment, ids = read_assignment(solver, x)
     if broken := violations(event, assignment):
         raise RuntimeError(f"Invalid repair: {broken[:5]}")
     count = sum(assignment[g] != t for g, t in returning.items())
@@ -83,5 +83,6 @@ def _search(
         assignment,
         penalty(event, assignment),
         moves=count,
+        selected_guest_ids=ids,
         minimum_moves_proven=optimal or count == 0,
     )
