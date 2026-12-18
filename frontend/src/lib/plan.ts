@@ -30,6 +30,17 @@ export function filterTables(
   }).map((table) => table.id))
 }
 
+export function remainingPlaces(
+  tables: Pick<Table, 'seats' | 'wheelchair_spaces'>[],
+  guests: Pick<Guest, 'wheelchair'>[],
+) {
+  const wheelchair = guests.filter((guest) => guest.wheelchair).length
+  return {
+    seats: tables.reduce((sum, table) => sum + table.seats, 0) - (guests.length - wheelchair),
+    spaces: tables.reduce((sum, table) => sum + table.wheelchair_spaces, 0) - wheelchair,
+  }
+}
+
 export function diff(before: Assignment, after: Assignment): Diff {
   return {
     added: Object.keys(after).filter((id) => !(id in before)),
