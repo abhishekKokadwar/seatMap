@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { GuestChanges } from '../components/GuestChanges'
 import { ImportDialog } from '../components/ImportDialog'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
@@ -61,7 +62,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const publishedView = !!preview && view === 'published'
   const comparing = !!preview && wide && view === 'compare'
   const shownAssignment = publishedView ? plan.assignment : assignment
-  const missingNeeds = publishedView && plan.guests.some((g) => g.wheelchair === undefined)
+  const missingNeeds = (publishedView || comparing) && plan.guests.some((g) => g.wheelchair === undefined)
   const filters = missingNeeds
     ? new Set([...selectedFilters].filter((id) => id === 'warm'))
     : selectedFilters
@@ -73,6 +74,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     wheelchair: entry.wheelchair ?? false,
   })) ?? []
   const shownGuests = publishedView ? publishedGuests : guests
+  const publishedMatches = comparing && filters.size
+    ? filterTables(tables, countSeated(publishedGuests, plan.assignment), filters)
+    : undefined
   const matches = filters.size ? filterTables(tables, countSeated(shownGuests, shownAssignment), filters) : undefined
   const inspected = preview && changeId !== null ? changeId : null
   const from = inspected ? plan?.assignment[inspected] : undefined
@@ -94,10 +98,13 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const moves = (changes?.moved ?? [])
     .filter((move) => tables.some((t) => t.id === move.from))
     .map((move) => ({ ...move, name: names.get(move.id) ?? move.id }))
-  const previousChanges = [...moves.map((move) => move.from), ...(changes?.removed ?? []).map((id) => plan!.assignment[id])]
-  const nextChanges = [...moves.map((move) => move.to), ...Object.keys(arrivals)]
+  const previousChanges = changes && plan
+    ? [...changes.moved.map((move) => move.from), ...changes.removed.map((id) => plan.assignment[id])]
+    : []
+  const nextChanges = [...(changes?.moved ?? []).map((move) => move.to), ...Object.keys(arrivals)]
   const focus = [...new Set([...previousChanges, ...nextChanges])].filter((id) => tables.some((t) => t.id === id))
   const camera = matches || locatedTable || overview ? null : inspected ? inspectedTables : focus
+  const unchanged = changes && plan ? plan.guests.length - changes.moved.length - changes.removed.length : 0
 
   function toggleFilter(id: TableFilter) {
     setFilters((currentFilters) => {
@@ -112,8 +119,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     setGuestId(null)
     setManualTable(null)
     setOverview(false)
+    setFilters(new Set())
     setChangeId(changeId === id ? null : id)
-    if (changeId !== id) mapRef.current?.scrollIntoView?.({ block: 'nearest' })
+    if (changeId !== id) mapRef.current?.scrollIntoView?.({ block: 'center' })
   }
 
   function startPlan() {
@@ -150,6 +158,12 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <strong>Published v{plan.version}</strong>
             <span>Live for ushers &middot; {plan.guests.length} {plan.guests.length === 1 ? 'guest' : 'guests'}</span>
           </div>
+          {changes && <div className="change-counts" aria-label="Seating changes">
+            <span>+{changes.added.length} new</span>
+            <span>{changes.moved.length} moved</span>
+            {changes.removed.length > 0 && <span>{changes.removed.length} left</span>}
+            <span>{unchanged} unchanged</span>
+          </div>}
           {!preview && (
             <div className="published-actions">
               <button type="button" className="secondary small" disabled={solving || loading || !!error}
@@ -166,13 +180,13 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       )}
       {addingGuests && plan && (
         <ImportDialog existing={guests} onClose={() => setAddingGuests(false)} onImport={addGuests}
-          onReplan={(rows) => {
+          rsvp={{ tables, version: plan.version, compare: (rows) => {
             // EventDoc applies edits synchronously before generate reads the guest list.
             addGuests(rows)
             startPlan()
-          }} />
+          } }} />
       )}
-    <div className="split">
+    <div className={preview ? "split comparing" : "split"}>
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
           <h2 id="plan-title">{preview ? (publishedView ? `v${plan.version} Published` : `v${plan.version + 1} Preview`) : 'Seating plan'}</h2>
@@ -200,7 +214,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         {inspected && (
           <p className="notice" role="status">
             {names.get(inspected)}: {from ?? 'New guest'} &rarr; {to ?? 'Departed'}
-            {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' ? A table is missing from the current hall.'}
+            {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' A table is missing from the current hall.'}
           </p>
         )}
         <div className="table-filters">
@@ -213,7 +227,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {matches && <button className="ghost small" type="button" onClick={() => setFilters(new Set())}>Clear filters</button>}
           </div>
           <div role="status" className="muted small-text">
-            {matches && (matches.size
+            {publishedMatches && matches
+              ? `Published: ${publishedMatches.size} of ${tables.length} tables. Preview: ${matches.size} of ${tables.length} tables.`
+              : matches && (matches.size
               ? `${matches.size} of ${tables.length} tables match`
               : 'No tables match. Clear a filter to see more tables.')}
           </div>
@@ -227,9 +243,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         <div className={comparing ? 'plan-pair' : undefined}>
           {comparing && plan && (
             <section className="plan-pane live" aria-label="Published map">
-              <header><strong>Usher roster v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
+              <header><strong>Published v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
               <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
                 assignment={plan.assignment} focus={camera} zoomDelayMs={overview || inspected ? 0 : 500}
+                matchingTables={publishedMatches}
+                selected={new Set(from ? [from] : [])}
                 affectedTables={previousChanges} inspectedTables={inspectedTables}
                 locatedTable={guestId ? plan.assignment[guestId] : undefined} />
             </section>
@@ -283,17 +301,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <h2>{summary(changes)}</h2>
             <p>Publish to share this preview with ushers.</p>
             {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
-            <ul>
-              {changes.moved.map(({ id, from, to }) => (
-                <li key={id}><button type="button" aria-pressed={inspected === id} onClick={() => inspect(id)}><strong>{names.get(id)}</strong> {from} &rarr; {to}</button></li>
-              ))}
-              {changes.added.map((id) => (
-                <li key={id}><button type="button" aria-pressed={inspected === id} onClick={() => inspect(id)}>{names.get(id)} &middot; New &rarr; {assignment[id]}</button></li>
-              ))}
-              {changes.removed.map((id) => (
-                <li key={id}><button type="button" aria-pressed={inspected === id} onClick={() => inspect(id)}>{names.get(id)} &middot; Departed from {plan.assignment[id]}</button></li>
-              ))}
-            </ul>
+            <GuestChanges changes={changes} before={plan.assignment} after={assignment}
+              names={names} selected={inspected} onSelect={inspect} />
             <button type="button" className="primary wide" disabled={loading || !!error || savedRev === null}
               onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
             <button type="button" className="secondary wide" disabled={loading} onClick={discard}>Discard preview</button>

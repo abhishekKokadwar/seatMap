@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countSeated, diff, filterTables, findGuests, rosterCsv, summary } from './plan'
+import { remainingPlaces, countSeated, diff, filterTables, findGuests, rosterCsv, summary } from './plan'
 import { scenario } from '../demo/scenario'
 import type { Assignment, Guest } from './event'
 
@@ -106,5 +106,18 @@ describe('findGuests', () => {
     const guests = [guest('a', 'Kamla Mehta (Nani)'), guest('b', 'Nanita Rao')]
     expect(findGuests('NANI', guests, { a: 'T05' })).toEqual([{ guest: guests[0], table: 'T05' }])
     expect(findGuests('   ', guests, { a: 'T05' })).toEqual([])
+  })
+})
+
+describe('late RSVP capacity', () => {
+  const tables = [{ seats: 1, wheelchair_spaces: 1 }, { seats: 1, wheelchair_spaces: 0 }]
+  it.each([
+    [0, 0, 2, 1],
+    [2, 1, 0, 0],
+    [0, 2, 2, -1],
+    [3, 0, -1, 1],
+  ])('counts %i ordinary and %i wheelchair guests separately', (ordinary, wheelchair, seats, spaces) => {
+    const guests = Array.from({ length: ordinary + wheelchair }, (_, index) => ({ wheelchair: index < wheelchair }))
+    expect(remainingPlaces(tables, guests)).toEqual({ seats, spaces })
   })
 })

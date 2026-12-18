@@ -1874,3 +1874,84 @@ dialog::backdrop {
   .published-bar { top: 90px; }
   .published-status span { font-size: 12px; }
 }
+
+/* Late RSVP uses native dialog focus management and a pinned action area. */
+dialog.rsvp-drawer {
+  width: min(480px, 100%);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 20px 0 0 20px;
+  overscroll-behavior: contain;
+}
+.rsvp-drawer[open] { animation: slide-in 220ms var(--ease); }
+@keyframes slide-in { from { transform: translateX(100%); } }
+.rsvp-drawer .dialog-head, .rsvp-drawer .import-actions {
+  position: sticky;
+  background: var(--surface);
+  z-index: 1;
+  padding: 16px 22px;
+}
+.rsvp-drawer .dialog-head { top: 0; border-bottom: 1px solid var(--border); }
+.rsvp-drawer .dialog-body { padding-block: 20px 0; }
+.rsvp-drawer .import-actions {
+  bottom: 0;
+  margin: 0 -24px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+}
+.rsvp-room {
+  display: grid;
+  gap: 6px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  padding: 16px;
+  font-size: 14px;
+}
+.rsvp-room strong { font-size: 20px; }
+.rsvp-room div, .change-counts { display: flex; gap: 6px 14px; flex-wrap: wrap; }
+.rsvp-room div { padding-top: 8px; border-top: 1px solid var(--border); }
+.change-counts { font-size: 14px; font-weight: 650; }
+.review .guest-changes { display: grid; gap: 8px; padding: 3px; list-style: none; max-height: 32dvh; }
+.guest-changes li button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  line-height: 1.35;
+  padding: 12px;
+  border-color: var(--border);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.guest-changes [data-kind="Moved"] svg:first-child { color: #245cb0; }
+.guest-changes [data-kind="Added"] svg:first-child { color: #17664b; }
+.guest-changes [data-kind="Departed"] svg:first-child { color: #9d3333; }
+.change-route { display: block; margin-top: 3px; font-size: 14px; color: var(--muted); }
+.guest-changes [aria-pressed="true"] svg:last-child { color: var(--primary); fill: var(--primary-line); }
+.plan-pane { scroll-margin-top: 225px; }
+.comparing .seating-view { max-width: 28rem; }
+.comparing .plan-pane.live .table.inspected.selected .halo { stroke: #17664b; stroke-dasharray: 6 3; }
+.comparing .plan-pane.draft .table.inspected.selected .halo { stroke: var(--primary); stroke-dasharray: none; }
+
+@media (max-width: 1080px) {
+  .comparing .plan-pane .hall { min-width: 0; }
+  .comparing .table-filters { margin-bottom: 0; }
+  .comparing .review { order: -1; }
+  .comparing .review h2 { font-size: 20px; }
+  .comparing .plan-pane > header { display: flex; justify-content: space-between; flex-wrap: wrap; }
+}
+@media (max-width: 680px) {
+  dialog.rsvp-drawer { height: auto; max-height: 93dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+  .rsvp-drawer[open] { animation-name: slide-up; }
+  @keyframes slide-up { from { transform: translateY(100%); } }
+  .change-counts { gap: 4px 10px; font-size: 13px; }
+  .comparing .plan-pane { scroll-margin-top: 190px; }
+  .comparing .card-head p { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rsvp-drawer[open] { animation: none; }
+}
