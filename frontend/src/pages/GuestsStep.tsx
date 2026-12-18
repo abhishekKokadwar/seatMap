@@ -1,3 +1,5 @@
+import { useRemembered } from '../lib/navigation'
+import { searchGuests } from '../lib/search'
 import { ClipboardPaste, Search, Trash2, UserPlus } from 'lucide-react'
 import { memo, useCallback, useRef, useState, type FormEvent } from 'react'
 import { ImportDialog } from '../components/ImportDialog'
@@ -8,12 +10,11 @@ import type { StepProps } from '../lib/step'
 
 export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProps) {
   const { guests } = event
-  const [query, setQuery] = useState('')
-  const [need, setNeed] = useState<Need | null>(null)
+  const [query, setQuery] = useRemembered('guestSearch', '')
+  const [need, setNeed] = useRemembered<Need | null>('guestNeed', null)
   const [importing, setImporting] = useState(false)
 
-  const q = query.trim().toLowerCase()
-  const shown = guests.filter((g) => (!need || g[need]) && (!q || `${g.name} ${g.household}`.toLowerCase().includes(q)))
+  const shown = searchGuests(query, need ? guests.filter(g => g[need]) : guests)
   const room = places(event.tables)
 
   const edit = useCallback(

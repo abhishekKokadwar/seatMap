@@ -1,3 +1,4 @@
+import { useRemembered } from '../lib/navigation'
 import { Check, Flame, Footprints, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Hall, HallLegend } from '../components/Hall'
@@ -30,7 +31,7 @@ const shared = <T,>(values: T[]): T | null => (values.every((v) => v === values[
 
 export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps) {
   const { hall, tables } = event
-  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [picked, setPicked] = useRemembered('hallSelection', new Set<string>())
   const chosen = tables.filter((t) => picked.has(t.id)) // ignores tables removed since
   const selected = new Set(chosen.map((t) => t.id))
 
