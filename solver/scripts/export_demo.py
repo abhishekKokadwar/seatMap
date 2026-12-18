@@ -1,7 +1,7 @@
 """Write the frontend demo scenario from real solver output.
 
-v1 and the blocked replan come from the solver. v2 is hand-made until RSVP repair
-lands (Day 3), but it is validated with the same checker as solver output.
+Generate, repair and validate all three outcomes with the real solver.
+An optional second output path records timings and validation metrics.
 
 Usage: python scripts/export_demo.py ../frontend/src/demo/scenario.json
 """
@@ -9,11 +9,13 @@ Usage: python scripts/export_demo.py ../frontend/src/demo/scenario.json
 import json
 import sys
 from dataclasses import asdict, replace
+from time import perf_counter
 
 from seating.check import penalty, violations
-from seating.domain import Event, Guest
+from seating.domain import Event, Guest, Result
 from seating.fixtures import demo_event
 from seating.model import solve
+from seating.repair import repair
 
 STAY, MOVE_TO = "T03", "T12"  # the tables the replan reveal zooms into
 
@@ -124,9 +126,26 @@ def gather_free_seats(event: Event, seating: dict[str, str], target: str, need: 
     return seating
 
 
-def main(out_path: str) -> None:
+def metrics(event: Event, result: Result, seconds: float) -> dict:
+    ids = [g.id for g in event.guests]
+    seated_ids = [guest_id for guest_id in ids if guest_id in result.assignment]
+    return {
+        "status": result.status,
+        "solve_seconds": round(seconds, 3),
+        "guests_expected": len(ids),
+        "guests_seated": len(set(seated_ids)),
+        "hard_rule_violations": len(violations(event, result.assignment)),
+        # A guest ID is the assignment key, so it can appear only once.
+        "duplicate_guest_assignments": len(seated_ids) - len(set(seated_ids)),
+        "preference_penalty": penalty(event, result.assignment) if result.assignment else None,
+    }
+
+
+def main(out_path: str, metrics_path: str | None = None) -> None:
     event = demo_event()
+    started = perf_counter()
     result = solve(event, time_limit=30)
+    initial_seconds = perf_counter() - started
     assert result.status in ("optimal", "feasible"), result.messages
     v1 = gather_free_seats(event, result.assignment, MOVE_TO, 4)
     assert not violations(event, v1)
@@ -138,10 +157,9 @@ def main(out_path: str) -> None:
         if not (g.needs_warm or g.needs_draught_free or g.needs_accessible)
         and all(g.id not in pair for pair in [*event.together, *event.apart])
     ]
-    sister, mover = plain[0], plain[1]
+    sister = plain[0]
     names = name_guests(event)
     names[sister.id] = "Shanti Sharma"
-    names[mover.id] = "Rohan Verma"
 
     sharma = [
         Guest("n1", household="sharma"),
@@ -159,15 +177,51 @@ def main(out_path: str) -> None:
         event,
         guests=[*event.guests, *sharma],
         together=[*event.together, ("n1", sister.id)],
+        locks={**event.locks, sister.id: STAY},
     )
-    # Hand-made repair: Dadi must sit with her sister at the full T03, so one guest moves.
-    v2 = {**v1, "n1": STAY, mover.id: MOVE_TO, "n2": MOVE_TO, "n3": MOVE_TO, "n4": MOVE_TO}
-    assert not violations(late, v2), violations(late, v2)
+    started = perf_counter()
+    repaired = repair(late, v1, time_limit=30)
+    repair_seconds = perf_counter() - started
+    assert repaired.status in ("optimal", "feasible"), repaired.messages
+    v2 = repaired.assignment
+    moved = [g for g, table in v1.items() if v2.get(g) != table]
+    assert len(moved) == repaired.moves == 1
+    assert repaired.minimum_moves_proven
+    assert v1[moved[0]] == STAY and v2[moved[0]] == MOVE_TO
+    names[moved[0]] = "Rohan Verma"
 
     blocked_event = replace(late, guests=[*late.guests, Guest("n5", wheelchair=True)])
     names["n5"] = "Harish Kapoor"
-    blocked = solve(blocked_event, time_limit=10)
+    started = perf_counter()
+    blocked = repair(blocked_event, v2, time_limit=10)
+    blocked_seconds = perf_counter() - started
     assert blocked.status == "infeasible"
+    assert not blocked.assignment
+    assert "9 guests need a wheelchair space; the venue has 8." in blocked.messages
+
+    baseline = metrics(event, replace(result, assignment=v1), initial_seconds)
+    preview = metrics(late, repaired, repair_seconds)
+    for measurement, expected in ((baseline, 396), (preview, 400)):
+        assert measurement["guests_seated"] == measurement["guests_expected"] == expected
+        assert measurement["hard_rule_violations"] == 0
+        assert measurement["duplicate_guest_assignments"] == 0
+    report = {
+        "generate": baseline,
+        "repair": preview
+        | {
+            "existing_guests_moved": len(moved),
+            "minimum_moves_proven": repaired.minimum_moves_proven,
+        },
+        "blocked": {
+            "status": blocked.status,
+            "solve_seconds": round(blocked_seconds, 3),
+            "messages": blocked.messages,
+        },
+    }
+    if metrics_path:
+        with open(metrics_path, "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
+            f.write("\n")
 
     scenario = {
         "tables": [asdict(t) for t in event.tables],
@@ -179,19 +233,18 @@ def main(out_path: str) -> None:
             "assignment": v2,
             "penalty": penalty(late, v2),
             "reasons": {
-                mover.id: f"Made room at {STAY}: Savitri Sharma must sit with her sister.",
+                moved[0]: f"Made room at {STAY}: Savitri Sharma must sit with her sister.",
                 "n1": f"Must sit with her sister, Shanti Sharma, at {STAY}.",
             },
-            "source": "hand-made, validated by the checker",
+            "source": "solver",
         },
         "blocked": {"messages": blocked.messages, "source": "solver"},
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(scenario, f, indent=1, sort_keys=True)
         f.write("\n")
-    print(f"v1 penalty {scenario['v1']['penalty']}, v2 penalty {scenario['v2']['penalty']}")
-    print("blocked:", blocked.messages)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])

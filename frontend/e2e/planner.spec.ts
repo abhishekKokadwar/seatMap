@@ -277,6 +277,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   expect(second.trim().split('\n')).toHaveLength(401)
   await page.reload()
   await expect(review).toBeHidden()
+  expect(await roster(2)).toBe(second)
   await step(page, /Guests/)
   await page.getByLabel('Search guests').fill('Kamla')
   await press(page, 'Wheelchair: Kamla Mehta (Nani)')

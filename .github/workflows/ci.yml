@@ -24,6 +24,27 @@ jobs:
       - run: ruff format --check .
       - run: pytest --durations=5
 
+  benchmark:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: solver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: solver/requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Benchmark the 396 to 400 guest scenario
+        run: python -m scripts.export_demo "$RUNNER_TEMP/scenario.json" "$RUNNER_TEMP/seatmap-benchmark.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seatmap-benchmark
+          path: ${{ runner.temp }}/seatmap-benchmark.json
+          if-no-files-found: error
+
   lambda-image:
     # Integration: run the real Lambda image locally through the runtime interface emulator.
     needs: solver
