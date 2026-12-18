@@ -2026,3 +2026,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
 @media (pointer: coarse) {
   .pill, button.small, .segmented span { min-height: 44px; }
 }
+
+.published-confirmation { color: var(--success); border-color: var(--success); padding: 14px; }
+.published-confirmation svg { flex: none; }
+.notice p, .card > p, .nothing { max-width: 65ch; }
