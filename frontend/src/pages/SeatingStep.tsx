@@ -1,11 +1,12 @@
-import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
+import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ImportDialog } from '../components/ImportDialog'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
 import { usePublication } from '../lib/usePublication'
 import { PublishedRoster } from '../components/PublishedRoster'
-import { places, sameSolverInput, wishes, type Assignment, type WeddingEvent } from '../lib/event'
+import { places, sameSolverInput, wishes, type Assignment, type Guest, type WeddingEvent } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
 
@@ -37,6 +38,7 @@ function watchComparisonSpace(update: () => void) {
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, loading, error, retry, publish } = usePublication(eventId)
   const [selectedFilters, setFilters] = useState<ReadonlySet<TableFilter>>(() => new Set())
+  const [addingGuests, setAddingGuests] = useState(false)
   const [overview, setOverview] = useState(false)
   const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
   const wide = useSyncExternalStore(watchComparisonSpace, hasComparisonSpace)
@@ -114,6 +116,20 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     if (changeId !== id) mapRef.current?.scrollIntoView?.({ block: 'nearest' })
   }
 
+  function startPlan() {
+    setOverview(false)
+    setManualTable(null)
+    setGuestId(null)
+    setChangeId(null)
+    setView('compare')
+    generate(plan?.version)
+  }
+
+  function addGuests(arrivals: Guest[]) {
+    update((now) => ({ ...now, guests: [...now.guests, ...arrivals] }))
+    setAddingGuests(false)
+  }
+
   function discard() {
     if (!plan) return
     setManualTable(null)
@@ -126,6 +142,36 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   }
 
   return (
+    <>
+      {plan && (
+        <section className="published-bar" aria-label="Published plan">
+          <div className="published-status" role="status">
+            <CircleCheck size={21} aria-hidden />
+            <strong>Published v{plan.version}</strong>
+            <span>Live for ushers &middot; {plan.guests.length} {plan.guests.length === 1 ? 'guest' : 'guests'}</span>
+          </div>
+          {!preview && (
+            <div className="published-actions">
+              <button type="button" className="secondary small" disabled={solving || loading || !!error}
+                onClick={() => setAddingGuests(true)}>
+                <UserPlus size={17} aria-hidden /> Late RSVP
+              </button>
+              <button type="button" className="primary small" disabled={solving || loading || !!error || !guests.length}
+                onClick={startPlan}>
+                <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry' : 'Replan & Compare'}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      {addingGuests && plan && (
+        <ImportDialog existing={guests} onClose={() => setAddingGuests(false)} onImport={addGuests}
+          onReplan={(rows) => {
+            // EventDoc applies edits synchronously before generate reads the guest list.
+            addGuests(rows)
+            startPlan()
+          }} />
+      )}
     <div className="split">
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
@@ -181,7 +227,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         <div className={comparing ? 'plan-pair' : undefined}>
           {comparing && plan && (
             <section className="plan-pane live" aria-label="Published map">
-              <header><strong>Published v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
+              <header><strong>Usher roster v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
               <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
                 assignment={plan.assignment} focus={camera} zoomDelayMs={overview || inspected ? 0 : 500}
                 affectedTables={previousChanges} inspectedTables={inspectedTables}
@@ -235,7 +281,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         {preview && changes && (
           <section className="card moment review" aria-label="Review changes">
             <h2>{summary(changes)}</h2>
-            <p>Ushers still see v{plan.version} until you publish.</p>
+            <p>Publish to share this preview with ushers.</p>
             {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
             <ul>
               {changes.moved.map(({ id, from, to }) => (
@@ -273,7 +319,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {seating?.stale && !blocked && (
               <div className="notice">
                 <CircleAlert size={18} aria-hidden />
-                <p>The hall, guests or rules changed since this plan was made. {plan ? 'Replan' : 'Generate again'} to update it.</p>
+                <p>The hall, guests or rules changed since this plan was made. {plan ? 'Choose Replan & Compare to review the changes.' : 'Generate again to update it.'}</p>
               </div>
             )}
             {!seating && run.state === 'idle' && (
@@ -283,11 +329,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               </section>
             )}
             {current && !publishedView && <Result event={event} />}
-            {!preview && (
+            {!plan && (
               <button type="button" className={`${current ? 'secondary' : 'primary'} wide`}
                 disabled={loading || !!error}
-                onClick={() => { setOverview(false); setManualTable(null); setChangeId(null); setView('compare'); generate(plan?.version) }}>
-                {run.state === 'failed' ? 'Retry' : plan ? 'Replan' : seating
+                onClick={startPlan}>
+                {run.state === 'failed' ? 'Retry' : seating
                   ? <><RefreshCw size={18} aria-hidden /> Generate again</>
                   : <><Sparkles size={18} aria-hidden /> Generate seating</>}
               </button>
@@ -310,6 +356,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         )}
       </aside>
     </div>
+    </>
   )
 }
 

@@ -1837,3 +1837,40 @@ dialog::backdrop {
 .plan-pane.draft > header { background: #fff3d9; color: #694809; }
 .plan-pane > header span { font-size: .85rem; }
 .plan-pair .hall { min-width: 0; }
+
+.published-bar {
+  position: sticky;
+  top: var(--bar);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 16px;
+  background: #eaf5ef;
+  color: #164c39;
+  border: 1px solid #aad3c2;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 5px var(--bg);
+}
+
+.published-status, .published-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.published-status span { font-size: 14px; }
+.published-bar + .split { --bar: 204px; }
+.published-bar + .split .hall-card { scroll-margin-top: var(--bar); }
+
+@media (max-width: 860px) {
+  .published-bar { top: 156px; flex-wrap: wrap; padding: 10px; }
+  .published-status { flex-wrap: wrap; gap: 4px 8px; }
+  .published-actions { width: 100%; gap: 6px; }
+  .published-actions button { flex: auto; padding-inline: 6px; }
+}
+@media (max-width: 680px) {
+  .published-bar { top: 90px; }
+  .published-status span { font-size: 12px; }
+}
