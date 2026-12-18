@@ -1,4 +1,4 @@
-import { solverInput, type EventSummary, type SolverResult, type WeddingEvent } from './event'
+import { solverInput, type Publication, type EventSummary, type SolverResult, type WeddingEvent } from './event'
 import { accessToken, endSession } from './session'
 
 const API = import.meta.env.VITE_API_URL
@@ -61,3 +61,11 @@ export async function solve(eventId: string, event: WeddingEvent, signal: AbortS
   }
   throw new ApiError(500, 'The solver did not finish. Your event is safe; try generating again.')
 }
+
+
+
+export const loadPublished = (id: string, signal?: AbortSignal) =>
+  call<{ publication: Publication | null }>('GET', `/events/${id}/published`, undefined, signal)
+
+export const publishPlan = (id: string, rev: number) =>
+  call<{ publication: Publication }>('POST', `/events/${id}/published`, { rev })

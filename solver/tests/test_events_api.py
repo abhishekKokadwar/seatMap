@@ -18,12 +18,19 @@ class FakeTable:
         item = self.items.get((Key["owner"], Key["event_id"]))
         return {"Item": item} if item else {}
 
-    def put_item(self, Item, ConditionExpression, ExpressionAttributeValues=None):
-        key = (Item["owner"], Item["event_id"])
-        wanted = (ExpressionAttributeValues or {}).get(":rev")
-        if self.items.get(key, {}).get("rev") != wanted:
+    def update_item(self, Key, ExpressionAttributeValues, **_):
+        key = (Key["owner"], Key["event_id"])
+        values = ExpressionAttributeValues
+        item = self.items.get(key, {})
+        if item.get("rev") != values.get(":rev") or (
+            ":snapshot" in values and "publication" in item
+        ):
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
-        self.items[key] = Item
+        if ":snapshot" in values:
+            item["publication"] = values[":snapshot"]
+        else:
+            item.update(Key | {k[5:]: v for k, v in values.items() if k.startswith(":new_")})
+        self.items[key] = item
 
     def delete_item(self, Key):
         self.items.pop((Key["owner"], Key["event_id"]), None)
@@ -133,3 +140,40 @@ def test_bad_events_are_not_saved(call, body, status):
 
 def test_event_ids_are_checked(call):
     assert save(call, event_id="a/b")[0] == 400
+
+
+PUBLISH = "POST /events/{id}/published"
+ROSTER = "GET /events/{id}/published"
+SEATED = EVENT | {
+    "guests": [{"id": "a", "name": "Nani", "needs_warm": True}],
+    "seating": {"status": "optimal", "stale": False, "assignment": {"a": "T01"}},
+}
+
+
+def test_publication_is_a_private_versioned_copy(call):
+    save(call, event=SEATED)
+    assert call(ROSTER, "e1") == (200, {"publication": None})
+    assert call(PUBLISH, "e1", {"rev": 0})[0] == 409
+    snapshot = {
+        "publication": {
+            "version": 1,
+            "guests": [{"id": "a", "name": "Nani"}],
+            "assignment": {"a": "T01"},
+        }
+    }
+    assert call(PUBLISH, "e1", {"rev": 1}) == (200, snapshot)
+    edited = SEATED | {"guests": [{"id": "a", "name": "Changed"}, {"id": "b", "name": "New"}]}
+    assert save(call, rev=1, event=edited)[0] == 200
+    assert call(ROSTER, "e1") == (200, snapshot)
+    assert call(PUBLISH, "e1", {"rev": 2}) == (200, snapshot)
+    assert call(ROSTER, "e1", user="another")[0] == 404
+    assert call(PUBLISH, "e1", {"rev": 2}, user="another")[0] == 404
+
+
+@pytest.mark.parametrize(
+    "change", [{"stale": True}, {"assignment": {}}, {"assignment": {"a": "missing"}}]
+)
+def test_publication_requires_complete_current_seating(call, change):
+    save(call, event=SEATED | {"seating": SEATED["seating"] | change})
+    assert call(PUBLISH, "e1", {"rev": 1})[0] == 409
+    assert call(ROSTER, "e1")[1]["publication"] is None

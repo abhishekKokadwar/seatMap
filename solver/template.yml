@@ -172,6 +172,12 @@ Resources:
         LoadEvent:
           Type: HttpApi
           Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: "/events/{id}" }
+        PublishedPlan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: GET, Path: "/events/{id}/published" }
+        PublishPlan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref SeatingApi, Method: POST, Path: "/events/{id}/published" }
         SaveEvent:
           Type: HttpApi
           Properties: { ApiId: !Ref SeatingApi, Method: PUT, Path: "/events/{id}" }

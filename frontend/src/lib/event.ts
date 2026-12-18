@@ -177,3 +177,9 @@ export function wishes(event: WeddingEvent, assignment: Assignment) {
     familiesTogether: real.filter((ids) => new Set(ids.map((id) => assignment[id])).size === 1).length,
   }
 }
+
+export type Publication = {
+  version: number
+  guests: { id: string; name: string }[]
+  assignment: Record<string, string>
+}

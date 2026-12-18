@@ -18,6 +18,12 @@ SUMMARY = ("name", "date", "venue", "guests", "tables", "seated")
 table = boto3.resource("dynamodb").Table(os.environ["EVENTS_TABLE"])
 
 
+def _check_item_size_error(error: ClientError) -> None:
+    detail = error.response["Error"]
+    if detail["Code"] == "ValidationException" and "item size" in detail["Message"].lower():
+        raise BadRequest("event and published roster exceed the storage limit", 413) from error
+
+
 def _text(body: dict, key: str, most: int, required: bool = False) -> str:
     value = body.get(key, "")
     if not isinstance(value, str) or len(value) > most or (required and not value.strip()):
@@ -96,12 +102,94 @@ def save(owner: str, event_id: str, body: dict) -> dict:
             "ExpressionAttributeValues": {":rev": rev},
         }
     try:
-        table.put_item(Item=item, **condition)
+        # Update only editable fields. The publication attribute has its own lifecycle.
+        fields = [k for k in item if k not in ("owner", "event_id")]
+        values = condition.pop("ExpressionAttributeValues", {})
+        table.update_item(
+            Key={"owner": owner, "event_id": event_id},
+            UpdateExpression="SET " + ", ".join(f"#{k} = :new_{k}" for k in fields),
+            ExpressionAttributeNames={f"#{k}": k for k in fields},
+            ExpressionAttributeValues=values | {f":new_{k}": item[k] for k in fields},
+            **condition,
+        )
     except ClientError as e:
+        _check_item_size_error(e)
         if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
             raise
         raise BadRequest("this event was changed somewhere else", 409) from None
     return {"rev": rev + 1}
+
+
+def published(owner: str, event_id: str) -> dict:
+    item = table.get_item(
+        Key={"owner": owner, "event_id": event_id},
+        ProjectionExpression="event_id, publication",
+        ConsistentRead=True,
+    ).get("Item")
+    if item is None:
+        raise BadRequest("event not found", 404)
+    return {"publication": json.loads(item["publication"]) if "publication" in item else None}
+
+
+def publish(owner: str, event_id: str, body: dict) -> dict:
+    key = {"owner": owner, "event_id": event_id}
+    item = table.get_item(Key=key, ConsistentRead=True).get("Item")
+    if item is None:
+        raise BadRequest("event not found", 404)
+    if "publication" in item:
+        return {"publication": json.loads(item["publication"])}
+    if type(body.get("rev")) is not int or body["rev"] != item["rev"]:
+        raise BadRequest("The event changed. Reload before publishing.", 409)
+    event = json.loads(item["data"])
+    seating = event.get("seating") or {}
+    assignment = seating.get("assignment") if isinstance(seating, dict) else None
+    if (
+        not isinstance(seating, dict)
+        or seating.get("status") not in ("feasible", "optimal")
+        or seating.get("stale", True)
+        or not event["guests"]
+        or not isinstance(assignment, dict)
+    ):
+        raise BadRequest("Generate a current seating before publishing.", 409)
+    guests = event["guests"]
+    if not all(
+        isinstance(g, dict) and isinstance(g.get("id"), str) and isinstance(g.get("name"), str)
+        for g in guests
+    ):
+        raise BadRequest("Every guest needs an ID and a display name before publishing.", 409)
+    tables = {
+        t["id"] for t in event["tables"] if isinstance(t, dict) and isinstance(t.get("id"), str)
+    }
+    if (
+        len(assignment) != len(guests)
+        or set(assignment) != {g["id"] for g in guests}
+        or any(not isinstance(t, str) or t not in tables for t in assignment.values())
+    ):
+        raise BadRequest("Every guest needs an assigned table before publishing.", 409)
+    publication = {
+        "version": 1,
+        "guests": [{"id": g["id"], "name": g["name"]} for g in guests],
+        "assignment": assignment,
+    }
+    try:
+        table.update_item(
+            Key=key,
+            UpdateExpression="SET publication = :snapshot",
+            ConditionExpression="rev = :rev AND attribute_not_exists(publication)",
+            ExpressionAttributeValues={
+                ":rev": body["rev"],
+                ":snapshot": json.dumps(publication, ensure_ascii=False, separators=(",", ":")),
+            },
+        )
+    except ClientError as e:
+        _check_item_size_error(e)
+        if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+        latest = published(owner, event_id)
+        if latest["publication"]:
+            return latest
+        raise BadRequest("The event changed. Reload before publishing.", 409) from None
+    return {"publication": publication}
 
 
 def delete(owner: str, event_id: str) -> dict:

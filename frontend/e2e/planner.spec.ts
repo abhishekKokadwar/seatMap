@@ -1,4 +1,5 @@
-﻿import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
 import { fakeAws } from './fakeAws'
 
 const press = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).click()
@@ -193,3 +194,38 @@ for (const [device, width, height] of [['laptop', 1366, 768], ['phone', 390, 844
     await expect(page.getByRole('heading', { name: 'Room', exact: true })).toBeVisible()
   })
 }
+
+test('published v1 survives reload and four later confirmations', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await step(page, /Seating/)
+  await expect(page.getByRole('button', { name: 'Publish plan' })).toBeDisabled()
+  await press(page, 'Generate seating')
+  await press(page, 'Publish plan')
+  await expect(page.getByText('Published v1 · 396 guests')).toBeVisible()
+  const roster = async () => {
+    const downloaded = page.waitForEvent('download')
+    await press(page, 'Download published roster')
+    const file = await downloaded
+    expect(file.suggestedFilename()).toBe('seatmap-published-v1.csv')
+    return readFile(await file.path(), 'utf8')
+  }
+  const first = await roster()
+  expect(first.trim().split('\n')).toHaveLength(397)
+  await page.reload()
+  expect(await roster()).toBe(first)
+  await step(page, /Guests/)
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Late One\nLate Two\nLate Three\nLate Four')
+  await press(page, 'Add 4 guests')
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  await step(page, /Seating/)
+  await page.reload()
+  await expect(page.getByTestId('seated')).toHaveText('396 / 400')
+  expect(await roster()).toBe(first)
+  await page.getByLabel('Find a published guest').fill('Late Four')
+  await expect(page.getByText('No matching published guest.')).toBeVisible()
+  await page.getByLabel('Find a published guest').fill('Nani')
+  await expect(page.getByRole('region', { name: 'Usher roster' })).toContainText(/Nani\).*T[0-9]+/)
+})

@@ -31,7 +31,7 @@ function csvCell(text: string): string {
 }
 
 /** The printable usher roster: every seated guest, sorted by name. */
-export function rosterCsv(assignment: Assignment, guests: Guest[]): string {
+export function rosterCsv(assignment: Assignment, guests: Pick<Guest, 'id' | 'name'>[]): string {
   const rows = guests
     .filter((g) => g.id in assignment)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -39,7 +39,7 @@ export function rosterCsv(assignment: Assignment, guests: Guest[]): string {
   return ['Guest,Table', ...rows].join('\n') + '\n'
 }
 
-export function findGuests(query: string, guests: Guest[], assignment: Assignment, limit = 5) {
+export function findGuests<T extends Pick<Guest, 'id' | 'name'>>(query: string, guests: T[], assignment: Assignment, limit = 5) {
   const q = query.trim().toLowerCase()
   if (!q) return []
   return guests

@@ -1,13 +1,12 @@
-import { CircleAlert, CircleCheck, Download, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
+import { CircleAlert, CircleCheck, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
-import { download } from '../lib/download'
+import { PublishedRoster } from '../components/PublishedRoster'
 import { places, sameSolverInput, wishes, type WeddingEvent } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
-import { rosterCsv } from '../lib/plan'
 
 export type Run =
   | { state: 'idle'; fresh?: boolean }
@@ -15,9 +14,9 @@ export type Run =
   | { state: 'blocked'; messages: string[]; input: WeddingEvent }
   | { state: 'failed'; message: string }
 
-type Props = { event: WeddingEvent; run: Run; generate: () => void; base: string }
+type Props = { eventId: string; savedRev: number | null; event: WeddingEvent; run: Run; generate: () => void; base: string }
 
-export function SeatingStep({ event, run, generate, base }: Props) {
+export function SeatingStep({ eventId, savedRev, event, run, generate, base }: Props) {
   const { seating, guests, tables } = event
   const [table, setTable] = useState<string | null>(null)
   const [hallBox, width] = useHallWidth()
@@ -92,6 +91,7 @@ export function SeatingStep({ event, run, generate, base }: Props) {
           </>
         )}
 
+        <PublishedRoster key={eventId} eventId={eventId} revision={savedRev} ready={current && !solving} />
         {seating && !solving && <TableGuests event={event} table={table} onTable={setTable} />}
       </aside>
     </div>
@@ -192,9 +192,6 @@ function TableGuests({ event, table, onTable }: TableGuestsProps) {
           ))}
         </ul>
       )}
-      <button type="button" className="secondary wide" onClick={() => download('seating-plan.csv', rosterCsv(assignment, guests))}>
-        <Download size={16} aria-hidden /> Download guest list with tables
-      </button>
     </section>
   )
 }
