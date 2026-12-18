@@ -353,6 +353,11 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(publishedMap).toHaveCount(0)
   await expect(previewMap).toBeVisible()
   await expect.poll(() => previewMap.locator('.hall-scroll').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await expect(page.getByText('Step 4 of 4')).toBeVisible()
+  for (const fraction of [0, 1]) {
+    await page.evaluate(f => window.scrollTo(0, document.body.scrollHeight * f), fraction)
+    await expect(page.getByRole('button', { name: 'Publish v2' })).toBeInViewport({ ratio: 1 })
+  }
   const zoom = previewMap.getByRole('group', { name: 'Map zoom' })
   await zoom.getByRole('button', { name: 'Zoom in' }).click()
   const magnified = await camera(previewMap)

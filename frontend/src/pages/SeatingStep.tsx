@@ -164,18 +164,6 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {changes.removed.length > 0 && <span>{changes.removed.length} left</span>}
             <span>{unchanged} unchanged</span>
           </div>}
-          {!preview && (
-            <div className="published-actions">
-              <button type="button" className="secondary small" disabled={solving || loading || !!error}
-                onClick={() => setAddingGuests(true)}>
-                <UserPlus size={17} aria-hidden /> Late RSVP
-              </button>
-              <button type="button" className="primary small" disabled={solving || loading || !!error || !guests.length}
-                onClick={startPlan}>
-                <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry' : 'Replan & Compare'}
-              </button>
-            </div>
-          )}
         </section>
       )}
       {addingGuests && plan && (
@@ -336,15 +324,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               </section>
             )}
             {current && !publishedView && <Result event={event} />}
-            {!plan && (
-              <button type="button" className={`${current ? 'secondary' : 'primary'} wide`}
-                disabled={loading || !!error}
-                onClick={startPlan}>
-                {run.state === 'failed' ? 'Retry' : seating
-                  ? <><RefreshCw size={18} aria-hidden /> Generate again</>
-                  : <><Sparkles size={18} aria-hidden /> Generate seating</>}
-              </button>
-            )}
+            {!plan && current && <button type="button" className="secondary wide" disabled={loading || !!error}
+              onClick={startPlan}><RefreshCw size={18} aria-hidden /> Generate again</button>}
           </>
         )}
 
@@ -358,16 +339,37 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             } : undefined} />
         )}
         {plan && <PublishedRoster key={plan.version} plan={plan} />}
+          {plan && !preview && (
+            <footer className="review-actions">
+              <button type="button" className="secondary small" disabled={solving || loading || !!error}
+                onClick={() => setAddingGuests(true)}>
+                <UserPlus size={17} aria-hidden /> Late RSVP
+              </button>
+              <button type="button" className="primary small" disabled={solving || loading || !!error || !guests.length}
+                onClick={startPlan}>
+                <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry' : 'Replan & Compare'}
+              </button>
+            </footer>
+          )}
         {preview && (
           <footer className="review-actions">
+            <button type="button" className="secondary" disabled={loading} onClick={discard}>Discard preview</button>
             <button type="button" className="primary" disabled={loading || !!error || savedRev === null}
               onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
-            <button type="button" className="secondary" disabled={loading} onClick={discard}>Discard preview</button>
           </footer>
         )}
-        {!plan && (
+        {!plan && !solving && guests.length > 0 && (
           <footer className="review-actions">
-            <button type="button" className="primary wide" disabled={loading || !!error || !current || solving || savedRev === null}
+            {!current && (
+              <button type="button" className="primary"
+                disabled={loading || !!error}
+                onClick={startPlan}>
+                {run.state === 'failed' ? 'Retry' : seating
+                  ? <><RefreshCw size={18} aria-hidden /> Generate again</>
+                  : <><Sparkles size={18} aria-hidden /> Generate seating</>}
+              </button>
+            )}
+            <button type="button" className={current ? 'primary' : 'secondary'} disabled={loading || !!error || !current || savedRev === null}
               onClick={() => publish(savedRev)}>Publish plan</button>
           </footer>
         )}
