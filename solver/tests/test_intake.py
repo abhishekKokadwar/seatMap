@@ -103,3 +103,20 @@ def test_client_targets_bedrock_with_a_fallback():
 def test_unique_relationships_are_retained():
     unique = GuestList(guests=[LIST.guests[1], LIST.guests[-1]], knows=LIST.knows)
     assert intake.tidy(unique)["knows"] == [{"a": "Ravi Iyer", "b": "Raj Mehta", "kind": "knows"}]
+
+
+def test_large_guest_budget_reaches_transport_within_lambda_window(monkeypatch):
+    class RequestPrepared(Exception):
+        pass
+
+    def intercept(*args, **kwargs):
+        raise RequestPrepared
+
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    with intake.client() as api:
+        assert api.max_retries == 0
+        assert 0 < api.timeout < 120
+        monkeypatch.setattr(api.beta.messages, "_post", intercept)
+        with pytest.raises(RequestPrepared):
+            intake.read_list(text="Maya Shah", api=api)
