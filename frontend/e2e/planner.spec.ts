@@ -38,7 +38,11 @@ test('plan a wedding from an empty event to a saved seating', async ({ page }) =
 
   // Hall: three tables, one of them warm with a wheelchair space.
   await expect(page.locator('[data-table]')).toHaveCount(3)
-  await page.locator('[data-table="T01"]').click()
+  const firstTable = page.locator('[data-table="T01"]')
+  await firstTable.focus()
+  await page.keyboard.press('Enter')
+  await expect(firstTable).toHaveAttribute('aria-pressed', 'true')
+  await expect(firstTable.locator('.table-check')).toBeVisible()
   await page.getByRole('switch', { name: /Warm/ }).check()
   await press(page, 'More: Wheelchair spaces at each')
   await expect(page.locator('[data-table="T01"]')).toHaveClass(/warm/)

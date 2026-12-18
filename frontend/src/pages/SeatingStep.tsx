@@ -1,5 +1,5 @@
 import { useRemembered } from '../lib/navigation'
-import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { GuestChanges } from '../components/GuestChanges'
 import { ImportDialog } from '../components/ImportDialog'
@@ -215,7 +215,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {TABLE_FILTERS.map(({ id, label }) => (
               <button className="pill" key={id} type="button" aria-pressed={filters.has(id)}
                 disabled={missingNeeds && id !== 'warm'}
-                onClick={() => toggleFilter(id)}>{label}</button>
+                onClick={() => toggleFilter(id)}>{filters.has(id) && <Check size={15} aria-hidden />}{label}</button>
             ))}
             {matches && <button className="ghost small" type="button" onClick={() => setFilters(new Set())}>Clear filters</button>}
           </div>

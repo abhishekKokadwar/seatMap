@@ -1,6 +1,6 @@
 import { useRemembered } from '../lib/navigation'
 import { searchGuests } from '../lib/search'
-import { ClipboardPaste, Search, Trash2, UserPlus } from 'lucide-react'
+import { Check, ClipboardPaste, Search, Trash2, UserPlus } from 'lucide-react'
 import { memo, useCallback, useRef, useState, type FormEvent } from 'react'
 import { ImportDialog } from '../components/ImportDialog'
 import { NextLink } from '../components/NextLink'
@@ -47,14 +47,17 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
         {guests.length > 0 ? (
           <>
             <div className="filters">
-              <div className="search">
+              <div className="guest-search">
+                <label htmlFor="guest-search">Search guests</label>
+                <div className="search">
                 <Search size={18} aria-hidden />
-                <input type="search" aria-label="Search guests" placeholder="Search by name or family" value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input type="search" id="guest-search" placeholder="Search by name or family" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </div>
               </div>
               <div className="pills" role="group" aria-label="Show only guests with this need">
                 {NEEDS.map(({ key, label, icon: Icon }) => (
                   <button key={key} type="button" className="pill" aria-pressed={need === key} onClick={() => setNeed(need === key ? null : key)}>
-                    <Icon size={15} aria-hidden /> {label} <b>{guests.filter((g) => g[key]).length}</b>
+                    {need === key ? <Check size={15} aria-hidden /> : <Icon size={15} aria-hidden />} {label} <b>{guests.filter((g) => g[key]).length}</b>
                   </button>
                 ))}
               </div>
@@ -193,6 +196,7 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
           onClick={() => onEdit(id, { [key]: !guest[key] })}
         >
           <Icon size={17} aria-hidden />
+          {guest[key] && <Check className="need-check" size={14} strokeWidth={3} aria-hidden />}
         </button>
       ))}
       <button type="button" className="icon-button" aria-label={`Remove ${name}`} onClick={() => onRemove(guest)}>

@@ -310,3 +310,6 @@
 }
 .move-labels span { overflow-wrap: anywhere; }
 .move-labels strong { white-space: nowrap; }
+
+.table .table-check { pointer-events: none; }
+.table[role='button']:focus-visible .halo { stroke: var(--ink); stroke-width: 5; stroke-dasharray: 5 3; }

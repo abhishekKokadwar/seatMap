@@ -155,7 +155,10 @@ button:active:not(:disabled),
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: 1;
+  background: var(--surface-2);
+  color: var(--muted);
+  border-color: var(--border-strong);
   cursor: not-allowed;
 }
 
@@ -300,7 +303,8 @@ legend {
 
 .input:focus {
   border-color: var(--primary);
-  outline: 3px solid var(--primary-line);
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
   outline-offset: 0;
 }
 
@@ -309,7 +313,7 @@ textarea.input {
 }
 
 ::placeholder {
-  color: #7c7686;
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -421,6 +425,8 @@ textarea.input {
 }
 
 .segmented input:checked + span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
   background: var(--surface);
   box-shadow: 0 1px 3px rgb(51 44 58 / 14%);
   color: var(--primary);
@@ -526,7 +532,8 @@ textarea.input {
 
 .search:focus-within {
   border-color: var(--primary);
-  outline: 3px solid var(--primary-line);
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .picker {
@@ -1232,7 +1239,7 @@ dialog::backdrop {
 
 .inline-input:focus {
   border-color: var(--primary);
-  outline: none;
+  outline: 2px solid var(--primary);
   background: var(--surface);
 }
 
@@ -1249,7 +1256,7 @@ dialog::backdrop {
   width: 44px;
   padding: 0;
   border-radius: 12px;
-  color: #8a93a5;
+  color: var(--muted);
 }
 
 .need:hover {
@@ -2009,3 +2016,13 @@ dialog.rsvp-drawer {
 .review-actions { flex-wrap: wrap; }
 .review-actions small { flex-basis: 100%; color: var(--muted); }
 .input[aria-invalid='true'] { border-color: var(--danger); }
+
+.guest-search { display: grid; gap: 6px; min-width: 0; }
+.need { position: relative; }
+.need[aria-pressed='true'] { border-color: var(--primary); }
+.need-check { position: absolute; top: 1px; right: 1px; }
+.guest-row .icon-button { color: var(--danger); }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .pill, button.small, .segmented span { min-height: 44px; }
+}

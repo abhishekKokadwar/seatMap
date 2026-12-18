@@ -154,7 +154,7 @@ export function Hall({
         <output aria-label="Magnification">{Math.round(view.scale * 100)}%</output>
         <button type="button" className="secondary" aria-label="Zoom in" disabled={view.scale >= MAX_SCALE}
           onClick={() => setManual(zoom(view, width, 1.5))}><Plus size={18} /></button>
-        <button type="button" className="ghost" disabled={!pannable} onClick={() => setManual(fullHall)}>Fit</button>
+        <button type="button" className="ghost" disabled={!pannable} onClick={() => setManual(fullHall)}>Fit hall</button>
       </div>
     )}
     <div className={zoomable ? 'hall-scroll interactive' : 'hall-scroll'}>
@@ -203,6 +203,12 @@ export function Hall({
               >
                 <g className="table-body" transform={`scale(${scale})`}>
                   <circle r={BOX} className="halo" />
+                  {selected?.has(t.id) && (
+                    <g className="table-check" transform="translate(32 -32)" aria-hidden>
+                      <circle r="12" fill="var(--primary)" />
+                      <path d="M-6 0 L-2 4 L6 -5" fill="none" stroke="white" strokeWidth="3" />
+                    </g>
+                  )}
                   {t.draughty && <circle r={BOX - 2} className="draught-ring" />}
                   <circle r={TOP} className="table-top" />
                   {Array.from({ length: cap }, (_, k) => {
