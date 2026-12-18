@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
 import { Spinner } from '../components/ui'
@@ -26,11 +26,20 @@ const TABLE_FILTERS: { id: TableFilter; label: string }[] = [
   { id: 'openSeats', label: 'Open seats' },
 ]
 
+const wideScreen = () => window.matchMedia?.('(min-width: 1200px)')
+const hasComparisonSpace = () => wideScreen()?.matches ?? false
+function watchComparisonSpace(update: () => void) {
+  const query = wideScreen()
+  query?.addEventListener('change', update)
+  return () => query?.removeEventListener('change', update)
+}
+
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, loading, error, retry, publish } = usePublication(eventId)
   const [selectedFilters, setFilters] = useState<ReadonlySet<TableFilter>>(() => new Set())
   const [overview, setOverview] = useState(false)
-  const [view, setView] = useState<'published' | 'preview'>('preview')
+  const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
+  const wide = useSyncExternalStore(watchComparisonSpace, hasComparisonSpace)
   const [changeId, setChangeId] = useState<string | null>(null)
   const { seating, guests, tables } = event
   const [manualTable, setManualTable] = useState<string | null>(null)
@@ -48,18 +57,20 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const preview = plan && current && seating.baseVersion === plan.version && !solving
   const changes = preview ? diff(plan.assignment, assignment) : null
   const publishedView = !!preview && view === 'published'
+  const comparing = !!preview && wide && view === 'compare'
   const shownAssignment = publishedView ? plan.assignment : assignment
   const missingNeeds = publishedView && plan.guests.some((g) => g.wheelchair === undefined)
   const filters = missingNeeds
     ? new Set([...selectedFilters].filter((id) => id === 'warm'))
     : selectedFilters
-  const shownGuests = publishedView ? plan.guests.map((entry) => ({
+  const publishedGuests = plan?.guests.map((entry) => ({
     household: '', needs_warm: false, needs_draught_free: false,
     needs_accessible: false, prefers_warm: false,
     ...guests.find((g) => g.id === entry.id),
     ...entry,
     wheelchair: entry.wheelchair ?? false,
-  })) : guests
+  })) ?? []
+  const shownGuests = publishedView ? publishedGuests : guests
   const matches = filters.size ? filterTables(tables, countSeated(shownGuests, shownAssignment), filters) : undefined
   const inspected = preview && changeId !== null ? changeId : null
   const from = inspected ? plan?.assignment[inspected] : undefined
@@ -81,7 +92,10 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const moves = (changes?.moved ?? [])
     .filter((move) => tables.some((t) => t.id === move.from))
     .map((move) => ({ ...move, name: names.get(move.id) ?? move.id }))
-  const focus = [...new Set(moves.flatMap((move) => [move.from, move.to]))]
+  const previousChanges = [...moves.map((move) => move.from), ...(changes?.removed ?? []).map((id) => plan!.assignment[id])]
+  const nextChanges = [...moves.map((move) => move.to), ...Object.keys(arrivals)]
+  const focus = [...new Set([...previousChanges, ...nextChanges])].filter((id) => tables.some((t) => t.id === id))
+  const camera = matches || locatedTable || overview ? null : inspected ? inspectedTables : focus
 
   function toggleFilter(id: TableFilter) {
     setFilters((currentFilters) => {
@@ -116,7 +130,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
           <h2 id="plan-title">{preview ? (publishedView ? `v${plan.version} Published` : `v${plan.version + 1} Preview`) : 'Seating plan'}</h2>
-          {(inspectedTables.length > 0 || (!publishedView && focus.length > 0)) && !locatedTable && !matches && (
+          {(inspectedTables.length > 0 || focus.length > 0) && !locatedTable && !matches && (
             <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
               {overview ? 'Zoom to changes' : 'Show whole hall'}
             </button>
@@ -127,9 +141,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           <fieldset className="segmented seating-view">
             <legend>Compare plans</legend>
             <div>
+              {wide && <label><input type="radio" name="seating-view" checked={comparing}
+                onChange={() => setView('compare')} /><span>Side by side</span></label>}
               <label><input type="radio" name="seating-view" checked={publishedView}
                 onChange={() => setView('published')} /><span>Published</span></label>
-              <label><input type="radio" name="seating-view" checked={!publishedView}
+              <label><input type="radio" name="seating-view" checked={!publishedView && !comparing}
                 onChange={() => setView('preview')} /><span>Preview</span></label>
             </div>
           </fieldset>
@@ -162,7 +178,20 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <p className="muted small-text">Availability uses published wheelchair needs and current table capacities.</p>
           )}
         </div>
-        <div ref={setMap}>
+        <div className={comparing ? 'plan-pair' : undefined}>
+          {comparing && plan && (
+            <section className="plan-pane live" aria-label="Published map">
+              <header><strong>Published v{plan.version}</strong><span>Live for ushers ? {plan.guests.length} guests</span></header>
+              <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
+                assignment={plan.assignment} focus={camera} zoomDelayMs={overview || inspected ? 0 : 500}
+                affectedTables={previousChanges} inspectedTables={inspectedTables}
+                locatedTable={guestId ? plan.assignment[guestId] : undefined} />
+            </section>
+          )}
+          <div ref={setMap} aria-label={preview ? (publishedView ? 'Published map' : 'Preview map') : undefined}
+            role={preview ? 'region' : undefined} className={preview ? 'plan-pane ' + (publishedView ? 'live' : 'draft') : undefined}>
+            {preview && <header><strong>{publishedView ? 'Published' : 'Preview'} v{plan.version + (publishedView ? 0 : 1)}</strong>
+              <span>{publishedView ? 'Live for ushers' : 'Awaiting publication'} ? {seated} guests</span></header>}
           <Hall
             width={width}
             setup={event.hall}
@@ -173,7 +202,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             moves={publishedView ? undefined : inspected ? moves.filter((move) => move.id === inspected) : moves}
             inspectedTables={inspectedTables}
             matchingTables={matches}
-            focus={matches || locatedTable || overview ? null : inspected ? inspectedTables : publishedView ? null : focus}
+            focus={camera}
+            affectedTables={publishedView ? previousChanges : nextChanges}
             zoomDelayMs={overview || inspected ? 0 : 500}
             stagger={!plan && run.state === 'idle' && run.fresh}
             locatedTable={locatedTable}
@@ -185,6 +215,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             } : undefined}
             busy={solving}
           />
+        </div>
         </div>
         <HallLegend also={preview && !publishedView ? 'changed' : 'taken'} />
       </section>
@@ -255,7 +286,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {!preview && (
               <button type="button" className={`${current ? 'secondary' : 'primary'} wide`}
                 disabled={loading || !!error}
-                onClick={() => { setOverview(false); setManualTable(null); setChangeId(null); setView('preview'); generate(plan?.version) }}>
+                onClick={() => { setOverview(false); setManualTable(null); setChangeId(null); setView('compare'); generate(plan?.version) }}>
                 {run.state === 'failed' ? 'Retry' : plan ? 'Replan' : seating
                   ? <><RefreshCw size={18} aria-hidden /> Generate again</>
                   : <><Sparkles size={18} aria-hidden /> Generate seating</>}
