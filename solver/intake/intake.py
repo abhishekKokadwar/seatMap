@@ -21,7 +21,8 @@ MAX_GUESTS = 1000
 PROMPT = """This is a wedding guest list, as a photo of a handwritten or printed list, a \
 screenshot, or text pasted from a chat or spreadsheet. List every guest who will attend.
 
-- One entry per person, even for identical names. Keep their needs separate. "Sharma family (4)" with no names becomes "Sharma 1" to "Sharma 4".
+- One entry per person, even for identical names. Keep their needs separate.
+- "Sharma family (4)" with no names becomes "Sharma 1" to "Sharma 4".
 - household: the family or group they arrive with, usually the surname or the line they share; \
 "" when unknown.
 - Needs only when the list says so: wheelchair (uses a wheelchair), needs_accessible (step-free \

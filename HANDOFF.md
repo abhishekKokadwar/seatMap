@@ -1,6 +1,6 @@
 # Overnight build handoff (Dec 18–19)
 
-Branch: `feat/social-objective` (from `main` @ 4599b15). **Nothing is committed or pushed.** Everything below is in the working tree for you to review and commit in your own words.
+This handoff records the original feature branch. The integration branch retains the original commits and adds the fixes below.
 
 ## Where things stand
 
@@ -23,7 +23,7 @@ Checks run at the end, all passing:
 ## Before you deploy: things I could not verify
 
 1. **Bedrock access.** In the AWS console, enable Claude Opus 5.5 (`anthropic.claude-opus-5-5`) in Bedrock model access for your region. The fallback model is `anthropic.claude-opus-4-8`; both are template parameters (`BedrockModel`, `BedrockFallbackModel`).
-2. **The Bedrock IAM action.** `ImportFunction` allows `bedrock-mantle:*` and `bedrock:InvokeModel` on `*`. I couldn't confirm the exact action name for the Mantle endpoint. If the first photo read fails with AccessDenied, the CloudWatch log will name the action; narrow the policy to it.
+2. **Import permissions.** The role allows only `bedrock-mantle:CreateInference` for the default project in this account and region, limited to the two configured model IDs. Verify both against your regional deployment. Keep `PortfolioSize` at its default of 1 until parallel execution has been tested.
 3. **`sam build` for the intake function.** It needs `anthropic[bedrock]` and `pydantic` from `solver/intake/requirements.txt` (SAM installs them; no `SkipBuild` on that function).
 4. **The Map state.** The inner task keeps the name `Solve seating`, so the live retry test can still target it. If `TestState` can't reach a state inside a Map, change that test to test the Map state instead.
 5. **Solver memory.** `SolverMemory` defaults to 3008 MB. Raise it to 10240 only if the account's Lambda memory quota allows it.
