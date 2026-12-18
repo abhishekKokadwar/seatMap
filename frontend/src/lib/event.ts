@@ -53,6 +53,7 @@ export type WeddingEvent = {
   guests: Guest[]
   together: Pair[]
   apart: Pair[]
+  locks?: Assignment
   seating: Seating | null
 }
 
@@ -133,6 +134,7 @@ export function removeGuest(event: WeddingEvent, id: string): WeddingEvent {
     guests: event.guests.filter((g) => g.id !== id),
     together: event.together.filter(keep),
     apart: event.apart.filter(keep),
+    locks: Object.fromEntries(Object.entries(event.locks ?? {}).filter(([guest]) => guest !== id)),
   }
 }
 
@@ -160,10 +162,11 @@ export function ruleProblem(event: WeddingEvent, kind: RuleKind, [a, b]: Pair): 
 }
 
 /** Exactly what the solver reads; a change to any of it makes the seating out of date. */
-export const solverInput = ({ guests, tables, together, apart }: WeddingEvent) => ({ guests, tables, together, apart })
+export const solverInput = ({ guests, tables, together, apart, locks = {} }: WeddingEvent) =>
+  ({ guests, tables, together, apart, locks })
 
 export function sameSolverInput(a: WeddingEvent, b: WeddingEvent): boolean {
-  return a.guests === b.guests && a.tables === b.tables && a.together === b.together && a.apart === b.apart
+  return a.guests === b.guests && a.tables === b.tables && a.together === b.together && a.apart === b.apart && a.locks === b.locks
 }
 
 /** How well a seating meets the wishes the solver tries, but does not promise, to meet. */
@@ -185,4 +188,17 @@ export type Publication = {
   version: number
   guests: { id: string; name: string }[]
   assignment: Record<string, string>
+}
+
+/** The hall editor removes tables from the end. Keep every locked table in the hall. */
+export function minimumTableCount(event: WeddingEvent) {
+  const locked = new Set(Object.values(event.locks ?? {}))
+  return Math.max(1, event.tables.findLastIndex((table) => locked.has(table.id)) + 1)
+}
+
+export function setTableLock(event: WeddingEvent, guest: string, table: string | null): WeddingEvent {
+  const locks = { ...event.locks }
+  if (table === null) delete locks[guest]
+  else locks[guest] = table
+  return { ...event, locks }
 }

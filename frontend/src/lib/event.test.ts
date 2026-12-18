@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newEvent, newGuest, places, removeGuest, resizeTables, ruleProblem, setPlaces, wishes, type WeddingEvent } from './event'
+import { minimumTableCount, sameSolverInput, setTableLock, solverInput, newEvent, newGuest, places, removeGuest, resizeTables, ruleProblem, setPlaces, wishes, type WeddingEvent } from './event'
 import { sampleEvent } from './sample'
 
 const guest = (id: string, household = '', needs = {}) => ({ ...newGuest(id, household, needs), id })
@@ -79,4 +79,26 @@ it('the sample wedding has 396 guests, 4 spare places and unique family names', 
   const sample = sampleEvent()
   expect([sample.guests.length, places(sample.tables)]).toEqual([396, 400])
   expect(new Set(sample.guests.map((g) => g.household)).size).toBe(99)
+})
+
+describe('table locks', () => {
+  it('reads older events and marks a changed lock as a solver input change', () => {
+    const original = event()
+    expect(solverInput(original).locks).toEqual({})
+    const locked = setTableLock(original, 'a', 'T09')
+    expect(sameSolverInput(original, locked)).toBe(false)
+    expect(solverInput(locked).locks).toEqual({ a: 'T09' })
+    const moved = setTableLock(locked, 'a', 'T02')
+    expect(solverInput(moved).locks).toEqual({ a: 'T02' })
+    expect(minimumTableCount(locked)).toBe(9)
+    expect(minimumTableCount(moved)).toBe(2)
+    expect(minimumTableCount(setTableLock(moved, 'a', null))).toBe(1)
+  })
+
+  it('removes only the deleted guest lock', () => {
+    const original = event({ locks: { a: 'T08', b: 'T03' } })
+    const next = removeGuest(original, 'a')
+    expect(solverInput(next).locks).toEqual({ b: 'T03' })
+    expect(minimumTableCount(next)).toBe(3)
+  })
 })

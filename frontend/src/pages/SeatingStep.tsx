@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
+import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
@@ -256,7 +256,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         )}
 
         {seating && !solving && (
-          <TableGuests tables={tables} guests={shownGuests} assignment={shownAssignment} table={table} guest={guest?.id ?? null}
+          <TableGuests locks={event.locks} tables={tables} guests={shownGuests} assignment={shownAssignment} table={table} guest={guest?.id ?? null}
             onGuest={(id) => { setGuestId(id); setChangeId(null); setManualTable(null) }}
             onShowTable={locatedTable ? () => {
               const marker = mapRef.current?.querySelector<SVGGElement>('.table.located')
@@ -329,6 +329,7 @@ function Blocked({ messages, base, kept }: { messages: string[]; base: string; k
 }
 
 type TableGuestsProps = {
+  locks?: Assignment
   guests: WeddingEvent['guests']
   tables: WeddingEvent['tables']
   assignment: Assignment
@@ -338,7 +339,7 @@ type TableGuestsProps = {
   onShowTable?: () => void
 }
 
-function TableGuests({ guests, tables, assignment, table, guest, onGuest, onShowTable }: TableGuestsProps) {
+function TableGuests({ locks, guests, tables, assignment, table, guest, onGuest, onShowTable }: TableGuestsProps) {
   const info = tables.find((t) => t.id === table)
   const here = info ? guests.filter((g) => assignment[g.id] === info.id).sort((a, b) => a.household.localeCompare(b.household)) : []
 
@@ -366,6 +367,7 @@ function TableGuests({ guests, tables, assignment, table, guest, onGuest, onShow
             <li key={g.id} className={g.id === guest ? 'found' : ''}>
               <span>{g.name} {g.household && <small>{g.household}</small>}</span>
               <span className="need-icons">
+                {locks?.[g.id] === info.id && <Lock size={16} role="img" aria-label="Locked to this table" />}
                 {NEEDS.filter((n) => g[n.key]).map(({ key, icon: Icon, label }) => <Icon key={key} size={16} role="img" aria-label={label} />)}
               </span>
             </li>

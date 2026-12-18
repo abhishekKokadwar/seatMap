@@ -3,16 +3,18 @@ import type { Page, Route } from '@playwright/test'
 import type { SolverResult, WeddingEvent } from '../src/lib/event'
 
 /** Seat guests in order at the first table with a fitting place. Enough for the screens, not a real solver. */
-function seatInOrder({ guests, tables }: Pick<WeddingEvent, 'guests' | 'tables'>): SolverResult {
+function seatInOrder({ guests, tables, locks = {} }: Pick<WeddingEvent, 'guests' | 'tables' | 'locks'>): SolverResult {
   const need = guests.filter((g) => g.wheelchair).length
   const have = tables.reduce((n, t) => n + t.wheelchair_spaces, 0)
   if (need > have)
     return { status: 'infeasible', messages: [`${need} guests need a wheelchair space; the venue has ${have}.`] }
   const free = tables.map((t) => ({ id: t.id, seats: t.seats, spaces: t.wheelchair_spaces }))
   const assignment: Record<string, string> = {}
-  for (const g of guests) {
+  const ordered = [...guests].sort((a, b) => Number(b.id in locks) - Number(a.id in locks))
+  for (const g of ordered) {
     const kind = g.wheelchair ? 'spaces' : 'seats'
-    const table = free.find((t) => t[kind] > 0)!
+    const table = free.find((t) => t[kind] > 0 && (!locks[g.id] || locks[g.id] === t.id))
+    if (!table) return { status: 'infeasible', messages: ['No suitable table.'] }
     table[kind]--
     assignment[g.id] = table.id
   }

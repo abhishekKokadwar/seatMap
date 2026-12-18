@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Hall, HallLegend } from '../components/Hall'
 import { NextLink } from '../components/NextLink'
 import { NumberStepper, Segmented, Switch } from '../components/ui'
-import { MAX_PLACES, MAX_TABLES, places, resizeTables, setPlaces, type Table } from '../lib/event'
+import { MAX_PLACES, MAX_TABLES, minimumTableCount, places, resizeTables, setPlaces, type Table } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
 import { layoutHall, nearDoor, nearest, type Dance, type HallSetup, type Side } from '../lib/layout'
 import type { StepProps } from '../lib/step'
@@ -67,7 +67,9 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
   const edit = (change: Partial<Table>) =>
     update((e) => ({ ...e, tables: e.tables.map((t) => (selected.has(t.id) ? { ...t, ...change } : t)) }))
 
+  const minimum = minimumTableCount(event)
   const resize = (count: number) => {
+    if (count < minimum) return
     const change = (e: typeof event) => ({ ...e, tables: resizeTables(e.tables, count) })
     const removed = tables.length - count
     if (removed > 0) updateWithUndo(removed === 1 ? `${tables.at(-1)!.id} removed` : `${removed} tables removed`, change)
@@ -83,7 +85,10 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
 
   const roomControls = (
     <>
-      <NumberStepper label="Tables" value={tables.length} min={1} max={MAX_TABLES} onChange={resize} />
+      <NumberStepper label="Tables" value={tables.length} min={minimum} max={MAX_TABLES} onChange={resize} />
+      {minimum > 1 && <p className="muted small-text">
+        {tables[minimum - 1].id} has a table lock. Remove it in Rules to reduce the hall below {minimum} tables.
+      </p>}
       <NumberStepper
         label="Places per table"
         value={perTable}

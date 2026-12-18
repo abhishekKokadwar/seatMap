@@ -215,3 +215,10 @@ def test_publication_rechecks_warmth_and_field_types(call, warm, reason):
     status, error = call(PUBLISH, "e1", {"rev": 1})
     assert status == 409 and reason in error["error"]
     assert call(ROSTER, "e1")[1]["publication"] is None
+
+
+def test_publication_rejects_a_guest_moved_off_their_lock(call):
+    save(call, event=SEATED | {"locks": {"a": "T02"}})
+    status, error = call(PUBLISH, "e1", {"rev": 1})
+    assert status == 409 and "H7" in error["error"]
+    assert call(ROSTER, "e1")[1]["publication"] is None
