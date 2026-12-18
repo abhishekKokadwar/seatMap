@@ -24,6 +24,10 @@ describe('guided example', () => {
     expect(screen.getByText('v2 Preview')).toBeInTheDocument()
     expect(screen.getByTestId('seated')).toHaveTextContent('400 / 400')
 
+    const map = screen.getByRole('img', { name: /Hall plan/ })
+    expect(map).toHaveClass('reveal')
+    await click('Show whole hall')
+    expect(map).not.toHaveClass('reveal')
     await click('Publish v2')
     await click('Add wheelchair request')
     expect(screen.getByText('9 guests need a wheelchair space; the venue has 8.')).toBeInTheDocument()

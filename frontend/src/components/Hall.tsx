@@ -1,27 +1,15 @@
-import { Accessibility } from 'lucide-react'
-import { useMemo, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { Accessibility, Minus, Plus } from 'lucide-react'
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
 import { H, layoutHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
 import { capacity, countSeated, type Move } from '../lib/plan'
+import { frameTables, fullHall, MAX_SCALE, pan, zoom } from '../lib/camera'
 import './hall.css'
 
 // Each table is drawn in a fixed 100-unit box and scaled to the radius the layout gives it.
 const BOX = 50
 const TOP = 30
 const CHAIR_RING = 41
-
-function zoomTransform(points: Point[], width: number): string {
-  if (!points.length) return 'translate(0px, 0px) scale(1)'
-  const pad = 150
-  const xs = points.map((p) => p.x)
-  const ys = points.flatMap((p) => [p.y, p.y + 70]) // keep the badges under each table in view
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const s = Math.min(width / (x1 - x0 + 2 * pad), H / (y1 - y0 + 2 * pad), 2.4)
-  if (s <= 1) return 'translate(0px, 0px) scale(1)'
-  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2]
-  const inside = (shift: number, size: number) => Math.min(0, Math.max(size - size * s, shift)) // no empty space at the edges
-  return `translate(${inside(width / 2 - cx * s, width)}px, ${inside(H / 2 - cy * s, H)}px) scale(${s})`
-}
 
 function arrowPath(a: Point, b: Point, r: number): string {
   const [dx, dy] = [b.x - a.x, b.y - a.y]
@@ -59,15 +47,17 @@ type Props = {
   moves?: (Move & { name: string })[]
   /** Tables to zoom into, or null for the whole hall. */
   focus?: string[] | null
-  zoomDelayMs?: number
+  reveal?: boolean
   selected?: Set<string>
   locatedTable?: string
+  affectedTables?: string[]
   inspectedTables?: string[]
   matchingTables?: ReadonlySet<string>
   /** Makes tables clickable. */
   onToggle?: (id: string) => void
   /** Also select tables that the mouse is dragged across. */
   onSweep?: (id: string) => void
+  zoomable?: boolean
   busy?: boolean
 }
 
@@ -83,24 +73,55 @@ export function Hall({
   arrivals = {},
   moves = NONE,
   focus = null,
-  zoomDelayMs = 0,
+  reveal = false,
   selected,
   locatedTable,
   inspectedTables = NONE,
+  affectedTables = NONE,
   matchingTables,
   onToggle,
   onSweep,
+  zoomable = false,
   busy = false,
 }: Props) {
+  const markerId = useId()
   const plan = useMemo(() => stretch(layoutHall(setup, tables.length), width), [setup, tables.length, width])
   const counts = useMemo(() => countSeated(guests, assignment), [guests, assignment])
   const at = Object.fromEntries(tables.map((t, i) => [t.id, plan.points[i]]))
   const scale = plan.radius / BOX
-  const changed = new Set([...Object.keys(arrivals), ...moves.flatMap((m) => [m.from, m.to])])
+  const changed = new Set([...affectedTables, ...Object.keys(arrivals), ...moves.flatMap((m) => [m.from, m.to])])
   const seated = Object.values(counts).reduce((n, c) => n + c.seats + c.spaces, 0)
+  const [manual, setManual] = useState<typeof fullHall | null>(null)
+  // Reset manual framing when navigation changes, keeping focused table nodes mounted.
+  const target = JSON.stringify([zoomable, width, focus, locatedTable, inspectedTables])
+  const [lastTarget, setLastTarget] = useState(target)
+  if (target !== lastTarget) {
+    setLastTarget(target)
+    setManual(null)
+  }
+  const view = manual ?? frameTables(focus ? focus.map((id) => at[id]) : [], width)
   const camera: CSSProperties = {
-    transform: zoomTransform(focus ? focus.map((id) => at[id]) : [], width),
-    transitionDelay: `${zoomDelayMs}ms`,
+    transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+    transitionProperty: manual ? 'none' : undefined,
+  }
+  const drag = useRef<{ id: number; x: number; y: number; start: typeof fullHall } | null>(null)
+  const dragged = useRef(false)
+  const pannable = zoomable && view.scale > 1
+  function beginDrag(e: PointerEvent<SVGSVGElement>) {
+    if (!e.isPrimary || e.button !== 0) return
+    dragged.current = false
+    if (pannable) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, start: view }
+  }
+  function moveDrag(e: PointerEvent<SVGSVGElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (!dragged.current && Math.hypot(dx, dy) < 5) return
+    dragged.current = true
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const units = width / e.currentTarget.getBoundingClientRect().width
+    setManual(pan(d.start, width, dx * units, dy * units))
   }
 
   const controls = (id: string) => {
@@ -124,15 +145,32 @@ export function Hall({
   }
 
   return (
-    <div className="hall-scroll">
+    <>
+    {zoomable && (
+      <div role="group" aria-label="Map zoom" className="map-zoom">
+        <button type="button" className="secondary" aria-label="Zoom out" disabled={view.scale <= 1}
+          onClick={() => setManual(zoom(view, width, 1 / 1.5))}><Minus size={18} /></button>
+        <output aria-label="Magnification">{Math.round(view.scale * 100)}%</output>
+        <button type="button" className="secondary" aria-label="Zoom in" disabled={view.scale >= MAX_SCALE}
+          onClick={() => setManual(zoom(view, width, 1.5))}><Plus size={18} /></button>
+        <button type="button" className="ghost" disabled={!pannable} onClick={() => setManual(fullHall)}>Fit hall</button>
+      </div>
+    )}
+    <div className={zoomable ? 'hall-scroll interactive' : 'hall-scroll'}>
       <svg
-        className={`hall${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}`}
+        className={`hall${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}${reveal && !manual ? ' reveal' : ''}`}
         viewBox={`0 0 ${width} ${H}`}
+        style={pannable ? { touchAction: 'none', cursor: 'grab' } : undefined}
+        onPointerDown={beginDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={() => { drag.current = null }}
+        onPointerCancel={() => { drag.current = null }}
+        onClickCapture={(e) => { if (dragged.current && e.detail) e.stopPropagation() }}
         role={onToggle ? 'group' : 'img'}
         aria-label={`Hall plan: ${tables.length} tables, ${seated} guests seated`}
       >
         <defs>
-          <marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <marker id={markerId} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0 0 L10 5 L0 10 z" className="arrowhead" />
           </marker>
         </defs>
@@ -164,6 +202,12 @@ export function Hall({
               >
                 <g className="table-body" transform={`scale(${scale})`}>
                   <circle r={BOX} className="halo" />
+                  {selected?.has(t.id) && (
+                    <g className="table-check" transform="translate(32 -32)" aria-hidden>
+                      <circle r="12" fill="var(--primary)" />
+                      <path d="M-6 0 L-2 4 L6 -5" fill="none" stroke="white" strokeWidth="3" />
+                    </g>
+                  )}
                   {t.draughty && <circle r={BOX - 2} className="draught-ring" />}
                   <circle r={TOP} className="table-top" />
                   {Array.from({ length: cap }, (_, k) => {
@@ -199,23 +243,26 @@ export function Hall({
               d={arrowPath(at[m.from], at[m.to], plan.radius)}
               pathLength={1}
               className="move-path"
-              markerEnd="url(#arrowhead)"
+              markerEnd={`url(#${markerId})`}
             />
           ))}
 
-          {[...changed].map((id) => (
+          {[...changed].filter((id) => at[id]).map((id) => (
             <g key={id} transform={`translate(${at[id].x} ${at[id].y + plan.radius})`}>
               {arrivals[id] ? <text className="badge" y={16}>{`+${arrivals[id]} new`}</text> : null}
-              {moves
-                .filter((m) => m.to === id)
-                .map((m, k) => (
-                  <text key={m.id} className="badge moved-in" y={33 + k * 16}>{`${m.name} moved here`}</text>
-                ))}
             </g>
           ))}
         </g>
       </svg>
     </div>
+    {moves.length > 0 && (
+      <ul className="move-labels" aria-label="Guest moves">
+        {moves.map((m) => (
+          <li key={m.id}><span>{m.name}</span> <strong>{m.from} &rarr; {m.to}</strong></li>
+        ))}
+      </ul>
+    )}
+    </>
   )
 }
 

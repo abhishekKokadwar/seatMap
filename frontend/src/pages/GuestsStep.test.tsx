@@ -1,0 +1,16 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it, vi } from 'vitest'
+import { newEvent, newGuest } from '../lib/event'
+import { GuestsStep } from './GuestsStep'
+
+it('keeps descriptive controls and a live result count on guest cards', async () => {
+  const event = newEvent({ name: 'Test', date: '', venue: '' })
+  const guests = [newGuest('Kamla Mehta'), newGuest('Raj Shah')]
+  render(<GuestsStep event={{ ...event, guests }} update={vi.fn()} updateWithUndo={vi.fn()} nextHref="#rules" />)
+  await userEvent.type(screen.getByLabelText('Search guests'), 'Kamlla')
+  expect(screen.getByRole('status')).toHaveTextContent('1 of 2 guests shown')
+  const card = within(screen.getByRole('list', { name: 'Guests' }))
+  expect(card.getByRole('button', { name: 'Wheelchair: Kamla Mehta' })).toHaveTextContent('Wheelchair')
+  expect(card.getByRole('button', { name: 'Remove Kamla Mehta' })).toHaveTextContent('Remove')
+})

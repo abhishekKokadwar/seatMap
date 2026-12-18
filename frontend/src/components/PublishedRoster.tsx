@@ -16,7 +16,7 @@ export function PublishedRoster({ plan }: { plan: Publication }) {
       {query.trim() && (
         <div aria-live="polite">
           {matches.length ? <ul>{matches.map(({ guest, table }) =>
-            <li key={guest.id}>{guest.name} · {table}</li>)}</ul> : <p>No matching published guest.</p>}
+            <li key={guest.id}>{guest.name} · {table}</li>)}</ul> : <p><span>No matching published guest.</span> Try a shorter name or check whether the latest RSVP has been published.</p>}
         </div>
       )}
       <button type="button" className="secondary wide" onClick={() =>

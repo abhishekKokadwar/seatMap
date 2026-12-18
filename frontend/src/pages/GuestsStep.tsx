@@ -1,4 +1,6 @@
-import { ClipboardPaste, Search, Trash2, UserPlus } from 'lucide-react'
+import { useRemembered } from '../lib/navigation'
+import { searchGuests } from '../lib/search'
+import { Check, ClipboardPaste, Search, Trash2, UserPlus } from 'lucide-react'
 import { memo, useCallback, useRef, useState, type FormEvent } from 'react'
 import { ImportDialog } from '../components/ImportDialog'
 import { NextLink } from '../components/NextLink'
@@ -8,12 +10,11 @@ import type { StepProps } from '../lib/step'
 
 export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProps) {
   const { guests } = event
-  const [query, setQuery] = useState('')
-  const [need, setNeed] = useState<Need | null>(null)
+  const [query, setQuery] = useRemembered('guestSearch', '')
+  const [need, setNeed] = useRemembered<Need | null>('guestNeed', null)
   const [importing, setImporting] = useState(false)
 
-  const q = query.trim().toLowerCase()
-  const shown = guests.filter((g) => (!need || g[need]) && (!q || `${g.name} ${g.household}`.toLowerCase().includes(q)))
+  const shown = searchGuests(query, need ? guests.filter(g => g[need]) : guests)
   const room = places(event.tables)
 
   const edit = useCallback(
@@ -46,14 +47,17 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
         {guests.length > 0 ? (
           <>
             <div className="filters">
-              <div className="search">
-                <Search size={18} aria-hidden />
-                <input type="search" aria-label="Search guests" placeholder="Search by name or family" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="guest-search">
+                <label htmlFor="guest-search">Search guests</label>
+                <div className="search">
+                  <Search size={18} aria-hidden />
+                  <input type="search" id="guest-search" placeholder="Search by name or family" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </div>
               </div>
               <div className="pills" role="group" aria-label="Show only guests with this need">
                 {NEEDS.map(({ key, label, icon: Icon }) => (
                   <button key={key} type="button" className="pill" aria-pressed={need === key} onClick={() => setNeed(need === key ? null : key)}>
-                    <Icon size={15} aria-hidden /> {label} <b>{guests.filter((g) => g[key]).length}</b>
+                    {need === key ? <Check size={15} aria-hidden /> : <Icon size={15} aria-hidden />} {label} <b>{guests.filter((g) => g[key]).length}</b>
                   </button>
                 ))}
               </div>
@@ -65,6 +69,7 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
               {NEEDS.map((n) => <span key={n.key} className="col-need">{n.label}</span>)}
               <span />
             </div>
+            <p className="guest-count muted small-text" role="status">{shown.length} of {guests.length} guests shown</p>
             <ul className="guest-list" aria-label="Guests">
               {shown.map((g) => <GuestRow key={g.id} guest={g} onEdit={edit} onRemove={remove} />)}
             </ul>
@@ -118,12 +123,16 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
 }
 
 function AddGuest({ full, onAdd }: { full: boolean; onAdd: (guest: Guest) => void }) {
+  const [missing, setMissing] = useState(false)
   const name = useRef<HTMLInputElement>(null)
   const family = useRef<HTMLInputElement>(null)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const text = name.current!.value.trim()
-    if (!text) return name.current!.focus()
+    if (!text) {
+      setMissing(true)
+      return name.current!.focus()
+    }
     onAdd(newGuest(text, family.current!.value.trim()))
     name.current!.value = '' // keep the family: the next person is usually from it too
     name.current!.focus()
@@ -132,13 +141,17 @@ function AddGuest({ full, onAdd }: { full: boolean; onAdd: (guest: Guest) => voi
     <form className="add-guest" onSubmit={submit}>
       <div className="field">
         <label htmlFor="new-name">Guest name</label>
-        <input ref={name} id="new-name" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Kamla Mehta" />
+        <input ref={name} id="new-name" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Kamla Mehta"
+          aria-invalid={missing} aria-describedby={missing ? 'name-hint' : undefined}
+          onBlur={e => { if (e.target.value) setMissing(!e.target.value.trim()) }}
+          onChange={e => { if (e.target.value.trim()) setMissing(false) }} />
+        {missing && <small id="name-hint" className="form-error" role="alert">Enter the guest's name before adding them.</small>}
       </div>
       <div className="field">
-        <label htmlFor="new-family">Family</label>
+        <label htmlFor="new-family">Family <span className="optional">optional</span></label>
         <input ref={family} id="new-family" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Mehta" />
       </div>
-      <button className="secondary" disabled={full}><UserPlus size={18} aria-hidden /> Add</button>
+      <button className="secondary" disabled={full}><UserPlus size={18} aria-hidden /> Add guest</button>
       {full && <p className="form-error">SeatMap handles up to {MAX_GUESTS} guests per event.</p>}
     </form>
   )
@@ -150,6 +163,8 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
   const { id, name, household } = guest
   return (
     <li className="guest-row">
+      <label className="row-field name">
+        <span className="mobile-caption" aria-hidden>Name</span>
       <input
         className="inline-input name"
         aria-label={`Name of ${name}`}
@@ -163,6 +178,9 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
         }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
+      </label>
+      <label className="row-field family">
+        <span className="mobile-caption">Family (optional)</span>
       <input
         className="inline-input family"
         aria-label={`Family of ${name}`}
@@ -173,6 +191,7 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
         onBlur={(e) => e.target.value.trim() !== household && onEdit(id, { household: e.target.value.trim() })}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
+      </label>
       {NEEDS.map(({ key, label, icon: Icon }) => (
         <button
           key={key}
@@ -184,10 +203,13 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
           onClick={() => onEdit(id, { [key]: !guest[key] })}
         >
           <Icon size={17} aria-hidden />
+          <span className="mobile-caption">{label}</span>
+          {guest[key] && <Check className="need-check" size={14} strokeWidth={3} aria-hidden />}
         </button>
       ))}
       <button type="button" className="icon-button" aria-label={`Remove ${name}`} onClick={() => onRemove(guest)}>
         <Trash2 size={17} aria-hidden />
+        <span className="mobile-caption">Remove</span>
       </button>
     </li>
   )

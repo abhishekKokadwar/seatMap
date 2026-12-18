@@ -1,3 +1,4 @@
+import { searchGuests } from '../lib/search'
 import { useId, useState } from 'react'
 import type { Guest } from '../lib/event'
 
@@ -21,7 +22,7 @@ export function GuestPicker({ label, guests, value, onChange, placeholder = 'Typ
   const [active, setActive] = useState(0)
   const chosen = guests.find((g) => g.id === value)
   const q = query.trim().toLowerCase()
-  const matches = q ? guests.filter((g) => guestLabel(g).toLowerCase().includes(q)).slice(0, MOST) : []
+  const matches = q ? searchGuests(q, guests).slice(0, MOST) : []
   const showing = open && q !== ''
 
   const choose = (g: Guest) => {

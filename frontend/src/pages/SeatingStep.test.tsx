@@ -6,7 +6,7 @@ import { usePublication } from '../lib/usePublication'
 import { SeatingStep } from './SeatingStep'
 
 vi.mock('../lib/usePublication', () => ({
-  usePublication: vi.fn(() => ({ plan: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn() })),
+  usePublication: vi.fn(() => ({ plan: null, confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn() })),
 }))
 
 vi.mock('../lib/hallWidth', () => ({ useHallWidth: () => [vi.fn(), 1000] }))
@@ -48,12 +48,15 @@ it('shows a departed guest in the published roster and keeps that table highligh
   const guest = newGuest('Maya Shah')
   vi.mocked(usePublication).mockReturnValue({
     plan: { version: 1, guests: [guest], assignment: { [guest.id]: 'T04' } },
-    loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+    confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
   })
   render(<SeatingStep eventId="event" savedRev={2} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
     event={{ ...event, guests: [newGuest('Isha Patel')], seating: {
       assignment: {}, baseVersion: 1, seconds: 0, stale: false, status: 'feasible',
     } }} />)
+  await user.click(screen.getByRole('button', { name: 'Changed tables only' }))
+  expect(screen.getByRole('button', { name: /^T04:/ })).not.toHaveClass('dimmed')
+  expect(screen.getByRole('button', { name: /^T01:/ })).toHaveClass('dimmed')
   await user.click(screen.getByRole('button', { name: /Maya Shah.*Departed from T04/ }))
   const table = screen.getByRole('button', { name: /^T04:.*in selected change/ })
   expect(table).toHaveClass('inspected')
@@ -70,7 +73,7 @@ it.each([true, false, undefined])('uses the published wheelchair flag %s indepen
   const assignment = { [guest.id]: 'T01' }
   vi.mocked(usePublication).mockReturnValue({
     plan: { version: 1, guests: [{ id: guest.id, name: guest.name, wheelchair }], assignment },
-    loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+    confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
   })
   render(<SeatingStep eventId="event" savedRev={2} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
     event={{ ...event, tables: [{ ...event.tables[0], seats: 1, wheelchair_spaces: 1 }], guests: [guest],
@@ -80,6 +83,8 @@ it.each([true, false, undefined])('uses the published wheelchair flag %s indepen
   const seats = screen.getByRole('button', { name: 'Open seats' })
   const table = screen.getByRole('button', { name: /^T01:/ })
   await user.click(spaces)
+  expect(spaces).toHaveAttribute('aria-pressed', 'true')
+  expect(spaces.querySelector('svg')).toBeInTheDocument()
   expect(table.classList.contains('dimmed')).toBe(guest.wheelchair)
   await user.click(screen.getByRole('radio', { name: 'Published' }))
   if (wheelchair === undefined) {
@@ -95,4 +100,26 @@ it.each([true, false, undefined])('uses the published wheelchair flag %s indepen
   await user.click(spaces)
   await user.click(seats)
   expect(table.classList.contains('dimmed')).toBe(!wheelchair)
+})
+
+it('keeps the published version visible while a replan runs and offers retry on failure', async () => {
+  const guest = newGuest('Maya')
+  const event = { ...newEvent({ name: 'Wedding', date: '', venue: '' }), guests: [guest] }
+  const generate = vi.fn()
+  const props = { event, eventId: 'event', savedRev: 1, generate, update: vi.fn(), base: '' }
+  vi.mocked(usePublication).mockReturnValue({
+    plan: { version: 4, guests: [guest], assignment: { [guest.id]: 'T01' } },
+    confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  const { rerender } = render(<SeatingStep {...props} run={{ state: 'idle' }} />)
+  const live = screen.getByRole('region', { name: 'Published plan' })
+  expect(live).toHaveTextContent('Published v4')
+  expect(screen.getByRole('button', { name: 'Replan & Compare' }).closest('footer')).toHaveClass('review-actions')
+  await userEvent.click(screen.getByRole('button', { name: 'Replan & Compare' }))
+  expect(generate).toHaveBeenCalledWith(4)
+  rerender(<SeatingStep {...props} run={{ state: 'solving', started: Date.now() }} />)
+  expect(screen.getByRole('button', { name: 'Late RSVP' })).toBeDisabled()
+  rerender(<SeatingStep {...props} run={{ state: 'failed', message: 'Timed out' }} />)
+  expect(live).toHaveTextContent('Published v4')
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
 })

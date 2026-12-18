@@ -1,3 +1,4 @@
+import { Navigation, useStepScroll } from '../lib/navigation'
 import { Armchair, ArrowLeft, Check, CloudAlert, LayoutGrid, Pencil, Scale, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { EventForm } from '../components/EventForm'
@@ -74,6 +75,8 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
   const { run, generate } = useSolver(doc)
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
+  const [memory] = useState(() => new Map<string, unknown>())
+  useStepScroll(step)
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -134,6 +137,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         </div>
 
         <nav className="steps" aria-label="Event steps">
+          <span className="step-progress">Step {STEPS.findIndex((item) => item.key === step) + 1} of {STEPS.length}</span>
           <ol>
             {STEPS.map(({ key, label, icon: Icon }) => (
               <li key={key}>
@@ -159,6 +163,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         </div>
       )}
 
+      <Navigation.Provider value={memory}>
       <main ref={main} tabIndex={-1} className="step-page">
         {step === 'hall' && <HallStep {...props} nextHref={`#/events/${doc.id}/guests`} />}
         {step === 'guests' && <GuestsStep {...props} nextHref={`#/events/${doc.id}/rules`} />}
@@ -166,6 +171,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         {step === 'seating' && <SeatingStep eventId={doc.id} savedRev={save === 'saved' ? doc.revision : null} event={event} run={run} generate={generate} update={doc.update} base={`#/events/${doc.id}`} />}
       </main>
 
+      </Navigation.Provider>
       <div className="toast-area" role="status">
         {undo && undo.after === event && (
           <div className="toast">

@@ -1,3 +1,4 @@
+import { searchGuests } from './search'
 import type { Assignment, Guest, Table } from './event'
 
 export type Move = { id: string; from: string; to: string }
@@ -28,6 +29,17 @@ export function filterTables(
       && (!filters.has('wheelchair') || spaces < table.wheelchair_spaces)
       && (!filters.has('openSeats') || seats < table.seats)
   }).map((table) => table.id))
+}
+
+export function remainingPlaces(
+  tables: Pick<Table, 'seats' | 'wheelchair_spaces'>[],
+  guests: Pick<Guest, 'wheelchair'>[],
+) {
+  const wheelchair = guests.filter((guest) => guest.wheelchair).length
+  return {
+    seats: tables.reduce((sum, table) => sum + table.seats, 0) - (guests.length - wheelchair),
+    spaces: tables.reduce((sum, table) => sum + table.wheelchair_spaces, 0) - wheelchair,
+  }
 }
 
 export function diff(before: Assignment, after: Assignment): Diff {
@@ -67,8 +79,7 @@ export function rosterCsv(assignment: Assignment, guests: Pick<Guest, 'id' | 'na
 export function findGuests<T extends Pick<Guest, 'id' | 'name'>>(query: string, guests: T[], assignment: Assignment, limit = 5) {
   const q = query.trim().toLowerCase()
   if (!q) return []
-  return guests
-    .filter((g) => g.id in assignment && g.name.toLowerCase().includes(q))
+  return searchGuests(q, guests.filter((g) => g.id in assignment))
     .slice(0, limit)
     .map((g) => ({ guest: g, table: assignment[g.id] }))
 }

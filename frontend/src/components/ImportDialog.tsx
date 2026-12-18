@@ -1,6 +1,7 @@
 import { FileUp, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { MAX_GUESTS, type Guest } from '../lib/event'
+import { remainingPlaces } from '../lib/plan'
+import { MAX_GUESTS, type Guest, type Table } from '../lib/event'
 import { parseGuests } from '../lib/importGuests'
 import { NEEDS } from '../lib/needs'
 import { PhotoReader } from './PhotoReader'
@@ -8,22 +9,42 @@ import { Dialog } from './ui'
 
 const EXAMPLE = 'Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair, likes warmth'
 
-type Props = { existing: Guest[]; onImport: (guests: Guest[]) => void; onClose: () => void }
+type Props = {
+  existing: Guest[]
+  onImport: (guests: Guest[]) => void
+  onClose: () => void
+  rsvp?: { tables: Table[]; version: number; compare: (guests: Guest[]) => void }
+}
 
-export function ImportDialog({ existing, onImport, onClose }: Props) {
+export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
   const [text, setText] = useState('')
   const { guests, duplicates, unknown } = useMemo(() => parseGuests(text, existing), [text, existing])
+  const room = rsvp && remainingPlaces(rsvp.tables, [...existing, ...guests])
   const tooMany = existing.length + guests.length > MAX_GUESTS
 
   return (
-    <Dialog title="Paste or upload guests" onClose={onClose}>
+    <Dialog drawer={!!rsvp} title={rsvp ? 'Late RSVP' : 'Paste or upload guests'} onClose={onClose}>
       <div className="dialog-body">
+        {room && rsvp && (
+          <section className="rsvp-room" aria-label="Hall capacity" aria-live="polite">
+            <strong>{existing.length + guests.length} confirmed</strong>
+            <span>Ushers see v{rsvp.version} until you publish.</span>
+            <div>
+              <span className={room.seats < 0 ? 'warn-text' : ''}>
+                {Math.abs(room.seats)} ordinary {Math.abs(room.seats) === 1 ? 'seat' : 'seats'} {room.seats < 0 ? 'short' : 'free'}
+              </span>
+              <span className={room.spaces < 0 ? 'warn-text' : ''}>
+                {Math.abs(room.spaces)} wheelchair {Math.abs(room.spaces) === 1 ? 'space' : 'spaces'} {room.spaces < 0 ? 'short' : 'free'}
+              </span>
+            </div>
+          </section>
+        )}
         <div className="field">
           <label htmlFor="guest-text">One guest per line: name, family, needs</label>
           <textarea
             id="guest-text"
             className="input"
-            rows={7}
+            rows={rsvp ? 4 : 7}
             placeholder={EXAMPLE}
             aria-describedby="guest-help"
             value={text}
@@ -71,9 +92,16 @@ export function ImportDialog({ existing, onImport, onClose }: Props) {
             {tooMany && <p className="form-error" role="alert">That would go over {MAX_GUESTS} guests, the most one event can have.</p>}
           </section>
         )}
-        <button type="button" className="primary wide" disabled={!guests.length || tooMany} onClick={() => onImport(guests)}>
-          {guests.length ? `Add ${guests.length} ${guests.length === 1 ? 'guest' : 'guests'}` : 'Add guests'}
-        </button>
+        <div className="import-actions">
+          {rsvp && (
+            <button type="button" className="primary wide" disabled={!guests.length || tooMany} onClick={() => rsvp.compare(guests)}>
+              Add &amp; Compare
+            </button>
+          )}
+          <button type="button" className={rsvp ? 'secondary wide' : 'primary wide'} disabled={!guests.length || tooMany} onClick={() => onImport(guests)}>
+            {guests.length ? `Add ${guests.length} ${guests.length === 1 ? 'guest' : 'guests'}` : 'Add guests'}
+          </button>
+        </div>
       </div>
     </Dialog>
   )

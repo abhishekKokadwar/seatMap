@@ -70,7 +70,8 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
                 <GuestPicker label="Second guest" guests={event.guests} value={b} onChange={setB} />
               </div>
               {problem && <p className="form-error" role="alert">{problem}</p>}
-              <button className="secondary" disabled={!a || !b || !!problem}>
+              {(!a || !b) && <small id="pair-hint" className="muted">Select two guests to add a rule.</small>}
+              <button className="secondary" aria-describedby={!a || !b ? 'pair-hint' : undefined} disabled={!a || !b || !!problem}>
                 <Plus size={18} aria-hidden /> Add rule
               </button>
             </form>
@@ -96,7 +97,7 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
                 })}
               </ul>
             ) : (
-              <p className="nothing">No guest pairs added.</p>
+              <p className="nothing">Choose two guests above to seat them together or keep them apart.</p>
             )}
           </>
         )}
@@ -128,7 +129,12 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
                 </select>
               </div>
             </div>
-            <button className="secondary" disabled={!lockedGuest || !destination || destination === existing}>
+            {(!lockedGuest || !destination || destination === existing) && (
+              <small className="muted" id="lock-hint">{lockedGuest && destination
+                ? 'Choose a different table to change this lock.' : 'Choose a guest and a table to lock their seat.'}</small>
+            )}
+            <button className="secondary" aria-describedby={!lockedGuest || !destination || destination === existing ? 'lock-hint' : undefined}
+              disabled={!lockedGuest || !destination || destination === existing}>
               {existing ? 'Change table lock' : 'Lock guest to table'}
             </button>
           </form>
