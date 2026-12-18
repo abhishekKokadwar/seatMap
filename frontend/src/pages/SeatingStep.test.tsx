@@ -6,7 +6,7 @@ import { usePublication } from '../lib/usePublication'
 import { SeatingStep } from './SeatingStep'
 
 vi.mock('../lib/usePublication', () => ({
-  usePublication: vi.fn(() => ({ plan: null, confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn() })),
+  usePublication: vi.fn(() => ({ plan: null, confirmed: null, publishing: false, loading: false, error: '', retry: vi.fn(), publish: vi.fn() })),
 }))
 
 vi.mock('../lib/hallWidth', () => ({ useHallWidth: () => [vi.fn(), 1000] }))
@@ -48,7 +48,7 @@ it('shows a departed guest in the published roster and keeps that table highligh
   const guest = newGuest('Maya Shah')
   vi.mocked(usePublication).mockReturnValue({
     plan: { version: 1, guests: [guest], assignment: { [guest.id]: 'T04' } },
-    confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+    confirmed: null, publishing: false, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
   })
   render(<SeatingStep eventId="event" savedRev={2} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
     event={{ ...event, guests: [newGuest('Isha Patel')], seating: {
@@ -73,7 +73,7 @@ it.each([true, false, undefined])('uses the published wheelchair flag %s indepen
   const assignment = { [guest.id]: 'T01' }
   vi.mocked(usePublication).mockReturnValue({
     plan: { version: 1, guests: [{ id: guest.id, name: guest.name, wheelchair }], assignment },
-    confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+    confirmed: null, publishing: false, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
   })
   render(<SeatingStep eventId="event" savedRev={2} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
     event={{ ...event, tables: [{ ...event.tables[0], seats: 1, wheelchair_spaces: 1 }], guests: [guest],
@@ -109,7 +109,7 @@ it('keeps the published version visible while a replan runs and offers retry on 
   const props = { event, eventId: 'event', savedRev: 1, generate, update: vi.fn(), base: '' }
   vi.mocked(usePublication).mockReturnValue({
     plan: { version: 4, guests: [guest], assignment: { [guest.id]: 'T01' } },
-    confirmed: null, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+    confirmed: null, publishing: false, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
   })
   const { rerender } = render(<SeatingStep {...props} run={{ state: 'idle' }} />)
   const live = screen.getByRole('region', { name: 'Published plan' })
@@ -122,4 +122,18 @@ it('keeps the published version visible while a replan runs and offers retry on 
   rerender(<SeatingStep {...props} run={{ state: 'failed', message: 'Timed out' }} />)
   expect(live).toHaveTextContent('Published v4')
   expect(screen.getByRole('button', { name: 'Retry replan' })).toBeEnabled()
+})
+
+it('keeps the publish button disabled and identifies an in-flight update', () => {
+  const guest = newGuest('Maya')
+  vi.mocked(usePublication).mockReturnValue({
+    plan: null, confirmed: null, publishing: true, loading: true, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  render(<SeatingStep eventId="event" savedRev={1} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
+    event={{ ...newEvent({ name: 'Wedding', date: '', venue: '' }), guests: [guest], seating: {
+      assignment: { [guest.id]: 'T01' }, seconds: 1, stale: false, status: 'feasible',
+    } }} />)
+  const action = screen.getByRole('button', { name: /Publishing/ })
+  expect(action).toBeDisabled()
+  expect(action).toHaveAccessibleDescription('Updating the live roster...')
 })

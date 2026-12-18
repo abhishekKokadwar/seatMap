@@ -2127,3 +2127,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   .guest-row .row-field.name { position: sticky; top: 0; z-index: 1; background: var(--surface); }
   .guest-row:focus-within { outline: 2px solid var(--primary); outline-offset: -2px; }
 }
+
+.resume { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 16px; }
+.resume a { overflow-wrap: anywhere; max-width: 100%; white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  #table-settings:has(.number-stepper) > .field-row,
+  .table-guests, .roster li:first-child {
+    animation: open-detail 180ms var(--ease);
+  }
+  .need-check, .step-icon svg, .save-state svg:not(.spin) { animation: confirm-save 160ms var(--ease); }
+  .need svg:first-child { transition: opacity 150ms var(--ease); }
+  .need[aria-pressed=true] svg:first-child { opacity: .8; }
+}
+@keyframes open-detail {
+  from { opacity: .35; transform: translateY(-4px); }
+}

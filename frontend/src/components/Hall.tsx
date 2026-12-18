@@ -210,23 +210,25 @@ export function Hall({
                   )}
                   {t.draughty && <circle r={BOX - 2} className="draught-ring" />}
                   <circle r={TOP} className="table-top" />
-                  {Array.from({ length: cap }, (_, k) => {
-                    const space = k < t.wheelchair_spaces
-                    const taken = space ? k < n.spaces : k - t.wheelchair_spaces < n.seats
-                    const r = Math.min(5.6, (Math.PI * CHAIR_RING) / cap - 1)
-                    return (
-                      <rect
-                        key={k}
-                        className={`chair${space ? ' space' : ''}${taken ? ' taken' : ''}`}
-                        x={-r}
-                        y={-CHAIR_RING - r}
-                        width={2 * r}
-                        height={2 * r}
-                        rx={space ? 2 : r}
-                        transform={`rotate(${(k * 360) / cap})`}
-                      />
-                    )
-                  })}
+                  <g className="seat-ring">
+                    {Array.from({ length: cap }, (_, k) => {
+                      const space = k < t.wheelchair_spaces
+                      const taken = space ? k < n.spaces : k - t.wheelchair_spaces < n.seats
+                      const r = Math.min(5.6, (Math.PI * CHAIR_RING) / cap - 1)
+                      return (
+                        <rect
+                          key={k}
+                          className={`chair${space ? ' space' : ''}${taken ? ' taken' : ''}`}
+                          x={-r}
+                          y={-CHAIR_RING - r}
+                          width={2 * r}
+                          height={2 * r}
+                          rx={space ? 2 : r}
+                          transform={`rotate(${(k * 360) / cap})`}
+                        />
+                      )
+                    })}
+                  </g>
                   <text className="table-id" y="1">{t.id}</text>
                   <text className="table-count" y="15">{seated ? `${n.seats + n.spaces}/${cap}` : cap}</text>
                   {t.wheelchair_spaces > 0 && (

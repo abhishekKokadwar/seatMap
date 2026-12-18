@@ -1,3 +1,4 @@
+import { remember } from '../lib/recent'
 import { Navigation, useStepScroll } from '../lib/navigation'
 import { Armchair, ArrowLeft, Check, CloudAlert, LayoutGrid, Pencil, Scale, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -77,6 +78,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
   const first = useRef(true)
   const [memory] = useState(() => new Map<string, unknown>())
   useStepScroll(step)
+  useEffect(() => remember(doc.id, step), [doc, step])
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -227,6 +229,7 @@ function useSolver(doc: EventDoc) {
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
 
+  const revealed = useRef(false)
   const generate = useCallback(async (baseVersion?: number) => {
     abort.current?.abort()
     const { signal } = (abort.current = new AbortController())
@@ -244,7 +247,8 @@ function useSolver(doc: EventDoc) {
           baseVersion, minimumMovesProven: result.minimum_moves_proven,
           score: result.score, baseline: result.baseline,
         } }))
-        setRun({ state: 'idle', fresh: true })
+        setRun({ state: 'idle', fresh: !revealed.current })
+        revealed.current = true
       } else if (result.status === 'infeasible')
         setRun({ state: 'blocked', messages: result.messages, input: sent })
       else setRun({ state: 'failed', message: result.messages[0] ?? 'The solver ran out of time before finding a seating. Try again.' })

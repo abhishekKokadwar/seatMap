@@ -353,6 +353,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(publishedMap).toContainText('Live for ushers')
   await expect(previewMap).toContainText('Awaiting publication')
   await expect(live).toContainText('395 unchanged')
+  await page.screenshot({ path: test.info().outputPath('compare.png'), animations: 'disabled' })
   await press(page, 'Show changes only')
   for (const map of [publishedMap, previewMap]) {
     await expect(map.locator('.table.dimmed')).toHaveCount(38)
@@ -387,6 +388,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(previewMap).toBeVisible()
   await expect.poll(() => previewMap.locator('.hall-scroll').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await expect(page.getByText('Step 4 of 4')).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('mobile.png'), animations: 'disabled' })
   await openRoster()
   await expect(page.getByRole('dialog')).toContainText('Published v1')
   await page.getByRole('button', { name: 'Close', exact: true }).click()
@@ -651,4 +653,16 @@ test('400 guests remain searchable and editable', async ({ page }, testInfo) => 
   await expect(rows).toHaveCount(400)
   await testInfo.attach('guest-feedback-ms', { body: JSON.stringify(times), contentType: 'application/json' })
   console.log('400-guest feedback (ms)', times)
+})
+
+test('recent events resume the last visited step after reload', async ({ page }) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await step(page, /Rules/)
+  await expect(page.locator('[aria-current=step]')).toContainText('Rules')
+  await page.getByRole('link', { name: 'All events' }).click()
+  await page.reload()
+  await page.getByRole('navigation', { name: 'Recently opened' }).getByRole('link', { name: /rules/ }).click()
+  await expect(page.locator('[aria-current=step]')).toContainText('Rules')
 })

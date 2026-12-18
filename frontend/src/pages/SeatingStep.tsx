@@ -39,7 +39,7 @@ function watchComparisonSpace(update: () => void) {
 }
 
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
-  const { plan, loading, error, retry, publish, confirmed } = usePublication(eventId)
+  const { plan, publishing, loading, error, retry, publish, confirmed } = usePublication(eventId)
   const [selectedFilters, setFilters] = useRemembered<ReadonlySet<TableFilter>>('tableFilters', new Set())
   const [onlyChanges, setOnlyChanges] = useState(false)
   const [rosterOpen, setRosterOpen] = useState(false)
@@ -119,6 +119,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const unchanged = changes && plan ? plan.guests.length - changes.moved.length - changes.removed.length : 0
 
   const publishHint = error ? 'Check the published roster again before publishing.'
+    : publishing ? 'Updating the live roster...'
     : loading ? 'Checking the published roster...'
     : !current ? 'Generate a current seating plan before publishing.'
     : savedRev === null ? 'Wait for all changes to save before publishing.' : ''
@@ -401,7 +402,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {publishHint && <small id="publish-hint">{publishHint}</small>}
             <button type="button" className="ghost discard" disabled={loading} onClick={discard}>Discard preview</button>
             <button type="button" className="primary" aria-describedby={publishHint ? 'publish-hint' : undefined} disabled={!!publishHint}
-              onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
+              onClick={() => publish(savedRev)}>{publishing ? <><Spinner /> Publishing...</> : `Publish v${plan.version + 1}`}</button>
           </footer>
         )}
         {!plan && !solving && guests.length > 0 && (
@@ -417,7 +418,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               </button>
             )}
             <button type="button" className={current ? 'primary' : 'secondary'} aria-describedby={publishHint ? 'publish-hint' : undefined} disabled={!!publishHint}
-              onClick={() => publish(savedRev)}>Publish plan</button>
+              onClick={() => publish(savedRev)}>{publishing ? <><Spinner /> Publishing...</> : 'Publish plan'}</button>
           </footer>
         )}
       </aside>

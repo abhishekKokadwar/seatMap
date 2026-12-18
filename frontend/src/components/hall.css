@@ -165,8 +165,15 @@
   fill: var(--cold);
 }
 
-.hall.stagger .chair {
-  transition-delay: min(800ms, calc(var(--i) * 20ms));
+/* Reveal one ring per table. Keep table IDs and totals visible throughout. */
+@media (prefers-reduced-motion: no-preference) {
+  .hall.stagger .seat-ring {
+    animation: seat-ring-in 320ms var(--ease) min(700ms, calc(var(--i) * 18ms)) backwards;
+  }
+}
+@keyframes seat-ring-in {
+  from { clip-path: inset(0 100% 0 0) fill-box; }
+  to { clip-path: inset(0) fill-box; }
 }
 
 .hall.busy .chair {
@@ -326,6 +333,6 @@
   animation: reveal-route 340ms var(--ease) 200ms backwards;
 }
 @keyframes reveal-route {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+  from { clip-path: inset(0 100% 0 0) fill-box; }
+  to { clip-path: inset(0) fill-box; }
 }

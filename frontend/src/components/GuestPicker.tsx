@@ -79,7 +79,7 @@ export function GuestPicker({ label, guests, value, onChange, placeholder = 'Typ
               {g.name} {g.household && <small>{g.household}</small>}
             </li>
           ))}
-          {!matches.length && <li className="muted">No guest matches “{query}”</li>}
+          {!matches.length && <li className="muted">No guest matches “{query}”. Try a shorter name or check the guest list.</li>}
         </ul>
       )}
     </div>

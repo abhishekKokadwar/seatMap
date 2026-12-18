@@ -4,6 +4,7 @@ import { EventForm } from '../components/EventForm'
 import { Dialog, Spinner } from '../components/ui'
 import { createEvent, deleteEvent, listEvents } from '../lib/api'
 import { newEvent, type EventSummary } from '../lib/event'
+import { recent } from '../lib/recent'
 import { go } from '../lib/route'
 
 const localToday = () => new Date().toLocaleDateString('en-CA') // yyyy-mm-dd
@@ -49,6 +50,11 @@ export function Events() {
     }
   }
 
+  const [visits] = useState(recent)
+  const resume = visits.flatMap(({ id, step }) => {
+    const event = events?.find(e => e.id === id)
+    return event ? [{ event, step }] : []
+  })
   const today = localToday()
   const upcoming = events?.filter((e) => e.date >= today) ?? []
   const past = events?.filter((e) => e.date < today).reverse() ?? []
@@ -73,6 +79,17 @@ export function Events() {
           </button>
         </div>
       </div>
+
+      {resume.length > 0 && (
+        <nav className="resume" aria-label="Recently opened">
+          <strong>Continue planning</strong>
+          {resume.map(({ event, step }) => (
+            <a className="pill" key={event.id} href={`#/events/${event.id}/${step}`}>
+              {event.name} <ArrowRight size={14} aria-hidden /> {step}
+            </a>
+          ))}
+        </nav>
+      )}
 
       {error && (
         <div className="notice error" role="alert">
