@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from handler import MAX_TIME_LIMIT, handler, parse
+from api.seatmap_core.budget import MAX_TIME_LIMIT
+from handler import handler, parse
 
 EXAMPLE = json.loads((Path(__file__).parent / "data" / "worked_example.json").read_text())
 
@@ -38,8 +39,8 @@ def test_infeasible_returns_explanation():
         ({**EXAMPLE, "guests": [{"id": "a", "vip": True}]}, "unknown guest fields: ['vip']"),
         ({**EXAMPLE, "apart": [["arun"]]}, "pairs"),
         ({**EXAMPLE, "apart": [["arun", "ghost"]]}, "unknown guests"),
-        ({**EXAMPLE, "time_limit": None}, "malformed input"),
-        ({**EXAMPLE, "time_limit": "soon"}, "could not convert"),
+        ({**EXAMPLE, "time_limit": None}, "time_limit"),
+        ({**EXAMPLE, "time_limit": "soon"}, "time_limit"),
     ],
 )
 def test_bad_input_is_rejected_not_crashed(payload, text):
@@ -139,3 +140,13 @@ def test_lock_survives_generation_and_repair_even_when_a_move_would_improve_pref
     assert repaired["penalty"] == 1
     blocked = roundtrip(payload | {"previous": first["assignment"], "together": [["a", "b"]]})
     assert blocked["status"] == "infeasible" and blocked["assignment"] == {}
+
+
+@pytest.mark.parametrize("given", [True, "15", float("nan"), float("inf")])
+def test_invalid_time_limits_are_rejected(given):
+    result = handler(EXAMPLE | {"time_limit": given})
+    assert result["status"] == "invalid" and "time_limit" in result["messages"][0]
+
+
+def test_handler_uses_api_default():
+    assert parse({"guests": [], "tables": []})[1] == 10

@@ -6,11 +6,12 @@ An optional second output path records timings and validation metrics.
 Usage: python scripts/export_demo.py ../frontend/src/demo/scenario.json
 """
 
+import argparse
 import json
-import sys
 from dataclasses import asdict, replace
 from time import perf_counter
 
+from api.seatmap_core.budget import DEFAULT_TIME_LIMIT
 from seating.check import penalty, violations
 from seating.domain import Event, Guest, Result
 from seating.fixtures import demo_event
@@ -141,10 +142,10 @@ def metrics(event: Event, result: Result, seconds: float) -> dict:
     }
 
 
-def main(out_path: str, metrics_path: str | None = None) -> None:
+def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_TIME_LIMIT) -> None:
     event = demo_event()
     started = perf_counter()
-    result = solve(event, time_limit=30)
+    result = solve(event, time_limit=budget)
     initial_seconds = perf_counter() - started
     assert result.status in ("optimal", "feasible"), result.messages
     v1 = gather_free_seats(event, result.assignment, MOVE_TO, 4)
@@ -180,7 +181,7 @@ def main(out_path: str, metrics_path: str | None = None) -> None:
         locks={**event.locks, sister.id: STAY},
     )
     started = perf_counter()
-    repaired = repair(late, v1, time_limit=30)
+    repaired = repair(late, v1, time_limit=budget)
     repair_seconds = perf_counter() - started
     assert repaired.status in ("optimal", "feasible"), repaired.messages
     v2 = repaired.assignment
@@ -193,7 +194,7 @@ def main(out_path: str, metrics_path: str | None = None) -> None:
     blocked_event = replace(late, guests=[*late.guests, Guest("n5", wheelchair=True)])
     names["n5"] = "Harish Kapoor"
     started = perf_counter()
-    blocked = repair(blocked_event, v2, time_limit=10)
+    blocked = repair(blocked_event, v2, time_limit=budget)
     blocked_seconds = perf_counter() - started
     assert blocked.status == "infeasible"
     assert not blocked.assignment
@@ -206,6 +207,7 @@ def main(out_path: str, metrics_path: str | None = None) -> None:
         assert measurement["hard_rule_violations"] == 0
         assert measurement["duplicate_guest_assignments"] == 0
     report = {
+        "budget_seconds_per_solve": budget,
         "generate": baseline,
         "repair": preview
         | {
@@ -247,4 +249,9 @@ def main(out_path: str, metrics_path: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("scenario")
+    parser.add_argument("metrics", nargs="?")
+    parser.add_argument("--budget", type=int, default=DEFAULT_TIME_LIMIT)
+    args = parser.parse_args()
+    main(args.scenario, args.metrics, args.budget)

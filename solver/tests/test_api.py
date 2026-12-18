@@ -75,6 +75,11 @@ def test_start_accepts_a_base64_body(api):
     assert post(api, encoded, isBase64Encoded=True)[0] == 202
 
 
+def test_request_uses_the_same_minimum_as_lambda(api):
+    assert post(api, BODY | {"time_limit": 0})[0] == 202
+    assert json.loads(api.sfn.started[0]["input"])["time_limit"] == 1
+
+
 def test_time_limit_is_capped(api):
     post(api, BODY | {"time_limit": 60})
     assert json.loads(api.sfn.started[0]["input"])["time_limit"] == 20

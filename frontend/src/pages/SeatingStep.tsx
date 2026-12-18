@@ -282,7 +282,7 @@ function Solving({ started, guests }: { started: number; guests: number }) {
   return (
     <section className="card moment" role="status">
       <h2><Spinner /> Finding seats for {guests} guests</h2>
-      <p className="muted">The solver is running on AWS. Large weddings take about 15 seconds.</p>
+      <p className="muted">The solver is checking seating options on AWS.</p>
       <div className="bar indeterminate"><span /></div>
       <p className="muted small-text" aria-hidden>{Math.max(0, Math.round((now - started) / 1000))} s</p>
     </section>

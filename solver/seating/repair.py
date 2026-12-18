@@ -5,13 +5,17 @@ from dataclasses import replace
 
 from ortools.sat.python import cp_model
 
+from api.seatmap_core.budget import DEFAULT_TIME_LIMIT
+
 from .check import penalty, violations
 from .domain import Event, Result, validate
 from .model import NO_SEATING, TIMED_OUT, _solver, build_model
 from .precheck import precheck
 
 
-def repair(event: Event, previous: dict[str, str], time_limit: float = 20) -> Result:
+def repair(
+    event: Event, previous: dict[str, str], time_limit: float = DEFAULT_TIME_LIMIT
+) -> Result:
     deadline = time.monotonic() + time_limit
     validate(event)
     if not isinstance(previous, dict) or not all(

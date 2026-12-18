@@ -39,10 +39,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Benchmark the 396 to 400 guest scenario
         run: python -m scripts.export_demo "$RUNNER_TEMP/scenario.json" "$RUNNER_TEMP/seatmap-benchmark.json"
+      - name: Compare the same scenario with the original 30-second offline budget
+        run: python -m scripts.export_demo "$RUNNER_TEMP/extended.json" "$RUNNER_TEMP/seatmap-benchmark-30s.json" --budget 30
       - uses: actions/upload-artifact@v4
         with:
           name: seatmap-benchmark
-          path: ${{ runner.temp }}/seatmap-benchmark.json
+          path: ${{ runner.temp }}/seatmap-benchmark*.json
           if-no-files-found: error
 
   lambda-image:

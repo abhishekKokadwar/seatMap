@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+import pytest
 from ortools.sat.python import cp_model
 
 from seating import model
@@ -23,3 +26,45 @@ def test_keeps_first_seating_when_optimising_times_out(monkeypatch):
     assert len(made) == 2
     assert result.status == "feasible" and result.penalty == 1
     assert violations(event, result.assignment) == []
+
+
+@pytest.mark.parametrize(
+    ("elapsed", "budgets", "expected"),
+    [
+        ([0, 10], [], "unknown"),  # precheck consumed the budget
+        ([0, 1, 10], [], "unknown"),  # model construction consumed the budget
+        ([0, 1, 3, 10], [7], "feasible"),  # keep the first seating
+        ([0, 1, 3, 9, 10], [7], "feasible"),  # no time left after adding hints
+        ([0, 1, 3, 9, 9.75], [7, 0.25], "optimal"),
+    ],
+)
+def test_generation_uses_one_deadline(monkeypatch, elapsed, budgets, expected):
+    clock = iter(elapsed)
+    monkeypatch.setattr(model, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    calls = []
+    real = model._solver
+
+    def record(seconds):
+        calls.append(seconds)
+        return real(seconds)
+
+    monkeypatch.setattr(model, "_solver", record)
+    event = Event([Guest("a", prefers_warm=True)], [Table("T1", seats=1)])
+    result = model.solve(event, time_limit=10)
+    assert calls == budgets
+    assert result.status == expected
+    if expected == "unknown":
+        assert not result.assignment and result.messages == [model.TIMED_OUT]
+    else:
+        assert result.assignment == {"a": "T1"} and result.penalty == 1
+
+
+def test_repair_never_starts_search_after_model_build_exhausts_budget(monkeypatch):
+    from seating import repair
+
+    clock = iter([0, 0, 0, 11, 11])
+    monkeypatch.setattr(repair, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    monkeypatch.setattr(repair, "_solver", lambda _: pytest.fail("deadline already expired"))
+    event = Event([Guest("a")], [Table("T1", seats=1)])
+    result = repair.repair(event, {"a": "T1"}, time_limit=10)
+    assert result.status == "unknown" and not result.assignment

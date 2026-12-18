@@ -1,21 +1,16 @@
 """AWS Lambda entry point: event JSON in, seating JSON out."""
 
+from api.seatmap_core.budget import DEFAULT_TIME_LIMIT, request_seconds
 from api.seatmap_core.input import parse_event
 from seating.check import violations
 from seating.domain import Event
 from seating.model import solve
 from seating.repair import repair
 
-MAX_TIME_LIMIT = 60.0  # keep below the function timeout in template.yml
-
 
 def parse(payload: dict) -> tuple[Event, float]:
-    try:
-        event = parse_event(payload)
-        limit = float(payload.get("time_limit", 20))
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"malformed input: {e}") from e
-    return event, min(max(limit, 1.0), MAX_TIME_LIMIT)
+    event = parse_event(payload)
+    return event, request_seconds(payload.get("time_limit", DEFAULT_TIME_LIMIT))
 
 
 def handler(payload: dict, context=None) -> dict:

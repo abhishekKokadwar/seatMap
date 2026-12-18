@@ -9,13 +9,12 @@ import uuid
 import boto3
 import events
 from errors import BadRequest
+from seatmap_core.budget import DEFAULT_TIME_LIMIT, request_seconds
 
 STATE_MACHINE_ARN = os.environ["STATE_MACHINE_ARN"]
 MAX_INPUT_BYTES = 256 * 1024  # Step Functions input limit
 MAX_GUESTS = 1000
 MAX_TABLES = 100
-DEFAULT_TIME_LIMIT = 10
-MAX_TIME_LIMIT = 20  # cap what one request can cost
 EVENT_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 RUN_ID = re.compile(r"[0-9a-f]{32}")
 
@@ -61,10 +60,11 @@ def _workflow_input(body: dict) -> str:
             raise BadRequest(f"{key} must be a list")
         if len(body[key]) > most:
             raise BadRequest(f"at most {most} {key} are supported", 413)
-    limit = body.get("time_limit", DEFAULT_TIME_LIMIT)
-    if isinstance(limit, bool) or not isinstance(limit, int | float):
-        raise BadRequest("time_limit must be a number of seconds")
-    text = json.dumps(body | {"time_limit": min(limit, MAX_TIME_LIMIT)})
+    try:
+        limit = request_seconds(body.get("time_limit", DEFAULT_TIME_LIMIT))
+    except ValueError as exc:
+        raise BadRequest(str(exc)) from exc
+    text = json.dumps(body | {"time_limit": limit})
     if len(text) > MAX_INPUT_BYTES:
         raise BadRequest("request is too large", 413)
     return text
