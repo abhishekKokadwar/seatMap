@@ -118,7 +118,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     if (!plan) return
     setManualTable(null)
     setChangeId(null)
-    setView('preview')
+    setView('compare')
     update((now) => ({
       ...now,
       seating: { status: 'feasible', assignment: plan.assignment, stale: true, seconds: 0 },
@@ -181,7 +181,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         <div className={comparing ? 'plan-pair' : undefined}>
           {comparing && plan && (
             <section className="plan-pane live" aria-label="Published map">
-              <header><strong>Published v{plan.version}</strong><span>Live for ushers ? {plan.guests.length} guests</span></header>
+              <header><strong>Published v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
               <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
                 assignment={plan.assignment} focus={camera} zoomDelayMs={overview || inspected ? 0 : 500}
                 affectedTables={previousChanges} inspectedTables={inspectedTables}
@@ -191,7 +191,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           <div ref={setMap} aria-label={preview ? (publishedView ? 'Published map' : 'Preview map') : undefined}
             role={preview ? 'region' : undefined} className={preview ? 'plan-pane ' + (publishedView ? 'live' : 'draft') : undefined}>
             {preview && <header><strong>{publishedView ? 'Published' : 'Preview'} v{plan.version + (publishedView ? 0 : 1)}</strong>
-              <span>{publishedView ? 'Live for ushers' : 'Awaiting publication'} ? {seated} guests</span></header>}
+              <span>{publishedView ? 'Live for ushers' : 'Awaiting publication'} &middot; {seated} guests</span></header>}
           <Hall
             width={width}
             setup={event.hall}
