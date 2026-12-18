@@ -23,6 +23,15 @@ def _solver(seconds: float) -> cp_model.CpSolver:
     return solver
 
 
+def read_assignment(solver, variables) -> tuple[dict[str, str], tuple[str, ...]]:
+    """Reject repeated guests before converting selected seats to a dictionary."""
+    rows = [(g, t) for (g, t), var in variables.items() if solver.value(var)]
+    ids = tuple(g for g, _ in rows)
+    if len(ids) != len(set(ids)):
+        raise RuntimeError("Solver selected multiple tables for the same guest")
+    return dict(rows), ids
+
+
 def solve(event: Event, time_limit: float = DEFAULT_TIME_LIMIT) -> Result:
     """Find any valid seating first, then spend the remaining time on preferences.
 
@@ -46,9 +55,11 @@ def solve(event: Event, time_limit: float = DEFAULT_TIME_LIMIT) -> Result:
         return Result("infeasible", messages=[NO_SEATING])
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return Result("unknown", messages=[TIMED_OUT])
-    fallback = {g: t for (g, t), var in x.items() if first.value(var)}
+    fallback, ids = read_assignment(first, x)
 
-    incumbent = Result("feasible", assignment=fallback, penalty=penalty(event, fallback))
+    incumbent = Result(
+        "feasible", assignment=fallback, penalty=penalty(event, fallback), selected_guest_ids=ids
+    )
     if time.monotonic() >= deadline:
         return incumbent
     for (g, t), var in x.items():
@@ -60,13 +71,14 @@ def solve(event: Event, time_limit: float = DEFAULT_TIME_LIMIT) -> Result:
     best = _solver(remaining)
     status = best.solve(m)
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        found = {g: t for (g, t), var in x.items() if best.value(var)}
+        found, ids = read_assignment(best, x)
         score = penalty(event, found)
         if score <= incumbent.penalty:
             return Result(
                 "optimal" if status == cp_model.OPTIMAL else "feasible",
                 assignment=found,
                 penalty=score,
+                selected_guest_ids=ids,
             )
     return incumbent
 

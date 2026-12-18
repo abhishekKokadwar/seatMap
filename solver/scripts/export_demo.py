@@ -129,15 +129,18 @@ def gather_free_seats(event: Event, seating: dict[str, str], target: str, need: 
 
 def metrics(event: Event, result: Result, seconds: float) -> dict:
     ids = [g.id for g in event.guests]
-    seated_ids = [guest_id for guest_id in ids if guest_id in result.assignment]
+    selected = result.selected_guest_ids
+    distinct = set(selected)
+    if distinct != result.assignment.keys():
+        raise ValueError("Selected guest IDs disagree with the exported assignment")
     return {
         "status": result.status,
         "solve_seconds": round(seconds, 3),
         "guests_expected": len(ids),
-        "guests_seated": len(set(seated_ids)),
+        "guests_seated": len(distinct.intersection(ids)),
+        "selected_assignment_rows": len(selected),
         "hard_rule_violations": len(violations(event, result.assignment)),
-        # A guest ID is the assignment key, so it can appear only once.
-        "duplicate_guest_assignments": len(seated_ids) - len(set(seated_ids)),
+        "duplicate_guest_assignments": len(selected) - len(distinct),
         "preference_penalty": penalty(event, result.assignment) if result.assignment else None,
     }
 
@@ -205,7 +208,8 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
     for measurement, expected in ((baseline, 396), (preview, 400)):
         assert measurement["guests_seated"] == measurement["guests_expected"] == expected
         assert measurement["hard_rule_violations"] == 0
-        assert measurement["duplicate_guest_assignments"] == 0
+        assert measurement["duplicate_guest_assignments"] == 0, measurement
+        assert measurement["selected_assignment_rows"] == expected
     report = {
         "budget_seconds_per_solve": budget,
         "generate": baseline,
