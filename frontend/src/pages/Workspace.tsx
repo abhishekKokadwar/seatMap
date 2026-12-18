@@ -20,7 +20,7 @@ const STEPS = [
 type StepKey = (typeof STEPS)[number]['key']
 
 function progress(event: WeddingEvent): Record<StepKey, { note: string; done: boolean }> {
-  const rules = event.together.length + event.apart.length
+  const rules = event.together.length + event.apart.length + Object.keys(event.locks ?? {}).length
   const { seating } = event
   return {
     hall: { note: `${event.tables.length} tables, ${places(event.tables)} places`, done: event.tables.length > 0 },
