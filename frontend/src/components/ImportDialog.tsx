@@ -7,22 +7,27 @@ import { Dialog } from './ui'
 
 const EXAMPLE = 'Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair, likes warmth'
 
-type Props = { existing: Guest[]; onImport: (guests: Guest[]) => void; onClose: () => void }
+type Props = {
+  existing: Guest[]
+  onImport: (guests: Guest[]) => void
+  onClose: () => void
+  onReplan?: (guests: Guest[]) => void
+}
 
-export function ImportDialog({ existing, onImport, onClose }: Props) {
+export function ImportDialog({ existing, onImport, onClose, onReplan }: Props) {
   const [text, setText] = useState('')
   const { guests, duplicates, unknown } = useMemo(() => parseGuests(text, existing), [text, existing])
   const tooMany = existing.length + guests.length > MAX_GUESTS
 
   return (
-    <Dialog title="Paste or upload guests" onClose={onClose}>
+    <Dialog title={onReplan ? 'Late RSVP' : 'Paste or upload guests'} onClose={onClose}>
       <div className="dialog-body">
         <div className="field">
           <label htmlFor="guest-text">One guest per line: name, family, needs</label>
           <textarea
             id="guest-text"
             className="input"
-            rows={7}
+            rows={onReplan ? 4 : 7}
             placeholder={EXAMPLE}
             aria-describedby="guest-help"
             value={text}
@@ -69,7 +74,12 @@ export function ImportDialog({ existing, onImport, onClose }: Props) {
             {tooMany && <p className="form-error" role="alert">That would go over {MAX_GUESTS} guests, the most one event can have.</p>}
           </section>
         )}
-        <button type="button" className="primary wide" disabled={!guests.length || tooMany} onClick={() => onImport(guests)}>
+        {onReplan && (
+          <button type="button" className="primary wide" disabled={!guests.length || tooMany} onClick={() => onReplan(guests)}>
+            Add &amp; Compare
+          </button>
+        )}
+        <button type="button" className={onReplan ? 'secondary wide' : 'primary wide'} disabled={!guests.length || tooMany} onClick={() => onImport(guests)}>
           {guests.length ? `Add ${guests.length} ${guests.length === 1 ? 'guest' : 'guests'}` : 'Add guests'}
         </button>
       </div>
