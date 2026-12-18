@@ -26,6 +26,7 @@ export function sampleEvent(): WeddingEvent {
     guests: guests.map((g) => ({ ...g, household: families.get(g.household)! })),
     together: [],
     apart: [['g012', 'g016']], // the two uncles
+    relations: scenario.relations.filter((r) => !late.has(r.a) && !late.has(r.b)),
     seating: null,
   }
 }
