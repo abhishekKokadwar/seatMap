@@ -96,7 +96,7 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
                 })}
               </ul>
             ) : (
-              <p className="nothing">No guest pairs added.</p>
+              <p className="nothing">Choose two guests above to seat them together or keep them apart.</p>
             )}
           </>
         )}

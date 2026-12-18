@@ -38,8 +38,9 @@ function watchComparisonSpace(update: () => void) {
 }
 
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
-  const { plan, loading, error, retry, publish } = usePublication(eventId)
+  const { plan, loading, error, retry, publish, confirmed } = usePublication(eventId)
   const [selectedFilters, setFilters] = useRemembered<ReadonlySet<TableFilter>>('tableFilters', new Set())
+  const [onlyChanges, setOnlyChanges] = useState(false)
   const [addingGuests, setAddingGuests] = useState(false)
   const [overview, setOverview] = useState(false)
   const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
@@ -75,10 +76,6 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     wheelchair: entry.wheelchair ?? false,
   })) ?? []
   const shownGuests = publishedView ? publishedGuests : guests
-  const publishedMatches = comparing && filters.size
-    ? filterTables(tables, countSeated(publishedGuests, plan.assignment), filters)
-    : undefined
-  const matches = filters.size ? filterTables(tables, countSeated(shownGuests, shownAssignment), filters) : undefined
   const inspected = preview && changeId !== null ? changeId : null
   const from = inspected ? plan?.assignment[inspected] : undefined
   const to = inspected ? assignment[inspected] : undefined
@@ -104,6 +101,13 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     : []
   const nextChanges = [...(changes?.moved ?? []).map((move) => move.to), ...Object.keys(arrivals)]
   const focus = [...new Set([...previousChanges, ...nextChanges])].filter((id) => tables.some((t) => t.id === id))
+  const changedOnly = !!preview && onlyChanges
+  function matching(roster: Guest[], seats: Assignment) {
+    const eligible = filters.size ? filterTables(tables, countSeated(roster, seats), filters) : undefined
+    return changedOnly ? new Set(focus.filter(id => !eligible || eligible.has(id))) : eligible
+  }
+  const publishedMatches = comparing ? matching(publishedGuests, plan.assignment) : undefined
+  const matches = matching(shownGuests, shownAssignment)
   const camera = matches || locatedTable || overview ? null : inspected ? inspectedTables : focus
   const unchanged = changes && plan ? plan.guests.length - changes.moved.length - changes.removed.length : 0
 
@@ -123,6 +127,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   function inspect(id: string) {
     setGuestId(null)
     setManualTable(null)
+    setOnlyChanges(false)
     setOverview(false)
     setFilters(new Set())
     setChangeId(changeId === id ? null : id)
@@ -130,6 +135,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   }
 
   function startPlan() {
+    setOnlyChanges(false)
     setOverview(false)
     setManualTable(null)
     setGuestId(null)
@@ -156,6 +162,14 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
 
   return (
     <>
+    {plan && confirmed === plan.version && (
+      <div className="toast-area" role="status">
+        <div className="toast published-confirmation">
+          <CircleCheck size={20} aria-hidden />
+          <span>Plan v{plan.version} published. Ushers can find {plan.guests.length} {plan.guests.length === 1 ? 'guest' : 'guests'} now.</span>
+        </div>
+      </div>
+    )}
       {plan && (
         <section className="published-bar" aria-label="Published plan">
           <div className="published-status" role="status">
@@ -217,7 +231,15 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
                 disabled={missingNeeds && id !== 'warm'}
                 onClick={() => toggleFilter(id)}>{filters.has(id) && <Check size={15} aria-hidden />}{label}</button>
             ))}
-            {matches && <button className="ghost small" type="button" onClick={() => setFilters(new Set())}>Clear filters</button>}
+            {preview && focus.length > 0 && (
+              <button type="button" className="pill" aria-pressed={changedOnly} onClick={() => setOnlyChanges(!changedOnly)}>
+                {changedOnly && <Check size={15} aria-hidden />} Changed tables only
+              </button>
+            )}
+            {matches && <button className="ghost small" type="button" onClick={() => {
+              setOnlyChanges(false)
+              setFilters(new Set())
+            }}>Clear filters</button>}
           </div>
           <div role="status" className="muted small-text">
             {publishedMatches && matches
@@ -474,6 +496,7 @@ function TableGuests({ locks, guests, tables, assignment, table, guest, onGuest,
       />
       {guest && !info && <p className="nothing" role="status">No table in this plan. Generate or replan to seat this guest.</p>}
       {onShowTable && <button type="button" className="secondary small" onClick={onShowTable}>Show {info?.id} on map</button>}
+      {info && !here.length && <p className="nothing">This table is empty. Check guest needs or add a table lock in Rules.</p>}
       {info && (
         <ul className="table-guests" aria-label={`Guests at ${info.id}`}>
           {here.map((g) => (

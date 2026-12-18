@@ -335,6 +335,13 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(publishedMap).toContainText('Live for ushers')
   await expect(previewMap).toContainText('Awaiting publication')
   await expect(live).toContainText('395 unchanged')
+  await press(page, 'Changed tables only')
+  for (const map of [publishedMap, previewMap]) {
+    await expect(map.locator('.table.dimmed')).toHaveCount(38)
+    await expect(map.locator('[data-table="T03"]')).not.toHaveClass(/dimmed/)
+    await expect(map.locator('[data-table="T12"]')).not.toHaveClass(/dimmed/)
+  }
+  await press(page, 'Clear filters')
   await filters.getByRole('button', { name: 'Open seats' }).click()
   await expect(publishedMap.locator('.table.dimmed')).toHaveCount(39)
   await expect(previewMap.locator('.table.dimmed')).toHaveCount(40)
@@ -448,6 +455,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await press(page, 'Replan & Compare')
   await press(page, 'Publish v2')
   await expect(page.getByText('Published v2 · 400 guests')).toBeVisible()
+  await expect(page.getByText('Plan v2 published. Ushers can find 400 guests now.')).toBeVisible()
   const second = await roster(2)
   expect(second.trim().split('\n')).toHaveLength(401)
   await page.reload()
