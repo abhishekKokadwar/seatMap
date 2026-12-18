@@ -60,6 +60,10 @@ def client():
     """Bedrock with a client-side fallback if the main model declines."""
     return anthropic.AnthropicBedrockMantle(
         aws_region=REGION,
+        # One request within the 120s Lambda window. The SDK default estimates
+        # time from max_tokens and rejects large output budgets before sending.
+        timeout=100.0,
+        max_retries=0,
         middleware=[anthropic.BetaRefusalFallbackMiddleware([{"model": FALLBACK_MODEL}])],
     )
 
