@@ -1981,7 +1981,11 @@ dialog.rsvp-drawer {
 }
 .review-actions button { flex: 1; padding-inline: 8px; }
 @media (min-width: 1081px) {
-  .panel:has(.review-actions) { scroll-padding-bottom: 88px; }
+  .panel:has(> .review-actions, > .button.primary) {
+    min-height: max(0px, 100dvh - var(--bar) - 74px);
+    scroll-padding-bottom: 110px;
+  }
+  .panel > .review-actions, .panel > .button.primary { margin-top: auto; }
   .review-actions {
     position: sticky;
     bottom: 0;
@@ -2008,7 +2012,8 @@ dialog.rsvp-drawer {
   }
   .step-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   .toast-area { bottom: calc(86px + env(safe-area-inset-bottom)); }
-  html { scroll-padding-bottom: 100px; }
+  html:has(.step-page) { scroll-padding-block: 160px 110px; }
+  .guest-list { max-height: clamp(180px, 100dvh - 280px, 70dvh); }
   .review-actions button { font-size: 14px; white-space: normal; min-height: 48px; }
 
 }
@@ -2017,6 +2022,7 @@ dialog.rsvp-drawer {
 .step-progress { position: absolute; top: -20px; right: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
 @media (max-width: 680px) {
   .steps { position: sticky; }
+  html:has(.step-page) { scroll-padding-top: 116px; }
   .step-progress { position: static; display: block; text-align: center; background: var(--bg); }
 }
 
