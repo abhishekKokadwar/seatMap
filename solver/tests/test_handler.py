@@ -123,3 +123,19 @@ def test_repair_requires_nonempty_previous_ids(previous):
     result = roundtrip(EXAMPLE | {"previous": previous})
     assert result["status"] == "invalid"
     assert "previous" in result["messages"][0]
+
+
+def test_lock_survives_generation_and_repair_even_when_a_move_would_improve_preferences():
+    payload = {
+        "guests": [{"id": "a", "prefers_warm": True}],
+        "tables": [{"id": "cold", "seats": 1}, {"id": "warm", "seats": 2, "warm": True}],
+        "locks": {"a": "cold"},
+    }
+    first = roundtrip(payload)
+    assert first["assignment"] == {"a": "cold"}
+    payload["guests"].append({"id": "b", "needs_warm": True})
+    repaired = roundtrip(payload | {"previous": first["assignment"]})
+    assert repaired["assignment"] == {"a": "cold", "b": "warm"}
+    assert repaired["penalty"] == 1
+    blocked = roundtrip(payload | {"previous": first["assignment"], "together": [["a", "b"]]})
+    assert blocked["status"] == "infeasible" and blocked["assignment"] == {}
