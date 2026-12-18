@@ -72,7 +72,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
             }}
           />
         </label>
-        <PhotoReader text={text} onText={setText} />
+        {import.meta.env.VITE_BEDROCK_IMPORT === 'true' && <PhotoReader text={text} onText={setText} />}
 
         {text.trim() && (
           <section className="import-preview" aria-live="polite">

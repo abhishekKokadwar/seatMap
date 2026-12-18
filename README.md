@@ -96,3 +96,8 @@ Test the deployed workflow. CI runs these tests on `main` with a short-lived AWS
 ```sh
 SEATMAP_STACK=seatmap .venv/Scripts/python -m pytest tests/test_workflow_aws.py
 ```
+
+
+### Optional Bedrock import
+
+Set `VITE_BEDROCK_IMPORT=true` at frontend build time only after a live import returns the expected guests and needs. The default keeps photo reading and text cleanup hidden. Pasted rows and CSV uploads work locally either way. This switch controls visibility only. API authorization still applies.
