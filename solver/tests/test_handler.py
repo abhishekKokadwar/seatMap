@@ -7,6 +7,7 @@ import pytest
 
 from api.seatmap_core.budget import MAX_TIME_LIMIT
 from handler import handler, parse
+from seating.domain import Result
 
 EXAMPLE = json.loads((Path(__file__).parent / "data" / "worked_example.json").read_text())
 
@@ -150,3 +151,30 @@ def test_invalid_time_limits_are_rejected(given):
 
 def test_handler_uses_api_default():
     assert parse({"guests": [], "tables": []})[1] == 10
+
+
+@pytest.mark.parametrize("operation", ["solve", "repair"])
+@pytest.mark.parametrize("status", ["feasible", "optimal"])
+@pytest.mark.parametrize("assignment", [{}, {"a": "T1"}], ids=["empty", "partial"])
+def test_success_requires_a_seat_for_every_guest(monkeypatch, operation, status, assignment):
+    payload = {"guests": [{"id": "a"}, {"id": "b"}], "tables": [{"id": "T1", "seats": 2}]}
+    if operation == "repair":
+        payload["previous"] = {"a": "T1"}
+    monkeypatch.setattr(f"handler.{operation}", lambda *_: Result(status, assignment, penalty=0))
+    with pytest.raises(RuntimeError, match="H1 b: not seated"):
+        handler(payload)
+
+
+@pytest.mark.parametrize("status", ["unknown", "infeasible"])
+def test_unsuccessful_run_can_return_an_empty_assignment(monkeypatch, status):
+    monkeypatch.setattr("handler.solve", lambda *_: Result(status, messages=["No seating"]))
+    response = roundtrip(EXAMPLE)
+    assert response["status"] == status
+    assert response["messages"] == ["No seating"]
+    assert response["assignment"] == {}
+
+
+def test_empty_guest_list_requires_no_assignments():
+    response = roundtrip({"guests": [], "tables": []})
+    assert response["status"] == "optimal"
+    assert response["assignment"] == {}

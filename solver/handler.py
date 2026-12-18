@@ -24,9 +24,10 @@ def handler(payload: dict, context=None) -> dict:
     except ValueError as e:
         return {"status": "invalid", "assignment": {}, "penalty": None, "messages": [str(e)]}
 
-    if broken := violations(event, result.assignment) if result.assignment else []:
-        # The solver promised a valid seating; never hand back one that is not.
-        raise RuntimeError(f"solver returned an invalid seating: {broken[:5]}")
+    if result.status in ("feasible", "optimal") or result.assignment:
+        broken = violations(event, result.assignment)
+        if broken:
+            raise RuntimeError(f"solver returned an invalid seating: {broken[:5]}")
     response = {
         "status": result.status,
         "assignment": result.assignment,
