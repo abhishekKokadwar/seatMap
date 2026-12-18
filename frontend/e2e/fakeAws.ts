@@ -74,7 +74,7 @@ export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 
           return reply(route, 409, { error: 'Generate current seating' })
         publications.set(id, {
           version: version + 1,
-          guests: stored.event.guests.map(({ id, name }) => ({ id, name })),
+          guests: stored.event.guests.map(({ id, name, wheelchair }) => ({ id, name, wheelchair })),
           assignment: { ...stored.event.seating.assignment },
         })
       }
