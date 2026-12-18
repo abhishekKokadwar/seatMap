@@ -10,6 +10,6 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
-    env: { VITE_API_URL: 'https://api.seatmap.test', VITE_COGNITO_CLIENT_ID: 'test-client' }, // never the real API
+    env: { VITE_API_URL: 'https://api.seatmap.test', VITE_COGNITO_CLIENT_ID: 'test-client', VITE_BEDROCK_IMPORT: 'true' }, // never the real API
   },
 })
