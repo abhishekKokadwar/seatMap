@@ -145,6 +145,7 @@ def test_event_ids_are_checked(call):
 PUBLISH = "POST /events/{id}/published"
 ROSTER = "GET /events/{id}/published"
 SEATED = EVENT | {
+    "tables": [{"id": t, "seats": 2, "warm": True} for t in ("T01", "T02")],
     "guests": [{"id": "a", "name": "Nani", "needs_warm": True}],
     "seating": {"status": "optimal", "stale": False, "assignment": {"a": "T01"}},
 }
@@ -193,3 +194,24 @@ def test_publish_repair_checks_both_revision_and_publication(call):
     for version in (1, 2):
         assert call(PUBLISH, "e1", {"rev": 3, "baseVersion": version})[0] == 409
     assert call(ROSTER, "e1")[1] == result
+
+
+def test_overcapacity_repair_preserves_published_snapshot(call):
+    save(call, event=SEATED)
+    status, original = call(PUBLISH, "e1", {"rev": 1})
+    assert status == 200
+    guests = SEATED["guests"] + [{"id": g, "name": g} for g in ("b", "c")]
+    seating = SEATED["seating"] | {"baseVersion": 1, "assignment": {g["id"]: "T01" for g in guests}}
+    save(call, rev=1, event=SEATED | {"guests": guests, "seating": seating})
+    status, error = call(PUBLISH, "e1", {"rev": 2, "baseVersion": 1})
+    assert status == 409 and "H2 T01" in error["error"]
+    assert call(ROSTER, "e1") == (200, original)
+
+
+@pytest.mark.parametrize(("warm", "reason"), [(False, "H4"), ("false", "tables[0].warm")])
+def test_publication_rechecks_warmth_and_field_types(call, warm, reason):
+    event = SEATED | {"tables": [{"id": "T01", "seats": 1, "warm": warm}]}
+    save(call, event=event)
+    status, error = call(PUBLISH, "e1", {"rev": 1})
+    assert status == 409 and reason in error["error"]
+    assert call(ROSTER, "e1")[1]["publication"] is None

@@ -11,6 +11,9 @@ from datetime import date
 import boto3
 from botocore.exceptions import ClientError
 from errors import BadRequest
+from seatmap_core.check import violations
+from seatmap_core.domain import validate
+from seatmap_core.input import parse_event
 
 MAX_EVENT_BYTES = 350 * 1024  # DynamoDB items stop at 400 KB
 SUMMARY = ("name", "date", "venue", "guests", "tables", "seated")
@@ -173,6 +176,13 @@ def publish(owner: str, event_id: str, body: dict) -> dict:
         or any(not isinstance(t, str) or t not in tables for t in assignment.values())
     ):
         raise BadRequest("Every guest needs an assigned table before publishing.", 409)
+    try:
+        domain_event = parse_event(event)
+        validate(domain_event)
+    except ValueError as exc:
+        raise BadRequest(str(exc), 409) from exc
+    if problems := violations(domain_event, assignment):
+        raise BadRequest(f"Cannot publish: {problems[0]}", 409)
     publication = {
         "version": base + 1,
         "guests": [{"id": g["id"], "name": g["name"]} for g in guests],
