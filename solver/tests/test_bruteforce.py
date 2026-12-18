@@ -6,7 +6,7 @@ import random
 import pytest
 
 from seating.check import penalty, violations
-from seating.domain import Event, Guest, Table
+from seating.domain import Event, Guest, Table, Weights
 from seating.model import solve
 
 
@@ -42,6 +42,11 @@ def random_event(seed: int) -> Event:
         together=[tuple(r.sample(ids, 2)) for _ in range(r.randint(0, 1))],
         apart=[tuple(r.sample(ids, 2)) for _ in range(r.randint(0, 2))],
         locks={r.choice(ids): r.choice(tables).id} if r.random() < 0.2 else {},
+        relations=[
+            (*r.sample(ids, 2), r.choice(("close", "knows", "avoid")))
+            for _ in range(r.randint(0, 3))
+        ],
+        weights=Weights(*(r.randint(0, 6) for _ in range(6))) if r.random() < 0.5 else Weights(),
     )
 
 
@@ -68,6 +73,7 @@ def test_solver_matches_exhaustive_search(seed):
         assert result.status == "optimal"
         assert violations(event, result.assignment) == []
         assert result.penalty == expected
+        assert result.bound == expected  # optimal, so the proven bound is tight
 
 
 @pytest.mark.parametrize("seed", range(100))

@@ -17,7 +17,7 @@ ABC = [Guest(i, name=i.upper()) for i in "abc"]
         (Event(ABC, T, together=[("a", "b"), ("b", "c")]), "this group together: A, B, C"),
         (Event(ABC, T, together=[("a", "b")], locks={"a": "T1", "b": "T2"}), "group together"),
         # passes every precheck, only the solver can prove it
-        (Event(ABC, T, apart=[("a", "b"), ("b", "c"), ("a", "c")]), "No seating satisfies"),
+        (Event(ABC, T, apart=[("a", "b"), ("b", "c"), ("a", "c")]), "A and B must sit apart"),
     ],
 )
 def test_infeasible_is_explained(event, text):
