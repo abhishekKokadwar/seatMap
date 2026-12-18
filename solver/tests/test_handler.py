@@ -85,3 +85,41 @@ def test_real_repair_of_the_published_demo():
     blocked = roundtrip(payload | {"guests": guests, "previous": after})
     assert blocked["status"] == "infeasible" and blocked["assignment"] == {}
     assert any("wheelchair" in message for message in blocked["messages"])
+
+
+@pytest.mark.parametrize("repair", [False, True])
+@pytest.mark.parametrize(
+    ("kind", "field", "value"),
+    [
+        ("tables", "warm", "false"),
+        ("tables", "seats", "2"),
+        ("tables", "seats", True),
+        ("tables", "seats", -1),
+        ("tables", "wheelchair_spaces", 1.5),
+        ("tables", "accessible", 0),
+        ("tables", "draughty", None),
+        ("tables", "id", " "),
+        ("guests", "wheelchair", 1),
+        ("guests", "needs_warm", "false"),
+        ("guests", "needs_accessible", []),
+        ("guests", "needs_draught_free", 0),
+        ("guests", "prefers_warm", "yes"),
+        ("guests", "id", 5),
+    ],
+)
+def test_invalid_field_is_named_before_generation_or_repair(kind, field, value, repair):
+    payload = {"guests": [{"id": "a"}], "tables": [{"id": "t", "seats": 2}]}
+    payload[kind][0][field] = value
+    if repair:
+        payload["previous"] = {"a": "t"}
+    result = roundtrip(payload)
+    assert result["status"] == "invalid"
+    assert result["assignment"] == {}
+    assert f"{kind}[0].{field}" in result["messages"][0]
+
+
+@pytest.mark.parametrize("previous", [{"": "T1"}, {"a": "  "}])
+def test_repair_requires_nonempty_previous_ids(previous):
+    result = roundtrip(EXAMPLE | {"previous": previous})
+    assert result["status"] == "invalid"
+    assert "previous" in result["messages"][0]

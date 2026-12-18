@@ -15,7 +15,8 @@ def repair(event: Event, previous: dict[str, str], time_limit: float = 20) -> Re
     deadline = time.monotonic() + time_limit
     validate(event)
     if not isinstance(previous, dict) or not all(
-        isinstance(g, str) and isinstance(t, str) for g, t in previous.items()
+        isinstance(g, str) and g.strip() and isinstance(t, str) and t.strip()
+        for g, t in previous.items()
     ):
         raise ValueError("previous must map guest IDs to table IDs")
     if problems := precheck(event):
