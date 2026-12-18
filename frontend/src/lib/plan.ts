@@ -1,3 +1,4 @@
+import { searchGuests } from './search'
 import type { Assignment, Guest, Table } from './event'
 
 export type Move = { id: string; from: string; to: string }
@@ -78,8 +79,7 @@ export function rosterCsv(assignment: Assignment, guests: Pick<Guest, 'id' | 'na
 export function findGuests<T extends Pick<Guest, 'id' | 'name'>>(query: string, guests: T[], assignment: Assignment, limit = 5) {
   const q = query.trim().toLowerCase()
   if (!q) return []
-  return guests
-    .filter((g) => g.id in assignment && g.name.toLowerCase().includes(q))
+  return searchGuests(q, guests.filter((g) => g.id in assignment))
     .slice(0, limit)
     .map((g) => ({ guest: g, table: assignment[g.id] }))
 }

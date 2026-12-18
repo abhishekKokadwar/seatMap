@@ -1,3 +1,4 @@
+import { useRemembered } from '../lib/navigation'
 import { CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { GuestChanges } from '../components/GuestChanges'
@@ -38,14 +39,14 @@ function watchComparisonSpace(update: () => void) {
 
 export function SeatingStep({ eventId, savedRev, update, event, run, generate, base }: Props) {
   const { plan, loading, error, retry, publish } = usePublication(eventId)
-  const [selectedFilters, setFilters] = useState<ReadonlySet<TableFilter>>(() => new Set())
+  const [selectedFilters, setFilters] = useRemembered<ReadonlySet<TableFilter>>('tableFilters', new Set())
   const [addingGuests, setAddingGuests] = useState(false)
   const [overview, setOverview] = useState(false)
   const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
   const wide = useSyncExternalStore(watchComparisonSpace, hasComparisonSpace)
   const [changeId, setChangeId] = useState<string | null>(null)
   const { seating, guests, tables } = event
-  const [manualTable, setManualTable] = useState<string | null>(null)
+  const [manualTable, setManualTable] = useRemembered<string | null>('inspectedTable', null)
   const [guestId, setGuestId] = useState<string | null>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const [hallBox, width] = useHallWidth()
