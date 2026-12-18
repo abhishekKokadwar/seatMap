@@ -96,3 +96,24 @@ it.each([true, false, undefined])('uses the published wheelchair flag %s indepen
   await user.click(seats)
   expect(table.classList.contains('dimmed')).toBe(!wheelchair)
 })
+
+it('keeps the published version visible while a replan runs and offers retry on failure', async () => {
+  const guest = newGuest('Maya')
+  const event = { ...newEvent({ name: 'Wedding', date: '', venue: '' }), guests: [guest] }
+  const generate = vi.fn()
+  const props = { event, eventId: 'event', savedRev: 1, generate, update: vi.fn(), base: '' }
+  vi.mocked(usePublication).mockReturnValue({
+    plan: { version: 4, guests: [guest], assignment: { [guest.id]: 'T01' } },
+    loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  const { rerender } = render(<SeatingStep {...props} run={{ state: 'idle' }} />)
+  const live = screen.getByRole('region', { name: 'Published plan' })
+  expect(live).toHaveTextContent('Published v4')
+  await userEvent.click(within(live).getByRole('button', { name: 'Replan & Compare' }))
+  expect(generate).toHaveBeenCalledWith(4)
+  rerender(<SeatingStep {...props} run={{ state: 'solving', started: Date.now() }} />)
+  expect(within(live).getByRole('button', { name: 'Late RSVP' })).toBeDisabled()
+  rerender(<SeatingStep {...props} run={{ state: 'failed', message: 'Timed out' }} />)
+  expect(live).toHaveTextContent('Published v4')
+  expect(within(live).getByRole('button', { name: 'Retry' })).toBeEnabled()
+})
