@@ -74,6 +74,15 @@
   cursor: pointer;
 }
 
+.table.dimmed {
+  opacity: 0.35;
+}
+
+.table.dimmed:hover,
+.table.dimmed:focus-visible {
+  opacity: 0.8;
+}
+
 .halo {
   fill: transparent;
   stroke: transparent;
