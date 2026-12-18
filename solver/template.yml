@@ -17,7 +17,7 @@ Parameters:
     Description: MB per solver Lambda. 10240 gives 6 vCPUs, if the account's quota allows it
   PortfolioSize:
     Type: Number
-    Default: 4
+    Default: 1
     MinValue: 1
     MaxValue: 8
     Description: Solver Lambdas that search in parallel with different seeds
@@ -166,9 +166,13 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
-              # Check at first deploy: narrow to the exact Mantle action once confirmed.
-              Action: ["bedrock-mantle:*", "bedrock:InvokeModel"]
-              Resource: "*"
+              Action: bedrock-mantle:CreateInference
+              Resource: !Sub arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/default
+              Condition:
+                StringEquals:
+                  bedrock-mantle:Model:
+                    - !Ref BedrockModel
+                    - !Ref BedrockFallbackModel
 
   ImportWorkflow:
     Type: AWS::Serverless::StateMachine
