@@ -89,7 +89,7 @@ test('plan a wedding from an empty event to a saved seating', async ({ page }) =
   await step(page, /Seating/)
   await page.reload()
   await press(page, 'Replan & Compare')
-  await expect(page.getByText('v2 Preview')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Preview map' })).toBeVisible()
   await press(page, 'Wheelchair space available')
   await expect(page.getByText('Published: 0 of 3 tables. Preview: 1 of 3 tables.')).toBeVisible()
   await page.getByRole('radio', { name: 'Published' }).check()
@@ -124,7 +124,7 @@ test('late RSVP on a phone adds guests directly to the preview and keeps v1 live
   await expect(page.getByRole('button', { name: 'Add & Compare' })).toBeDisabled()
   await page.getByLabel(/One guest per line/).fill('Late Guest, Kumar, warm')
   await press(page, 'Add & Compare')
-  await expect(page.getByText('v2 Preview')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Preview map' })).toBeVisible()
   await expect(page.getByTestId('seated')).toHaveText('397 / 397')
   await expect(live).toContainText('396 guests')
   await expect(live).toBeInViewport()
@@ -301,11 +301,20 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(page.locator('.table.dimmed')).toHaveCount(0)
   await press(page, 'Generate seating')
   await press(page, 'Publish plan')
-  await expect(page.getByText('Published v1 · 396 guests')).toBeVisible()
+  const openRoster = async () => {
+    const button = page.getByRole('button', { name: 'Usher roster' })
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await button.click()
+    await expect(page.getByRole('dialog', { name: 'Usher roster' })).toBeVisible()
+  }
   const roster = async (version = 1) => {
+    await openRoster()
+    await expect(page.getByRole('dialog')).toContainText(`Published v${version}`)
     const downloaded = page.waitForEvent('download')
     await press(page, 'Download published roster')
     const file = await downloaded
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
     expect(file.suggestedFilename()).toBe(`seatmap-published-v${version}.csv`)
     return readFile(await file.path(), 'utf8')
   }
@@ -327,21 +336,24 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await page.reload()
   await expect(page.getByTestId('seated')).toHaveText('396 / 400')
   expect(await roster()).toBe(first)
+  await openRoster()
   await page.getByLabel('Find a published guest').fill('Late Four')
   await expect(page.getByText('No matching published guest.')).toBeVisible()
   await page.getByLabel('Find a published guest').fill('Nanni')
   await expect(page.getByRole('region', { name: 'Usher roster' })).toContainText(/Nani\).*T[0-9]+/)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   await press(page, 'Replan & Compare')
   await expect(page.getByRole('alert')).toContainText('Solver timed out.')
-  await press(page, 'Retry')
-  await expect(page.getByText('v2 Preview')).toBeVisible()
+  await press(page, 'Retry replan')
+  await expect(page.getByRole('region', { name: 'Preview map' })).toBeVisible()
   const publishedMap = page.getByRole('region', { name: 'Published map' })
   const previewMap = page.getByRole('region', { name: 'Preview map' })
   await expect(publishedMap).toContainText('Live for ushers')
   await expect(previewMap).toContainText('Awaiting publication')
   await expect(live).toContainText('395 unchanged')
-  await press(page, 'Changed tables only')
+  await press(page, 'Show changes only')
   for (const map of [publishedMap, previewMap]) {
     await expect(map.locator('.table.dimmed')).toHaveCount(38)
     await expect(map.locator('[data-table="T03"]')).not.toHaveClass(/dimmed/)
@@ -375,6 +387,9 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(previewMap).toBeVisible()
   await expect.poll(() => previewMap.locator('.hall-scroll').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await expect(page.getByText('Step 4 of 4')).toBeVisible()
+  await openRoster()
+  await expect(page.getByRole('dialog')).toContainText('Published v1')
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   for (const fraction of [0, 1]) {
     await page.evaluate(f => window.scrollTo(0, document.body.scrollHeight * f), fraction)
     await expect(page.getByRole('button', { name: 'Publish v2' })).toBeInViewport({ ratio: 1 })
@@ -434,7 +449,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(page.locator('[data-table="T12"]')).toHaveClass(/inspected/)
   await expect(page.getByRole('list', { name: 'Guests at T12' }).locator('li.found')).toContainText(movedGuest)
   await page.getByRole('radio', { name: 'Published' }).check()
-  await expect(page.getByRole('heading', { name: 'v1 Published' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Live seating' })).toBeVisible()
   await expect(page.getByTestId('seated')).toHaveText('396 / 396')
   await expect(page.locator('.table.inspected')).toHaveCount(2)
   await filters.getByRole('button', { name: 'Open seats' }).click()
@@ -460,7 +475,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   expect(await roster()).toBe(first)
   await press(page, 'Replan & Compare')
   await press(page, 'Publish v2')
-  await expect(page.getByText('Published v2 · 400 guests')).toBeVisible()
+  await expect(live.getByText('Published v2')).toBeVisible()
   await expect(page.getByText('Plan v2 published. Ushers can find 400 guests now.')).toBeVisible()
   const second = await roster(2)
   expect(second.trim().split('\n')).toHaveLength(401)
@@ -512,7 +527,7 @@ test('table locks persist through reload, generation and repair', async ({ page 
   await step(page, /Seating/)
   await expect(page.getByText(/changed since this plan was made/)).toBeVisible()
   await press(page, 'Replan & Compare')
-  await expect(page.getByText('v2 Preview')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Preview map' })).toBeVisible()
   await lookup('T15')
   await step(page, /Rules/)
   await press(page, /Unlock Kamla/)
@@ -596,4 +611,44 @@ test('large guest list responds to typing and need filters', async ({ page }, te
   const timingPath = testInfo.outputPath('guest-interactions.json')
   await writeFile(timingPath, timings)
   await testInfo.attach('guest-interactions.json', { body: timings, contentType: 'application/json' })
+})
+
+// Measure in the page, excluding Playwright's click scheduling and assertions.
+// Two frames give the browser a paint opportunity after each committed change.
+test('400 guests remain searchable and editable', async ({ page }, testInfo) => {
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await step(page, /Guests/)
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Late One\nLate Two\nLate Three\nLate Four')
+  await press(page, 'Add 4 guests')
+  const rows = page.locator('.guest-list .guest-row')
+  await expect(rows).toHaveCount(400)
+  const times = await page.evaluate(async () => {
+    const input = document.querySelector<HTMLInputElement>('#guest-search')!
+    const button = document.querySelector<HTMLButtonElement>('.guest-row button.need')!
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    const measure = async (action: () => void) => {
+      const start = performance.now()
+      action()
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return Math.round(performance.now() - start)
+    }
+    const search = (value: string) => measure(() => {
+      set.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const selected = button.getAttribute('aria-pressed')
+    const toggle = await measure(() => button.click())
+    if (selected === button.getAttribute('aria-pressed')) throw Error('Guest need did not toggle')
+    const filter = await search('  Late   Four ')
+    const matches = document.querySelectorAll('.guest-list .guest-row').length
+    const restore = await search('')
+    return { toggle, filter, restore, matches }
+  })
+  expect(times.matches).toBe(1)
+  await expect(rows).toHaveCount(400)
+  await testInfo.attach('guest-feedback-ms', { body: JSON.stringify(times), contentType: 'application/json' })
+  console.log('400-guest feedback (ms)', times)
 })

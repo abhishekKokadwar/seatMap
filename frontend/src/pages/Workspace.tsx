@@ -59,7 +59,7 @@ export function Workspace({ id, step }: { id: string; step?: string }) {
       <main className="page">
         <div className="notice error" role="alert">
           <p>{error}</p>
-          <button type="button" className="secondary small" onClick={reload}>Try again</button>
+          <button type="button" className="secondary small" onClick={reload}>Reload event</button>
           <a href="#/">All events</a>
         </div>
       </main>
@@ -125,10 +125,10 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
     <>
       <div className="event-bar">
         <div className="event-head">
-          <a className="button secondary small back" href="#/"><ArrowLeft size={20} aria-hidden /> <span>All events</span></a>
+          <a className="back" title="All events" href="#/"><ArrowLeft size={17} aria-hidden /> <span>All events</span></a>
           <div className="event-title">
-            <h1>{event.name}</h1>
-            <button type="button" className="icon-button" aria-label="Edit event details" onClick={() => setEditing(true)}>
+            <h1 title={event.name}>{event.name}</h1>
+            <button type="button" className="icon-button" title="Edit event details" aria-label="Edit event details" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden />
             </button>
           </div>
@@ -137,7 +137,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         </div>
 
         <nav className="steps" aria-label="Event steps">
-          <span className="step-progress">Step {STEPS.findIndex((item) => item.key === step) + 1} of {STEPS.length}</span>
+          <span className="step-progress">Step {STEPS.findIndex((item) => item.key === step) + 1} of {STEPS.length} <b>{STEPS.find(item => item.key === step)?.label}</b></span>
           <ol>
             {STEPS.map(({ key, label, icon: Icon }) => (
               <li key={key}>
@@ -214,7 +214,7 @@ function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () => void 
       {state === 'failed' && (
         <>
           <CloudAlert size={16} aria-hidden /> Not saved
-          <button type="button" className="link" onClick={onRetry}>Retry</button>
+          <button type="button" className="link" onClick={onRetry}>Retry saving</button>
         </>
       )}
     </p>

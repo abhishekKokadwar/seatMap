@@ -19,9 +19,11 @@ export default function App() {
       </Suspense>
     )
   if (!username) return <SignIn />
+  if (page === 'events' && id)
+    return <div className="app planner"><Workspace key={id} id={id} step={step} /></div>
   return (
     <Shell username={username}>
-      {page === 'events' && id ? <Workspace key={id} id={id} step={step} /> : <Events />}
+      <Events />
     </Shell>
   )
 }

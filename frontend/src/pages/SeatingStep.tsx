@@ -6,7 +6,7 @@ import { ImportDialog } from '../components/ImportDialog'
 import { GuestPicker } from '../components/GuestPicker'
 import { Hall, HallLegend } from '../components/Hall'
 import { Quality } from '../components/Quality'
-import { Spinner } from '../components/ui'
+import { Dialog, Spinner } from '../components/ui'
 import { usePublication } from '../lib/usePublication'
 import { PublishedRoster } from '../components/PublishedRoster'
 import { places, sameSolverInput, wishes, type Assignment, type Guest, type WeddingEvent } from '../lib/event'
@@ -42,6 +42,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const { plan, loading, error, retry, publish, confirmed } = usePublication(eventId)
   const [selectedFilters, setFilters] = useRemembered<ReadonlySet<TableFilter>>('tableFilters', new Set())
   const [onlyChanges, setOnlyChanges] = useState(false)
+  const [rosterOpen, setRosterOpen] = useState(false)
   const [addingGuests, setAddingGuests] = useState(false)
   const [reviewed, setReviewed] = useRemembered('reviewedPreview', false)
   const [overview, setOverview] = useState(false)
@@ -183,6 +184,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <strong>Published v{plan.version}</strong>
             <span>Live for ushers &middot; {plan.guests.length} {plan.guests.length === 1 ? 'guest' : 'guests'}</span>
           </div>
+          <button type="button" className="secondary small open-roster" aria-haspopup="dialog" onClick={() => setRosterOpen(true)}>
+            <Users size={16} aria-hidden /> Usher roster
+          </button>
           {changes && <div className="change-counts" aria-label="Seating changes">
             <span>+{changes.added.length} new</span>
             <span>{changes.moved.length} moved</span>
@@ -190,6 +194,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <span>{unchanged} unchanged</span>
           </div>}
         </section>
+      )}
+      {rosterOpen && plan && (
+        <Dialog title="Usher roster" drawer onClose={() => setRosterOpen(false)}>
+          <PublishedRoster key={plan.version} plan={plan} />
+        </Dialog>
       )}
       {addingGuests && plan && (
         <ImportDialog existing={guests} onClose={() => setAddingGuests(false)} onImport={addGuests}
@@ -199,11 +208,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             startPlan()
           } }} />
       )}
-    <div className={preview ? "split comparing" : "split"}
+    <div className={preview ? "split comparing" : "split"} data-changes-only={changedOnly}
       onClickCapture={reveal ? () => setReviewed(true) : undefined}>
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
-          <h2 id="plan-title">{preview ? (publishedView ? `v${plan.version} Published` : `v${plan.version + 1} Preview`) : 'Seating plan'}</h2>
+          <h2 id="plan-title">{preview ? comparing ? 'Compare seating' : publishedView ? 'Live seating' : 'Proposed seating' : 'Seating plan'}</h2>
           {(inspectedTables.length > 0 || focus.length > 0) && !locatedTable && !matches && (
             <button className="ghost small" type="button" onClick={() => setOverview(!overview)}>
               {overview ? 'Zoom to changes' : 'Show whole hall'}
@@ -240,7 +249,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             ))}
             {preview && focus.length > 0 && (
               <button type="button" className="pill" aria-pressed={changedOnly} onClick={() => setOnlyChanges(!changedOnly)}>
-                {changedOnly && <Check size={15} aria-hidden />} Changed tables only
+                {changedOnly && <Check size={15} aria-hidden />} Show changes only
               </button>
             )}
             {matches && <button className="ghost small" type="button" onClick={() => {
@@ -265,7 +274,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
         <div className={comparing ? 'plan-pair' : undefined}>
           {comparing && plan && (
             <section className="plan-pane live" aria-label="Published map">
-              <header><strong>Published v{plan.version}</strong><span>Live for ushers &middot; {plan.guests.length} guests</span></header>
+              <header><strong>Live for ushers</strong><span>Published v{plan.version} &middot; {plan.guests.length} guests</span></header>
               <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
                 assignment={plan.assignment} focus={camera} reveal={reveal}
                 matchingTables={publishedMatches}
@@ -276,8 +285,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           )}
           <div ref={setMap} aria-label={preview ? (publishedView ? 'Published map' : 'Preview map') : undefined}
             role={preview ? 'region' : undefined} className={preview ? 'plan-pane ' + (publishedView ? 'live' : 'draft') : undefined}>
-            {preview && <header><strong>{publishedView ? 'Published' : 'Preview'} v{plan.version + (publishedView ? 0 : 1)}</strong>
-              <span>{publishedView ? 'Live for ushers' : 'Awaiting publication'} &middot; {seated} guests</span></header>}
+            {preview && <header><strong>{publishedView ? 'Live for ushers' : 'Awaiting publication'}</strong>
+              <span>{publishedView ? 'Published' : 'Preview'} v{plan.version + (publishedView ? 0 : 1)} &middot; {seated} guests</span></header>}
           <Hall
             zoomable={!wide}
             width={width}
@@ -310,7 +319,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       <aside className="panel">
         <dl className="stats two">
           <div><dt>guests seated</dt><dd data-testid="seated">{`${seated} / ${shownGuests.length}`}</dd></div>
-          <div><dt>seats available</dt><dd data-testid="available">{places(tables) - seated}</dd></div>
+          <div><dt>{places(tables) - seated === 1 ? 'seat available' : 'seats available'}</dt><dd data-testid="available">{places(tables) - seated}</dd></div>
         </dl>
 
         {error && (
@@ -372,23 +381,25 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               marker?.focus({ preventScroll: true })
             } : undefined} />
         )}
-        {plan && <PublishedRoster key={plan.version} plan={plan} />}
         {plan && !preview && (
           <footer className="review-actions">
+            {(solving || error || loading || !guests.length) && (
+              <small>{solving ? 'Finding seats now.' : error ? 'Check the published roster again to continue.' : loading ? 'Checking the published roster...' : 'Add a guest before replanning.'}</small>
+            )}
             <button type="button" className="secondary small" disabled={solving || loading || !!error}
               onClick={() => setAddingGuests(true)}>
               <UserPlus size={17} aria-hidden /> Late RSVP
             </button>
             <button type="button" className="primary small" disabled={solving || loading || !!error || !guests.length}
               onClick={startPlan}>
-              <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry' : 'Replan & Compare'}
+              <RefreshCw size={16} aria-hidden /> {run.state === 'failed' ? 'Retry replan' : 'Replan & Compare'}
             </button>
           </footer>
         )}
         {preview && (
           <footer className="review-actions">
             {publishHint && <small id="publish-hint">{publishHint}</small>}
-            <button type="button" className="secondary" disabled={loading} onClick={discard}>Discard preview</button>
+            <button type="button" className="ghost discard" disabled={loading} onClick={discard}>Discard preview</button>
             <button type="button" className="primary" aria-describedby={publishHint ? 'publish-hint' : undefined} disabled={!!publishHint}
               onClick={() => publish(savedRev)}>Publish v{plan.version + 1}</button>
           </footer>
@@ -400,7 +411,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               <button type="button" className="primary"
                 disabled={loading || !!error}
                 onClick={startPlan}>
-                {run.state === 'failed' ? 'Retry' : seating
+                {run.state === 'failed' ? 'Retry generation' : seating
                   ? <><RefreshCw size={18} aria-hidden /> Generate again</>
                   : <><Sparkles size={18} aria-hidden /> Generate seating</>}
               </button>
@@ -424,7 +435,7 @@ function Solving({ started, guests }: { started: number; guests: number }) {
   return (
     <section className="card moment" role="status">
       <h2><Spinner /> Finding seats for {guests} guests</h2>
-      <p className="muted">Several solvers are searching in parallel on AWS. Every answer is checked before you see it.</p>
+      <p className="muted">AWS is checking the seating against your rules and guest needs.</p>
       <div className="bar indeterminate"><span /></div>
       <p className="muted small-text" aria-hidden>{Math.max(0, Math.round((now - started) / 1000))} s</p>
     </section>

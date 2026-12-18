@@ -54,7 +54,7 @@ it('shows a departed guest in the published roster and keeps that table highligh
     event={{ ...event, guests: [newGuest('Isha Patel')], seating: {
       assignment: {}, baseVersion: 1, seconds: 0, stale: false, status: 'feasible',
     } }} />)
-  await user.click(screen.getByRole('button', { name: 'Changed tables only' }))
+  await user.click(screen.getByRole('button', { name: 'Show changes only' }))
   expect(screen.getByRole('button', { name: /^T04:/ })).not.toHaveClass('dimmed')
   expect(screen.getByRole('button', { name: /^T01:/ })).toHaveClass('dimmed')
   await user.click(screen.getByRole('button', { name: /Maya Shah.*Departed from T04/ }))
@@ -121,5 +121,5 @@ it('keeps the published version visible while a replan runs and offers retry on 
   expect(screen.getByRole('button', { name: 'Late RSVP' })).toBeDisabled()
   rerender(<SeatingStep {...props} run={{ state: 'failed', message: 'Timed out' }} />)
   expect(live).toHaveTextContent('Published v4')
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Retry replan' })).toBeEnabled()
 })
