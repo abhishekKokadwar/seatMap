@@ -1717,7 +1717,8 @@ dialog::backdrop {
     display: none;
   }
 
-  .guest-list { padding: 3px; }
+  /* Keep browser scroll anchoring from moving the saved offset as cards render. */
+  .guest-list { padding: 3px; overflow-anchor: none; }
   .guest-list .guest-row {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
@@ -1725,7 +1726,8 @@ dialog::backdrop {
     margin-bottom: 12px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    contain-intrinsic-size: auto 230px;
+    /* Include the border and padding in the estimated border-box height. */
+    contain-intrinsic-height: auto 222px;
   }
   .guest-row .mobile-caption { display: block; font-size: 13px; line-height: 1.25; }
   .guest-row .row-field { grid-column: span 3; }
