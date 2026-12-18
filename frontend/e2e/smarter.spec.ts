@@ -64,3 +64,23 @@ test('who knows whom is saved and sent to the solver', async ({ page }) => {
     expect.objectContaining({ kind: 'close' }),
   ])
 })
+
+test('same-name guests keep distinct needs after explicit review', async ({ page }) => {
+  await fakeAws(page)
+  await newEventWithGuests(page)
+  await press(page, 'Paste or upload a list')
+  const rows = page.getByLabel(/One guest per line/)
+  await rows.fill('Raj, Mehta\nRaj, Mehta, wheelchair')
+  const confirm = page.getByLabel('Keep all repeated names as separate guests')
+  const add = page.getByRole('button', { name: 'Add 2 guests' })
+  await expect(add).toBeDisabled()
+  await confirm.check()
+  await rows.fill('Raj, Mehta, warm\nRaj, Mehta, wheelchair')
+  await expect(confirm).not.toBeChecked()
+  await confirm.check()
+  await add.click()
+  const seats = page.getByRole('button', { name: 'Wheelchair: Raj' })
+  await expect(seats).toHaveCount(2)
+  await expect(seats.nth(0)).toHaveAttribute('aria-pressed', 'false')
+  await expect(seats.nth(1)).toHaveAttribute('aria-pressed', 'true')
+})

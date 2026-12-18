@@ -35,10 +35,12 @@ describe('parseGuests', () => {
     expect(read('\uFEFFname,family\n"Mehta, Raj ""RJ""",Mehta')).toEqual([['Mehta, Raj "RJ"', 'Mehta', '']])
   })
 
-  it('skips people already listed and reports words it does not know', () => {
+  it('retains people already listed and reports words it does not know', () => {
     const { guests: existing } = parseGuests('Raj, Mehta')
-    const found = parseGuests('raj, mehta\nAsha, Mehta, vegan\nAsha, Mehta', existing)
-    expect(found.guests.map((g) => g.name)).toEqual(['Asha'])
+    const found = parseGuests('raj, mehta\nAsha, Mehta, vegan\nAsha, Mehta, wheelchair', existing)
+    expect(found.guests.map((g) => g.name)).toEqual(['raj', 'Asha', 'Asha'])
+    expect(found.guests[1].id).not.toEqual(found.guests[2].id)
+    expect(found.guests.map(g => g.wheelchair)).toEqual([false, false, true])
     expect([found.duplicates, found.unknown]).toEqual([2, ['vegan']])
   })
 })

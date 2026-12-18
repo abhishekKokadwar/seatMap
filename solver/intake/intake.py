@@ -21,7 +21,7 @@ MAX_GUESTS = 1000
 PROMPT = """This is a wedding guest list, as a photo of a handwritten or printed list, a \
 screenshot, or text pasted from a chat or spreadsheet. List every guest who will attend.
 
-- One entry per person. "Sharma family (4)" with no names becomes "Sharma 1" to "Sharma 4".
+- One entry per person, even for identical names. Keep their needs separate. "Sharma family (4)" with no names becomes "Sharma 1" to "Sharma 4".
 - household: the family or group they arrive with, usually the surname or the line they share; \
 "" when unknown.
 - Needs only when the list says so: wheelchair (uses a wheelchair), needs_accessible (step-free \
@@ -86,14 +86,24 @@ def content(text: str | None, image: dict | None) -> list[dict]:
 
 
 def tidy(found: GuestList) -> dict:
-    """Drop blanks and repeats, and keep only pairs that name two listed guests."""
-    guests, seen = [], set()
+    """Names are display labels. Never infer identity or merge accessibility needs."""
+    guests = []
+    names: dict[str, str] = {}
+    ambiguous = set()
     for g in found.guests:
         name = " ".join(g.name.split())
-        if name and name.casefold() not in seen and len(guests) < MAX_GUESTS:
-            seen.add(name.casefold())
-            guests.append(g.model_dump() | {"name": name, "household": g.household.strip()})
-    names = {g["name"].casefold(): g["name"] for g in guests}
+        if not name:
+            continue
+        if len(guests) >= MAX_GUESTS:
+            raise ValueError("Split the list into smaller groups before importing.")
+        key = name.casefold()
+        if key in names:
+            ambiguous.add(key)
+        names[key] = name
+        guests.append(g.model_dump() | {"name": name, "household": g.household.strip()})
+    for key in ambiguous:
+        del names[key]
+    warnings = ["Repeated names kept separately. Review each person's needs."] if ambiguous else []
     knows, pairs = [], set()
     for p in found.knows:
         a, b = (
@@ -103,7 +113,11 @@ def tidy(found: GuestList) -> dict:
         if a and b and a != b and frozenset((a, b)) not in pairs:
             pairs.add(frozenset((a, b)))
             knows.append({"a": a, "b": b, "kind": p.kind})
-    return {"guests": guests, "knows": knows, "unsure": [u for u in found.unsure if u.strip()][:10]}
+    return {
+        "guests": guests,
+        "knows": knows,
+        "unsure": warnings + [u for u in found.unsure if u.strip()][:10],
+    }
 
 
 def read_list(text: str | None = None, image: dict | None = None, api=None) -> dict:

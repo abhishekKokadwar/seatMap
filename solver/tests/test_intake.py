@@ -27,7 +27,7 @@ LIST = GuestList.model_validate(
         "guests": [
             {"name": "Kamla  Mehta", "household": " Mehta ", "needs_draught_free": True},
             {"name": "Raj Mehta", "household": "Mehta"},
-            {"name": "raj mehta", "household": "Mehta"},
+            {"name": "raj mehta", "household": "Mehta", "wheelchair": True},
             {"name": "   "},
             {"name": "Ravi Iyer", "wheelchair": True},
         ],
@@ -45,11 +45,18 @@ def test_reads_text_and_tidies_the_answer():
     api, messages = fake(LIST)
     result = intake.read_list(text="Kamla Mehta\nRaj Mehta\nRavi Iyer", api=api)
     assert result["status"] == "done"
-    assert [g["name"] for g in result["guests"]] == ["Kamla Mehta", "Raj Mehta", "Ravi Iyer"]
+    assert [g["name"] for g in result["guests"]] == [
+        "Kamla Mehta",
+        "Raj Mehta",
+        "raj mehta",
+        "Ravi Iyer",
+    ]
     assert result["guests"][0]["household"] == "Mehta"
     assert result["guests"][0]["needs_draught_free"] and result["guests"][2]["wheelchair"]
-    assert result["knows"] == [{"a": "Ravi Iyer", "b": "Raj Mehta", "kind": "knows"}]
-    assert result["unsure"] == ["Line 4 is smudged"]
+    assert not result["guests"][1]["wheelchair"]
+    assert result["knows"] == []  # A name alone cannot identify which Raj.
+    assert "Repeated names" in result["unsure"][0]
+    assert result["unsure"][1:] == ["Line 4 is smudged"]
     assert messages.sent["model"] == intake.MODEL
     assert messages.sent["output_format"] is GuestList
     assert messages.sent["output_config"] == {"effort": "low"}
@@ -91,3 +98,8 @@ def test_unreadable_answers_are_explained(stop, output):
 def test_client_targets_bedrock_with_a_fallback():
     c = intake.client()
     assert "bedrock" in str(c.base_url)
+
+
+def test_unique_relationships_are_retained():
+    unique = GuestList(guests=[LIST.guests[1], LIST.guests[-1]], knows=LIST.knows)
+    assert intake.tidy(unique)["knows"] == [{"a": "Ravi Iyer", "b": "Raj Mehta", "kind": "knows"}]
