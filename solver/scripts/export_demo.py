@@ -205,6 +205,17 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
     assert not blocked.assignment
     assert "9 guests need a wheelchair space; the venue has 8." in blocked.messages
 
+    expanded = replace(
+        blocked_event,
+        tables=[
+            replace(t, wheelchair_spaces=t.wheelchair_spaces + 1) if t.id == "T01" else t
+            for t in blocked_event.tables
+        ],
+    )
+    recovered = repair(expanded, v2, time_limit=budget)
+    assert recovered.assignment == {**v2, "n5": "T01"}
+    assert not violations(expanded, recovered.assignment)
+
     # A clash no counting check can see: Dadi must sit with her sister (locked to T03), and
     # must stay apart from a cousin who is also locked to T03.
     cousin = next(g.id for g in plain if v2[g.id] == STAY and g.id not in (sister.id, moved[0]))
@@ -279,6 +290,7 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
             "source": "solver",
         },
         "blocked": {"messages": blocked.messages, "source": "solver"},
+        "recovery": {"table": recovered.assignment["n5"]},
         "clash": {
             "apart": ["n1", cousin],
             "lock": [cousin, STAY],

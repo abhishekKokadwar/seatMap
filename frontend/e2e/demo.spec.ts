@@ -76,6 +76,14 @@ test('a blocked replan leaves the published plan exactly as it was', async ({ pa
 
   await page.getByLabel('Find a guest').fill('Harish Kapoor')
   await expect(page.getByText('No seated guest matches')).toBeVisible()
+  await press(page, 'Add space and retry')
+  await expect(page.getByText('v3 Preview', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('seated')).toHaveText('401 / 401')
+  expect(await publishedRoster(page)).toEqual(before)
+  await press(page, 'Publish v3')
+  expect((await publishedRoster(page)).csv).toBe(expectedRoster({
+    ...scenario.v2.assignment, [scenario.blocked_request]: scenario.recovery.table,
+  }))
 })
 
 test('first reveal gives way to quick navigation and respects reduced motion', async ({ page }) => {

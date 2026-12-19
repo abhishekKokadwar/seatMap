@@ -1,3 +1,4 @@
+import { CapacityRecovery } from '../components/CapacityRecovery'
 import type { Overlay } from '../lib/overlays'
 import { ReplanImpact } from '../components/ReplanImpact'
 import { explainMove } from '../lib/explainMove'
@@ -400,7 +401,13 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             </section>
           ) : (
             <>
-              {blocked && <Blocked messages={blocked} base={base} kept={!!seating} />}
+              {blocked && <Blocked messages={blocked} base={base} kept={!!seating}>
+                <CapacityRecovery event={event} ready={savedRev !== null && !loading && !error && !publishing}
+                  retry={table => {
+                    update(now => ({ ...now, tables: now.tables.map(t => t.id === table.id ? table : t) }))
+                    startPlan()
+                  }} />
+              </Blocked>}
               {run.state === 'failed' && (
                 <section className="card moment failed" role="alert">
                   <h2><TriangleAlert size={20} aria-hidden /> No seating this time</h2>
@@ -506,7 +513,7 @@ function Result({ event }: { event: WeddingEvent }) {
   )
 }
 
-function Blocked({ messages, base, kept }: { messages: string[]; base: string; kept: boolean }) {
+function Blocked({ messages, base, kept, children }: { children: React.ReactNode; messages: string[]; base: string; kept: boolean }) {
   return (
     <section className="card moment blocked" role="alert">
       <h2><CircleAlert size={22} aria-hidden /> These needs can’t all be met</h2>
@@ -518,6 +525,7 @@ function Blocked({ messages, base, kept }: { messages: string[]; base: string; k
       <p>{kept && 'Your last seating plan is unchanged. '} {messages.some((m) => m.includes('wheelchair'))
         ? 'Check the wheelchair spaces with the venue and update the hall before retrying.'
         : 'Review the rules and hall before retrying.'}</p>
+      {children}
       <div className="pills">
         <a className="pill" href={`${base}/hall`}>Change the hall</a>
         <a className="pill" href={`${base}/guests`}>Change guests</a>
