@@ -102,6 +102,17 @@ def test_real_repair_of_the_published_demo():
     assert blocked["status"] == "infeasible" and blocked["assignment"] == {}
     assert any("wheelchair" in message for message in blocked["messages"])
 
+    target = scenario["recovery"]["table"]
+    tables = [
+        t | {"wheelchair_spaces": t["wheelchair_spaces"] + 1} if t["id"] == target else t
+        for t in scenario["tables"]
+    ]
+    recovered = roundtrip(
+        payload | {"guests": guests, "previous": recorded["assignment"], "tables": tables}
+    )
+    assert recovered["assignment"] == recorded["assignment"] | {scenario["blocked_request"]: target}
+    assert recovered["moves"] == recovered["hard_rule_violations"] == 0
+
 
 @pytest.mark.parametrize("repair", [False, True])
 @pytest.mark.parametrize(

@@ -5,6 +5,7 @@ export type Scenario = {
   tables: Table[]
   guests: Guest[]
   late_rsvp: string[]
+  recovery: { table: string }
   blocked_request: string
   /** Friend groups: college, office, neighbours. */
   relations: Relation[]

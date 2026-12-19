@@ -46,3 +46,15 @@ describe('demo flow', () => {
     expect(step(run(...toBlocked), 'restart')).toEqual(initialState())
   })
 })
+
+it('previews the recovered seating before publishing and resets capacity on restart', () => {
+  const blocked = run(...toBlocked)
+  const preview = step(blocked, 'recover')
+  expect(preview.published).toBe(blocked.published)
+  expect(preview.blocked).toBeNull()
+  expect(counters(preview)).toEqual({ seated: 401, confirmed: 401, available: 0 })
+  expect(preview.draft?.assignment).toEqual({ ...blocked.published?.assignment, n5: 'T01' })
+  const live = step(preview, 'publish')
+  expect(live.published).toBe(preview.draft)
+  expect(counters(step(live, 'restart')).available).toBe(400)
+})

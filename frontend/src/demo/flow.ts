@@ -10,9 +10,11 @@ export type Stage =
   | 'rsvp' // late RSVP received, v1 still live
   | 'preview' // v2 previewed, v1 still live
   | 'republished' // v2 live
+  | 'recovered'
+  | 'resolved'
   | 'blocked' // impossible request explained, v2 still live
 
-export type Action = 'generate' | 'publish' | 'rsvp' | 'replan' | 'request-wheelchair' | 'restart'
+export type Action = 'generate' | 'publish' | 'rsvp' | 'replan' | 'request-wheelchair' | 'recover' | 'restart'
 
 export type State = {
   stage: Stage
@@ -32,6 +34,8 @@ const STEP_OF: Record<Stage, number> = {
   preview: 3,
   republished: 4,
   blocked: 4,
+  recovered: 4,
+  resolved: 4,
 }
 
 export const stepOf = (stage: Stage) => STEP_OF[stage]
@@ -71,15 +75,31 @@ export function step(state: State, action: Action, s: Scenario = demo): State {
         confirmed: [...state.confirmed, s.blocked_request],
         blocked: s.blocked.messages,
       }
+    case 'blocked:recover':
+      return {
+        ...state, stage: 'recovered', blocked: null,
+        draft: {
+          version: 3,
+          assignment: { ...state.published!.assignment, [s.blocked_request]: s.recovery.table },
+        },
+      }
+    case 'recovered:publish':
+      return { ...state, stage: 'resolved', published: state.draft, draft: null }
     default:
       return action === 'restart' ? initialState(s) : state
   }
 }
 
+export function hallTables(state: State, s: Scenario = demo) {
+  if (state.stage !== 'recovered' && state.stage !== 'resolved') return s.tables
+  return s.tables.map(t => t.id === s.recovery.table
+    ? { ...t, wheelchair_spaces: t.wheelchair_spaces + 1 } : t)
+}
+
 /** Counters for the plan on screen: the draft when there is one, else the published plan. */
 export function counters(state: State, s: Scenario = demo) {
   const plan = state.draft ?? state.published
-  const seats = s.tables.reduce((n, t) => n + t.seats + t.wheelchair_spaces, 0)
+  const seats = hallTables(state, s).reduce((n, t) => n + t.seats + t.wheelchair_spaces, 0)
   const assigned = plan ? Object.keys(plan.assignment).length : 0
   const seated = plan ? state.confirmed.filter((id) => id in plan.assignment).length : 0
   return { seated, confirmed: state.confirmed.length, available: seats - assigned }

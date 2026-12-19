@@ -4073,6 +4073,9 @@
   "n3",
   "n4"
  ],
+ "recovery": {
+  "table": "T01"
+ },
  "relations": [
   {
    "a": "g188",

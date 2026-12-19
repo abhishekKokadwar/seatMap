@@ -13,7 +13,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { useMemo, useReducer, useState } from 'react'
-import { counters, initialState, step, stepOf, STEPS, type Action, type State } from './flow'
+import { counters, hallTables, initialState, step, stepOf, STEPS, type Action, type State } from './flow'
 import { Hall, HallLegend } from '../components/Hall'
 import { download } from '../lib/download'
 import type { HallSetup } from '../lib/layout'
@@ -57,8 +57,18 @@ const COPY: Record<State['stage'], { title: string; text: string; action?: [Acti
     action: ['request-wheelchair', 'Add wheelchair request'],
   },
   blocked: {
-    title: 'Handled safely',
-    text: 'The replan was blocked and explained. Ushers still see v2, and nobody’s seat moved.',
+    title: 'The venue confirms one more space',
+    text: 'Add a wheelchair space at ' + scenario.recovery.table + ' and check the updated plan before publishing.',
+    action: ['recover', 'Add space and retry'],
+  },
+  recovered: {
+    title: '401 seated, nobody moved',
+    text: 'Harish Kapoor joins ' + scenario.recovery.table + '. Ushers still see v2 until you publish.',
+    action: ['publish', 'Publish v3'],
+  },
+  resolved: {
+    title: 'All 401 guests are on the live roster',
+    text: 'Ushers can now look up Harish Kapoor. All 400 previous assignments are unchanged.',
   },
 }
 
@@ -85,6 +95,7 @@ export default function Demo() {
   const current = stepOf(stage)
   const plan = draft ?? published
   const stats = counters(state)
+  const tables = hallTables(state)
   const changes = useMemo(
     () => (stage === 'preview' && published && draft ? diff(published.assignment, draft.assignment) : null),
     [stage, published, draft],
@@ -107,7 +118,7 @@ export default function Demo() {
         </a>
         <div className="demo-event">
           <h1>Mehta wedding</h1>
-          <p>Winter reception · 40 tables · 400 places</p>
+          <p>Winter reception · 40 tables · {stage === 'recovered' || stage === 'resolved' ? 401 : 400} places</p>
         </div>
         <div className="versions" aria-label="Plan versions">
           {published && (
@@ -149,16 +160,16 @@ export default function Demo() {
             overlay={overlay}
             capacityOnly={!plan}
             setup={setup}
-            tables={scenario.tables}
+            tables={tables}
             guests={scenario.guests}
             assignment={plan?.assignment ?? NOBODY}
             stagger={stage === 'drafted'}
-            arrivals={arrivals}
+            arrivals={stage === 'recovered' ? { [scenario.recovery.table]: 1 } : arrivals}
             moves={moves}
-            focus={focus}
+            focus={stage === 'recovered' ? [scenario.recovery.table] : focus}
             reveal={stage === 'preview' && !reviewed}
           />
-          <HallLegend tables={scenario.tables} overlay={overlay} onChange={setOverlay} also="changed" />
+          <HallLegend tables={tables} overlay={overlay} onChange={setOverlay} also="changed" />
         </section>
 
         <aside className="panel">
@@ -231,7 +242,6 @@ export default function Demo() {
                 <li><Check size={16} aria-hidden /> Ushers still see v{published?.version}</li>
                 <li><Check size={16} aria-hidden /> Nobody’s seat moved</li>
               </ul>
-              <p><strong>Next:</strong> ask the venue to set up one more wheelchair space, then replan.</p>
             </section>
           )}
 
