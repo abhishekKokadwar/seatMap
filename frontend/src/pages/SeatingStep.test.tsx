@@ -155,10 +155,37 @@ it.each([true, false])('explains a move without assuming it was unique (minimum 
     } }} />)
   await user.click(screen.getByRole('button', { name: /Maya.*Why/ }))
   const reason = screen.getByRole('region', { name: 'Why this move?' })
+  expect(document.querySelectorAll('.guest-traveler')).toHaveLength(1)
   expect(reason).toHaveTextContent('Maya must sit apart from Raj')
   expect(reason.textContent?.includes('At least one guest')).toBe(proven)
   await user.click(screen.getByRole('button', { name: 'Back to changes' }))
   expect(reason).not.toBeInTheDocument()
+  expect(document.querySelector('.guest-traveler')).toBeNull()
   await user.click(screen.getByRole('button', { name: /Raj.*Added/ }))
   expect(screen.queryByText('Why this move?')).toBeNull()
+})
+
+it('animates only the inspected guest when several guests move', async () => {
+  const event = newEvent({ name: 'Wedding', date: '', venue: '' }, 20)
+  const maya = newGuest('Maya')
+  const raj = newGuest('Raj')
+  const guests = [maya, raj]
+  const plan = { version: 1, guests, assignment: { [maya.id]: 'T01', [raj.id]: 'T02' } }
+  vi.mocked(usePublication).mockReturnValue({
+    plan, confirmed: null, publishing: false, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  const user = userEvent.setup()
+  render(<SeatingStep eventId="event" savedRev={1} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
+    event={{ ...event, guests, seating: {
+      assignment: { [maya.id]: 'T02', [raj.id]: 'T01' }, baseVersion: 1,
+      seconds: 1, stale: false, status: 'feasible',
+    } }} />)
+  expect(document.querySelectorAll('.move-path')).toHaveLength(2)
+  expect(document.querySelector('.guest-traveler')).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Maya.*Why/ }))
+  const first = document.querySelector('.guest-traveler')
+  expect(first).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Raj.*Why/ }))
+  expect(first).not.toBeInTheDocument()
+  expect(document.querySelectorAll('.guest-traveler')).toHaveLength(1)
 })

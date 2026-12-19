@@ -83,6 +83,26 @@ test('first reveal gives way to quick navigation and respects reduced motion', a
   for (const label of ['Generate seating', 'Publish v1', 'Receive late RSVP', 'Replan']) await press(page, label)
   const arrow = page.locator('.move-path')
   await expect(arrow).toHaveCSS('animation-delay', '0.32s')
+  const traveler = page.locator('.guest-traveler')
+  const route = await traveler.evaluate(el => {
+    const animation = el.getAnimations()[0]
+    animation.pause()
+    const { delay = 0, duration } = animation.effect!.getComputedTiming()
+    function sample(progress: number, table: string) {
+      animation.currentTime = delay + Number(duration) * progress
+      const marker = el.querySelector('circle')!.getScreenCTM()!
+      const target = document.querySelector<SVGGElement>(`[data-table="${table}"]`)!.getScreenCTM()!
+      return Math.hypot(marker.e - target.e, marker.f - target.f)
+    }
+    return [sample(0, 'T03'), sample(0.5, 'T03'), sample(0.999, 'T12')]
+  })
+  expect(route[0]).toBeLessThan(1)
+  expect(route[1]).toBeGreaterThan(5)
+  expect(route[2]).toBeLessThan(1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(traveler).toHaveCSS('animation-name', 'none')
+  await expect(traveler).toHaveCSS('opacity', '0')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await press(page, 'Show whole hall')
   await expect(arrow).toHaveCSS('animation-delay', '0s')
   await expect(page.locator('.camera')).toHaveCSS('transition-duration', '0.18s')
