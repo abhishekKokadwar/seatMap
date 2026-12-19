@@ -35,3 +35,30 @@ it('moves a table with the keyboard without changing solver inputs or assignment
   await user.click(screen.getByRole('button', { name: /T01:/ }))
   expect(screen.getByRole('heading', { name: 'Table T01' })).toBeVisible()
 })
+
+it('updates the overlay while editing and keeps the selection on return to seating', async () => {
+  const user = userEvent.setup()
+  function Editor() {
+    const [event, update] = useState(newEvent({ name: 'Winter', date: '', venue: '' }, 20))
+    return <HallStep event={event} update={update} nextHref="#guests" updateWithUndo={vi.fn()} />
+  }
+  render(<Editor />)
+  const table = screen.getByRole('button', { name: /^T01:/ })
+  await user.click(screen.getByRole('button', { name: 'Temperature' }))
+  expect(table).toHaveTextContent('Neutral')
+  await user.click(table)
+  await user.click(screen.getByRole('switch', { name: /Warm/ }))
+  expect(table).toHaveTextContent('Warm')
+  await user.click(screen.getByRole('switch', { name: /Draughty/ }))
+  expect(table).toHaveTextContent('Both')
+  expect(screen.getByText('1 warm')).toBeVisible()
+  expect(screen.getByText('1 draughty')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Accessibility' }))
+  await user.click(screen.getByRole('switch', { name: /Step-free/ }))
+  expect(table).toHaveTextContent('Steps')
+  await user.click(screen.getByRole('button', { name: 'More: Wheelchair spaces at each' }))
+  expect(table).toHaveAccessibleName(/Steps, wheelchair: 1 space/)
+  await user.click(screen.getByRole('button', { name: 'Seating' }))
+  expect(table).toHaveAttribute('aria-pressed', 'true')
+  expect(table.querySelector('.chair.space')).toBeInTheDocument()
+})

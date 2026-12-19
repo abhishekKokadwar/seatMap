@@ -1,3 +1,4 @@
+import type { Overlay } from '../lib/overlays'
 import { ReplanImpact } from '../components/ReplanImpact'
 import { explainMove } from '../lib/explainMove'
 import { useRemembered } from '../lib/navigation'
@@ -49,6 +50,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const [addingGuests, setAddingGuests] = useState(false)
   const [reviewed, setReviewed] = useRemembered('reviewedPreview', false)
   const [overview, setOverview] = useState(hasComparisonSpace)
+  const [overlay, setOverlay] = useRemembered<Overlay>('seatingOverlay', 'seating')
   const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
   const wide = useSyncExternalStore(watchComparisonSpace, hasComparisonSpace)
   const [changeId, setChangeId] = useState<string | null>(null)
@@ -296,7 +298,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           {comparing && plan && (
             <section className="plan-pane live" aria-label="Published map">
               <header><strong>Live for ushers</strong><span>Published v{plan.version} &middot; {plan.guests.length} guests</span></header>
-              <Hall setup={event.hall} width={width} tables={tables} guests={publishedGuests}
+              <Hall overlay={overlay} capacityOnly={missingNeeds} setup={event.hall} width={width} tables={tables} guests={publishedGuests}
                 assignment={plan.assignment} focus={camera} reveal={reveal}
                 matchingTables={publishedMatches}
                 selected={new Set(from ? [from] : [])}
@@ -309,6 +311,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             {preview && <header><strong>{publishedView ? 'Live for ushers' : 'Awaiting publication'}</strong>
               <span>{publishedView ? 'Published' : 'Preview'} v{plan.version + (publishedView ? 0 : 1)} &middot; {seated} guests</span></header>}
           <Hall
+            overlay={overlay}
+            capacityOnly={publishedView ? missingNeeds : !seating}
             zoomable={!wide}
             width={width}
             setup={event.hall}
@@ -334,7 +338,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           />
         </div>
         </div>
-        <HallLegend also={preview && !publishedView ? 'changed' : 'taken'} />
+        <HallLegend tables={tables} overlay={overlay} onChange={setOverlay} also={preview && !publishedView ? 'changed' : 'taken'} />
       </section>
 
       <aside className="panel">

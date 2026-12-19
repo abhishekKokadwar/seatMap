@@ -2187,7 +2187,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
 .seat-details > * { flex: none; }
 .seating-work .picker ul { max-height: min(32dvh, 260px); overflow: auto; }
 @media (min-width: 1081px) {
-  .hall-card:has(.layouts) .hall { max-height: calc(100dvh - var(--bar) - 205px); }
+  .hall-card:has(.layouts) .hall { max-height: calc(100dvh - var(--bar) - 228px); }
 }
 @media (min-width: 1081px) and (min-height: 610px) {
   /* Use the actual space left by the steps and publication status. */
@@ -2270,7 +2270,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   }
   .map-area .hall-scroll { flex: 1; min-height: 0; overflow: hidden; }
   .seating-work .hall-scroll .hall { min-width: 0; max-height: none; height: 100%; }
-  .seating-work .legend { grid-area: 4 / 1; margin: 0; font-size: 13px; }
+  .seating-work .hall-layers { grid-area: 4 / 1; }
   .map-area .move-labels { flex: none; padding: 4px; }
   .map-area .move-labels span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .plan-pair:has(.move-labels) .live { padding-bottom: 44px; }

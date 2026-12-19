@@ -1,3 +1,4 @@
+import type { Overlay } from '../lib/overlays'
 import { useRemembered } from '../lib/navigation'
 import { Check, Flame, Footprints, Move, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -51,6 +52,7 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
     requestAnimationFrame(() => (editing ? editButton.current : heading.current)?.focus())
   }
 
+  const [overlay, setOverlay] = useRemembered<Overlay>('hallOverlay', 'seating')
   const [moving, setMoving] = useState(false)
   const automatic = ({ stage, entrance, dance }: HallSetup) => ({ stage, entrance, dance })
   const setHall = (change: Partial<HallSetup>) => {
@@ -154,7 +156,7 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
           )}
         </div>
         <div ref={hallBox}>
-          <Hall key={moving ? 'move' : 'select'} width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={moving ? undefined : selected}
+          <Hall overlay={overlay} capacityOnly key={moving ? 'move' : 'select'} width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={moving ? undefined : selected}
             onToggle={toggle} onSweep={sweep} onMoveTable={moving ? moveTable : undefined} />
         </div>
         {hasSelection && (
@@ -163,7 +165,7 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
             {selectionLabel} · {editing ? 'Close editor' : 'Edit tables'}
           </button>
         )}
-        <HallLegend />
+        <HallLegend tables={tables} overlay={overlay} onChange={setOverlay} />
       </section>
 
       <aside className="panel">

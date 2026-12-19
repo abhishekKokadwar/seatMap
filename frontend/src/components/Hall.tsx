@@ -1,4 +1,5 @@
-import { Accessibility, Minus, Plus, UserRound } from 'lucide-react'
+import { accessLabel, hallTotals, type Overlay } from '../lib/overlays'
+import { Accessibility, Flame, Footprints, LayoutGrid, Minus, Plus, Thermometer, UserRound, Wind } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
 import { H, positionedHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
@@ -39,6 +40,8 @@ function Landmark({ at: { x, y, w, h }, label, className }: { at: Rect; label: s
 }
 
 type Props = {
+  overlay?: Overlay
+  capacityOnly?: boolean
   setup: HallSetup
   tables: Table[]
   /** Width of the plan, from `useHallWidth`. */
@@ -69,6 +72,8 @@ type Props = {
 const NONE: never[] = []
 
 export function Hall({
+  overlay = 'seating',
+  capacityOnly = false,
   setup,
   tables,
   width = W,
@@ -175,6 +180,7 @@ export function Hall({
     <div className={zoomable ? 'hall-scroll interactive' : 'hall-scroll'}>
       <svg
         className={`hall${onMoveTable ? ' positioning' : ''}${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}${reveal && !manual ? ' reveal' : ''}`}
+        data-overlay={overlay}
         viewBox={`0 0 ${width} ${H}`}
         style={pannable ? { touchAction: 'none', cursor: 'grab' } : undefined}
         onPointerDown={beginDrag}
@@ -214,7 +220,16 @@ export function Hall({
             const inspected = inspectedTables.includes(t.id)
             const dimmed = matchingTables !== undefined && !matchingTables.has(t.id)
             const state = [dimmed && 'dimmed', inspected && 'inspected', located && 'located', changed.has(t.id) && 'changed', t.warm && 'warm', selected?.has(t.id) && 'selected']
-            const traits = [t.warm && 'warm', t.draughty && 'draughty', t.wheelchair_spaces > 0 && 'has wheelchair space']
+            const access = overlay === 'accessibility'
+            const climate = overlay === 'temperature'
+            const spaces = accessLabel(t, capacityOnly ? null : n.spaces)
+            const route = t.accessible ? 'Step-free' : 'Steps'
+            const label = climate
+              ? t.warm && t.draughty ? 'Both' : t.warm ? 'Warm' : t.draughty ? 'Draught' : 'Neutral'
+              : spaces
+            const traits = [t.warm && 'warm', t.draughty && 'draughty', t.wheelchair_spaces > 0 && 'has wheelchair space',
+              access && route, access && t.wheelchair_spaces > 0 && 'wheelchair: ' + spaces,
+              climate && !t.warm && !t.draughty && 'neutral']
             return (
               <g
                 key={t.id}
@@ -222,9 +237,16 @@ export function Hall({
                 transform={`translate(${x} ${y})`}
                 style={{ '--i': i } as CSSProperties}
                 data-table={t.id}
+                data-route={access ? route : undefined}
+                data-wheelchair={access && t.wheelchair_spaces > 0
+                  ? capacityOnly ? 'capacity' : n.spaces < t.wheelchair_spaces ? 'available' : 'occupied'
+                  : undefined}
+                data-layer-label={overlay === 'seating' ? undefined : label}
                 aria-label={[seated ? `${t.id}: ${n.seats + n.spaces} of ${cap} places used` : `${t.id}: ${cap} places`, ...traits, dimmed && 'outside table filters', inspected && 'in selected change', located && 'searched guest sits here'].filter(Boolean).join(', ')}
                 {...(onMoveTable ? placement.handlers(i) : controls(t.id))}
               >
+                {overlay !== 'seating' && <title>{t.id} &middot; {access && t.wheelchair_spaces > 0
+                  ? `${route}, wheelchair: ${spaces}` : climate && t.warm && t.draughty ? 'Warm and draughty' : label}</title>}
                 <g className="table-body" transform={`scale(${scale})`}>
                   <circle r={BOX} className="halo" />
                   {selected?.has(t.id) && (
@@ -233,31 +255,46 @@ export function Hall({
                       <path d="M-6 0 L-2 4 L6 -5" fill="none" stroke="white" strokeWidth="3" />
                     </g>
                   )}
-                  {t.draughty && <circle r={BOX - 2} className="draught-ring" />}
-                  <circle r={TOP} className="table-top" />
-                  <g className="seat-ring">
-                    {Array.from({ length: cap }, (_, k) => {
-                      const space = k < t.wheelchair_spaces
-                      const taken = space ? k < n.spaces : k - t.wheelchair_spaces < n.seats
-                      const r = Math.min(5.6, (Math.PI * CHAIR_RING) / cap - 1)
-                      return (
-                        <rect
-                          key={k}
-                          className={`chair${space ? ' space' : ''}${taken ? ' taken' : ''}`}
-                          x={-r}
-                          y={-CHAIR_RING - r}
-                          width={2 * r}
-                          height={2 * r}
-                          rx={space ? 2 : r}
-                          transform={`rotate(${(k * 360) / cap})`}
-                        />
-                      )
-                    })}
-                  </g>
-                  <text className="table-id" y="1">{t.id}</text>
-                  <text className="table-count" y="15">{seated ? `${n.seats + n.spaces}/${cap}` : cap}</text>
-                  {t.wheelchair_spaces > 0 && (
-                    <Accessibility x={-7} y={-27} width={14} height={14} className="wheelchair" aria-hidden />
+                  {!access && t.draughty && <circle r={BOX - 2} className="draught-ring" />}
+                  {overlay === 'seating' ? (
+                    <>
+                      <circle r={TOP} className="table-top" />
+                      <g className="seat-ring">
+                        {Array.from({ length: cap }, (_, k) => {
+                          const space = k < t.wheelchair_spaces
+                          const taken = space ? k < n.spaces : k - t.wheelchair_spaces < n.seats
+                          const r = Math.min(5.6, (Math.PI * CHAIR_RING) / cap - 1)
+                          return (
+                            <rect
+                              key={k}
+                              className={`chair${space ? ' space' : ''}${taken ? ' taken' : ''}`}
+                              x={-r}
+                              y={-CHAIR_RING - r}
+                              width={2 * r}
+                              height={2 * r}
+                              rx={space ? 2 : r}
+                              transform={`rotate(${(k * 360) / cap})`}
+                            />
+                          )
+                        })}
+                      </g>
+                      <text className="table-id" y="1">{t.id}</text>
+                      <text className="table-count" y="15">{seated ? `${n.seats + n.spaces}/${cap}` : cap}</text>
+                      {t.wheelchair_spaces > 0 && (
+                        <Accessibility x={-7} y={-27} width={14} height={14} className="wheelchair" aria-hidden />
+                      )}
+                    </>
+                  ) : (
+                    <g className="overlay-marker" aria-hidden="true">
+                      <circle r="41" />
+                      {climate && t.warm && <Flame x={t.draughty ? -20 : -10} y={-34} size={20} />}
+                      {climate && t.draughty && <Wind x={t.warm ? 0 : -10} y={-34} size={20} />}
+                      {access && (t.wheelchair_spaces > 0
+                        ? <Accessibility x={-10} y={-34} size={20} />
+                        : <Footprints x={-10} y={-34} size={20} />)}
+                      <text y="6" className="overlay-id">{t.id}</text>
+                      <text y="24">{label}</text>
+                    </g>
                   )}
                 </g>
               </g>
@@ -315,14 +352,53 @@ function EntranceLabel({ side, door }: { side: HallSetup['entrance']; door: Rect
   )
 }
 
-export function HallLegend({ also }: { also?: 'taken' | 'changed' }) {
+const layers = [
+  ['seating', 'Seating', LayoutGrid],
+  ['temperature', 'Temperature', Thermometer],
+  ['accessibility', 'Accessibility', Accessibility],
+] as const
+
+type LegendProps = {
+  tables: Table[]
+  overlay: Overlay
+  onChange: (value: Overlay) => void
+  also?: 'taken' | 'changed'
+}
+
+export function HallLegend({ tables, overlay, onChange, also }: LegendProps) {
+  const totals = hallTotals(tables)
   return (
-    <ul className="legend" aria-label="Legend">
-      <li><span className="swatch warm" /> Warm table</li>
-      <li><span className="swatch cold" /> Draughty table</li>
-      <li><span className="swatch space" /> Wheelchair space</li>
-      {also === 'changed' && <li><span className="swatch changed" /> Changed in preview</li>}
-      {also === 'taken' && <li><span className="swatch taken" /> Seat taken</li>}
-    </ul>
+    <div className="hall-layers">
+      <div className="layer-switch" role="group" aria-label="Hall view">
+        {layers.map(([value, label, Icon]) => (
+          <button key={value} type="button" aria-pressed={overlay === value} onClick={() => onChange(value)}>
+            <Icon size={15} aria-hidden />{label}
+          </button>
+        ))}
+      </div>
+      <ul className="legend" aria-label="Legend" aria-live="polite">
+        {overlay === 'temperature' ? (
+          <>
+            <li><Flame size={16} color="var(--warm)" aria-hidden />{totals.warm} warm</li>
+            <li><Wind size={16} color="var(--cold)" aria-hidden />{totals.draughty} draughty</li>
+            <li>{totals.neutral} neutral</li>
+          </>
+        ) : overlay === 'accessibility' ? (
+          <>
+            <li><Footprints size={16} color="var(--success)" aria-hidden />{totals.stepFree} step-free</li>
+            <li><Accessibility size={16} color="var(--cold)" aria-hidden />{totals.spaces} wheelchair {totals.spaces === 1 ? 'space' : 'spaces'}</li>
+            {totals.stepFree < tables.length && <li><span className="swatch steps" />Steps</li>}
+          </>
+        ) : (
+          <>
+            <li><span className="swatch warm" /> Warm table</li>
+            <li><span className="swatch cold" /> Draughty table</li>
+            <li><span className="swatch space" /> Wheelchair space</li>
+            {also === 'taken' && <li><span className="swatch taken" /> Seat taken</li>}
+          </>
+        )}
+        {also === 'changed' && <li><span className="swatch changed" /> Changed in preview</li>}
+      </ul>
+    </div>
   )
 }

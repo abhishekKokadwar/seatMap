@@ -1,3 +1,4 @@
+import type { Overlay } from '../lib/overlays'
 import { PresentationButton } from '../components/PresentationButton'
 import {
   ArrowRight,
@@ -70,9 +71,11 @@ function groupArrivals(ids: string[], assignment: Record<string, string>) {
 export default function Demo() {
   const [state, dispatch] = useReducer((s: State, a: Action) => step(s, a), undefined, () => initialState())
   const [reviewed, setReviewed] = useState(false)
+  const [overlay, setOverlay] = useState<Overlay>('seating')
   const [overview, setOverview] = useState(false) // user chose "Show whole hall" during preview
   const act = (action: Action) => {
     setOverview(false)
+    setOverlay('seating')
     if (action === 'restart') setReviewed(false)
     dispatch(action)
   }
@@ -142,6 +145,8 @@ export default function Demo() {
             )}
           </div>
           <Hall
+            overlay={overlay}
+            capacityOnly={!plan}
             setup={setup}
             tables={scenario.tables}
             guests={scenario.guests}
@@ -152,7 +157,7 @@ export default function Demo() {
             focus={focus}
             reveal={stage === 'preview' && !reviewed}
           />
-          <HallLegend also="changed" />
+          <HallLegend tables={scenario.tables} overlay={overlay} onChange={setOverlay} also="changed" />
         </section>
 
         <aside className="panel">
