@@ -2,7 +2,7 @@
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'
 export type Dance = 'centre' | 'stage' | 'none'
-export type HallSetup = { stage: Side; entrance: Side; dance: Dance }
+export type HallSetup = { stage: Side; entrance: Side; dance: Dance; positions?: Record<string, Point> }
 
 export type Point = { x: number; y: number }
 export type Rect = { x: number; y: number; w: number; h: number }
@@ -93,6 +93,29 @@ export function layoutHall({ stage, entrance, dance }: HallSetup, count: number)
     radius,
     points: used,
   }
+}
+
+/** Check the full chair ring in the shared, unstretched hall. */
+export function blockedBy(plan: Layout, index: number, point: Point): string | null {
+  const { radius, points, stage, door, dance } = plan
+  const { x, y } = point
+  if (!Number.isFinite(x) || !Number.isFinite(y) ||
+      Math.min(x, W - x, y, H - y) < WALL + radius) return 'Keep the chairs inside the hall'
+  if (distance(point, stage) < radius) return 'Keep the stage clear'
+  if (distance(point, door) < radius + 8) return 'Keep the entrance clear'
+  if (dance && distance(point, dance) < radius) return 'Keep the dance floor clear'
+  if (points.some((p, i) => i !== index && Math.hypot(p.x - x, p.y - y) < 2 * radius))
+    return 'Too close to another table'
+  return null
+}
+
+export function positionedHall(setup: HallSetup, tables: { id: string }[]): Layout {
+  const plan = layoutHall(setup, tables.length)
+  const positions = setup.positions
+  if (!positions) return plan
+  const custom = { ...plan, points: tables.map(({ id }, i) => positions[id] ?? plan.points[i]) }
+  // Validate the final set together. A table may occupy a spot another table vacated.
+  return custom.points.some((p, i) => positions[tables[i].id] && blockedBy(custom, i, p)) ? plan : custom
 }
 
 /** The same hall drawn wider. Tables spread out but keep their rows, so every screen shows one arrangement. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { H, layoutHall, nearDoor, nearest, stretch, W, type Dance, type Side } from './layout'
+import { blockedBy, positionedHall, H, layoutHall, nearDoor, nearest, stretch, W, type Dance, type Side } from './layout'
 
 const sides: Side[] = ['top', 'right', 'bottom', 'left']
 const dances: Dance[] = ['centre', 'stage', 'none']
@@ -55,5 +55,31 @@ describe('layoutHall', () => {
     expect(door.length).toBeLessThan(row.length)
     expect(door).toContain(row.at(-1)) // the door is at the far end of that wall
     expect(door).not.toContain(row[0])
+  })
+})
+
+describe('manual table placement', () => {
+  const setup = { stage: 'top', entrance: 'bottom', dance: 'centre' } as const
+  const tables = [{ id: 'T01' }, { id: 'T02' }]
+  const plan = positionedHall(setup, tables)
+  it.each([
+    [5, 300, 'inside'], [500, 75, 'stage'], [500, 360, 'dance floor'],
+    [500, 649, 'entrance'], [NaN, 320, 'inside'],
+  ] as const)('blocks a chair ring at %s, %s', (x, y, reason) => {
+    expect(blockedBy(plan, 0, { x, y })).toContain(reason)
+  })
+
+  it('ignores the moving table but protects its neighbours including chairs', () => {
+    const [a, b] = plan.points
+    expect(blockedBy(plan, 0, a)).toBeNull()
+    expect(blockedBy(plan, 0, { ...b, x: b.x - 2 * plan.radius + 1 })).toContain('another table')
+    expect(positionedHall({ ...setup, positions: { T01: b } }, tables)).toEqual(plan)
+  })
+
+  it('preserves moves by ID, including a vacated spot, across map widths', () => {
+    const positions = { T02: { x: 120, y: 500 }, T01: plan.points[1] }
+    const moved = positionedHall({ ...setup, positions }, tables)
+    expect(moved.points).toEqual([positions.T01, positions.T02])
+    expect(stretch(moved, 1500).points[1]).toEqual({ x: 180, y: 500 })
   })
 })
