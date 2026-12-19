@@ -81,7 +81,7 @@ export type ReadList =
   | { status: 'done'; guests: ReadGuest[]; knows: { a: string; b: string; kind: string }[]; unsure: string[] }
   | { status: 'failed'; message: string }
 
-/** Claude on Amazon Bedrock reads a photo or messy text; the planner reviews before adding. */
+/** The configured reader processes a photo or messy text; the planner reviews before adding. */
 export async function readGuestList(input: { text: string } | { image: { media_type: string; data: string } }, signal: AbortSignal): Promise<ReadList> {
   const { id } = await call<{ id: string }>('POST', '/imports', input, signal)
   const deadline = Date.now() + GIVE_UP_MS

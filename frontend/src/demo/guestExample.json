@@ -1,0 +1,42 @@
+{
+  "message": "Fictional RSVP: The Shah family confirmed! Mira Shah uses a wheelchair and needs step-free access. Dev Shah must sit somewhere warm. Isha Shah would like a warm spot if possible. Ravi Shah needs a seat away from draughts.",
+  "guests": [
+    {
+      "name": "Mira Shah",
+      "household": "Shah",
+      "wheelchair": true,
+      "needs_accessible": true,
+      "needs_draught_free": false,
+      "needs_warm": false,
+      "prefers_warm": false
+    },
+    {
+      "name": "Dev Shah",
+      "household": "Shah",
+      "wheelchair": false,
+      "needs_accessible": false,
+      "needs_draught_free": false,
+      "needs_warm": true,
+      "prefers_warm": false
+    },
+    {
+      "name": "Isha Shah",
+      "household": "Shah",
+      "wheelchair": false,
+      "needs_accessible": false,
+      "needs_draught_free": false,
+      "needs_warm": false,
+      "prefers_warm": true
+    },
+    {
+      "name": "Ravi Shah",
+      "household": "Shah",
+      "wheelchair": false,
+      "needs_accessible": false,
+      "needs_draught_free": true,
+      "needs_warm": false,
+      "prefers_warm": false
+    }
+  ],
+  "unsure": []
+}

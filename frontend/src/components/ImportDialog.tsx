@@ -1,3 +1,5 @@
+import example from '../demo/guestExample.json'
+import { toLines } from '../lib/readList'
 import { FileUp, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { remainingPlaces } from '../lib/plan'
@@ -17,6 +19,8 @@ type Props = {
 }
 
 export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
+  const [exampleOpen, showExample] = useState(false)
+  const gemini = import.meta.env.VITE_GEMINI_IMPORT === 'true'
   const [text, setSource] = useState('')
   const [reviewed, setReviewed] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -24,6 +28,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
   const [reading, setReading] = useState(false)
   const [fileError, setFileError] = useState('')
   function setText(value: string) {
+    showExample(false)
     setExpanded(false)
     setAccepted(false)
     setFileError('')
@@ -99,7 +104,25 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
             <a className="link" href="/guest-template.csv" download>Download CSV template</a>
           </div>
           {fileError && <p role="alert" className="form-error">{fileError}</p>}
-          {import.meta.env.VITE_BEDROCK_IMPORT === 'true' && <PhotoReader text={text} onText={setText} />}
+          {!rsvp && !reading && (!text || exampleOpen) && (
+            <div className="photo-reader">
+              {exampleOpen ? (
+                <>
+                  <strong>Saved Gemini example</strong>
+                  <p>{example.message}</p>
+                  <p className="muted small-text">Review the extracted rows above. No new request was sent.</p>
+                  <button type="button" className="link" onClick={() => setText('')}>Clear example</button>
+                </>
+              ) : (
+                <button type="button" className="link" onClick={() => {
+                  setText(toLines(example.guests))
+                  showExample(true)
+                }}>Try a saved Gemini example</button>
+              )}
+            </div>
+          )}
+          {!exampleOpen && (gemini || import.meta.env.VITE_BEDROCK_IMPORT === 'true') &&
+            <PhotoReader gemini={gemini} text={text} onText={setText} />}
         </div>
         {!text.trim() && !rsvp && (
           <div className="import-preview import-placeholder">
