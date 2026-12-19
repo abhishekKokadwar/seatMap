@@ -110,3 +110,17 @@ test('first reveal gives way to quick navigation and respects reduced motion', a
   await expect(arrow).toHaveCSS('animation-duration', '0.001s')
   await expect(page.locator('.camera')).toHaveCSS('transition-duration', '0.001s')
 })
+
+test('fullscreen presentation survives replanning and browser exit preserves the preview', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/#/demo')
+  await press(page, 'Present')
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
+  for (const label of ['Generate seating', 'Publish v1', 'Receive late RSVP', 'Replan']) await press(page, label)
+  await expect(page.locator('svg.hall')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Publish v2' })).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: test.info().outputPath('present.png'), animations: 'disabled' })
+  await page.evaluate(() => document.exitFullscreen())
+  await expect(page.getByRole('button', { name: 'Present', exact: true })).toBeVisible()
+  await expect(page.getByText('v2 Preview', { exact: true })).toBeVisible()
+})

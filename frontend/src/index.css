@@ -2302,3 +2302,55 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
 @media (min-width: 1081px) and (min-height: 610px) {
   .seat-details .guest-changes button[data-kind="Moved"] { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
+
+/* Use the same mounted maps and controls in browser and windowed presentations. */
+.present { flex: none; white-space: nowrap; }
+.app:has(.present[aria-pressed=true]) {
+  background: var(--bg);
+
+  & .steps, & .event-head .back, & .event-title button,
+  & .topbar .ghost, & .card-head > p.muted { display: none; }
+
+  & .event-head, & .step-page { width: calc(100% - 32px); }
+  & .event-head .present { margin-left: auto; }
+  & .event-head .save-state { margin-left: 0; }
+  & .step-page .published-bar { top: 54px; }
+  & .layout { max-width: none; padding: 0 16px 12px; gap: 14px; }
+  & .stepper { padding: 8px 16px; }
+  & .topbar { min-height: 54px; padding: 4px 16px; }
+  & .topbar .brand { display: none; }
+  & .demo-event { padding: 0; border: none; }
+}
+
+@media (min-width: 1101px) and (min-height: 610px) {
+  .app:has(.present[aria-pressed=true]) {
+    &:has(> .layout) { display: flex; flex-direction: column; height: 100dvh; }
+    & .layout {
+      grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 420px);
+      flex: 1; min-height: 0; width: 100%;
+      align-items: stretch;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    & .layout .panel { overflow: auto; max-height: none; position: static; gap: 10px; }
+    & .layout .stats { gap: 8px; }
+    & .layout .stats div { padding: 10px; }
+    & .layout .stats dd { white-space: nowrap; font-size: 23px; }
+    & .layout .moment { padding: 14px; gap: 8px; }
+    & .layout .changes li { padding: 6px 10px; }
+    & .layout .moment + .action:has(button) {
+      position: sticky;
+      bottom: 0;
+      padding: 0;
+      box-shadow: 0 0 0 6px var(--bg);
+    }
+    & .layout .moment + .action:has(button) :is(h2, p) { display: none; }
+    & .layout .hall-card { padding: 12px; min-height: 0; }
+    & .layout .hall-scroll { flex: 1; min-height: 0; }
+    & .layout .hall { min-width: 0; max-height: none; height: 100%; }
+    & .layout .legend { margin-top: 0; }
+  }
+}
+@media (max-width: 760px) {
+  .event-head:has(.present) .save-state { order: 2; }
+  .app:has(.present[aria-pressed=true]) .step-page .published-bar { position: static; }
+}

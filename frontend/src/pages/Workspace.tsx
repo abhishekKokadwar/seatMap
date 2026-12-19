@@ -1,3 +1,4 @@
+import { PresentationButton } from '../components/PresentationButton'
 import { remember } from '../lib/recent'
 import { Navigation, useStepScroll } from '../lib/navigation'
 import { Armchair, ArrowLeft, Check, CloudAlert, LayoutGrid, Pencil, Scale, Users } from 'lucide-react'
@@ -135,6 +136,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
             </button>
           </div>
           <p className="muted">{[date, event.venue].filter(Boolean).join(' · ')}</p>
+          {step === 'seating' && <PresentationButton />}
           <SaveStatus state={save} onRetry={doc.flush} />
         </div>
 

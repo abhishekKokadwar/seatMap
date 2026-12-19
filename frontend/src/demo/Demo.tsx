@@ -1,3 +1,4 @@
+import { PresentationButton } from '../components/PresentationButton'
 import {
   ArrowRight,
   Check,
@@ -112,6 +113,7 @@ export default function Demo() {
           )}
           {draft && <span className="chip preview">v{draft.version} {draft.version === 1 ? 'Draft' : 'Preview'}</span>}
         </div>
+        <PresentationButton />
         <button className="ghost" onClick={() => act('restart')}>
           <RotateCcw size={16} aria-hidden /> Restart demo
         </button>

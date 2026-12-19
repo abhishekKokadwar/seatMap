@@ -400,6 +400,14 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(label).toContainText(/T03.*T12/)
   const mapBox = await previewMap.locator('svg.hall').boundingBox()
   expect((await label.boundingBox())!.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height - 1)
+  await press(page, 'Present')
+  await expect(page.getByRole('navigation', { name: 'Event steps' })).toBeHidden()
+  for (const pane of [publishedMap, previewMap, explanation]) {
+    await expect(pane).toBeInViewport({ ratio: 1 })
+  }
+  await press(page, 'Exit presentation')
+  await expect(page.getByRole('navigation', { name: 'Event steps' })).toBeVisible()
+  await expect(explanation).toBeVisible()
   const focusedCamera = await camera(publishedMap)
   expect(focusedCamera).toBe(await camera(previewMap))
   await press(page, 'Show whole hall')
