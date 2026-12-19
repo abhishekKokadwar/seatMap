@@ -1,0 +1,68 @@
+dialog:has(.planner-comparison) {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.planner-comparison {
+  padding: 12px 24px 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.planner-comparison > p:first-child {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.planner-comparison table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.planner-comparison caption,
+.planner-comparison > p:last-child {
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding-top: 10px;
+}
+
+.planner-comparison :is(th, td) {
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.planner-comparison th:first-child {
+  width: 44%;
+}
+
+.planner-comparison tbody th {
+  font-weight: 500;
+}
+
+.planner-comparison td,
+.planner-comparison tfoot {
+  font-weight: 700;
+}
+
+.planner-comparison td span {
+  display: block;
+  margin-top: 4px;
+  height: 7px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.planner-comparison tr > :nth-child(2) {
+  color: var(--muted);
+}
+
+.planner-comparison tr > :last-child {
+  color: var(--primary);
+}
+
+.planner-comparison tfoot {
+  background: var(--surface-2);
+}
