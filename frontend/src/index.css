@@ -2160,7 +2160,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   .comparing .card-head { justify-content: space-between; }
   .comparing .card-head .ghost { margin: 0; min-height: 44px; }
   .comparing #plan-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .comparing .table-filters[data-expanded=false] { display: none; }
+  .comparing .table-filters[data-expanded=false] > .pills,
+  .comparing .table-filters[data-expanded=false] > [role=status]:empty { display: none; }
   .comparing .plan-pane > header { padding: 6px 8px; font-size: 14px; }
   .comparing .map-zoom { margin: 2px 0; }
   .planner .steps a { flex-direction: row; justify-content: center; gap: 3px; padding: 4px 0; min-height: 44px; }
@@ -2175,4 +2176,115 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   .planner .step-label { font-size: 12px; }
   .planner .steps a { gap: 1px; }
   .planner .open-roster svg { display: none; }
+}
+
+.seat-details { display: flex; flex-direction: column; gap: 12px; }
+.seat-details > * { flex: none; }
+.seating-work .picker ul { max-height: min(32dvh, 260px); overflow: auto; }
+@media (min-width: 1081px) {
+  .hall-card:has(.layouts) .hall { max-height: calc(100dvh - var(--bar) - 205px); }
+}
+@media (min-width: 1081px) and (min-height: 610px) {
+  /* Use the actual space left by the steps and publication status. */
+  .planner:has(.seating-work) {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .planner:has(.seating-work) .event-bar { flex: none; }
+  .planner .step-page:has(.seating-work) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding-block: 10px 12px;
+  }
+  .planner .step-page:has(.seating-work) .published-bar {
+    position: static;
+    flex: none;
+    margin-bottom: 10px;
+    padding-block: 2px;
+  }
+  .planner .seating-work {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) clamp(310px, 24vw, 376px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .planner .seating-work > .panel, .planner .seating-work > .hall-card {
+    position: static;
+    min-height: 0;
+    max-height: none;
+    gap: 10px;
+  }
+  .planner .seating-work > .panel { margin: 0; padding: 0; overflow: visible; }
+  .seating-work .panel > .seat-details {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    padding: 3px;
+  }
+  .seat-details .card { padding: 14px; gap: 10px; box-shadow: none; }
+  .seat-details .review .guest-changes { max-height: none; }
+  .seating-work .stats div { padding: 8px 12px; }
+  .seating-work .stats dd { font-size: 22px; }
+  .seating-work .review-actions { position: static; padding: 0; box-shadow: none; }
+  .seating-work .review-actions button { font-size: 14px; min-height: 44px; }
+  .seating-work .hall-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding: 14px;
+  }
+  .seating-work .hall-card > .card-head { grid-area: 1 / 1; }
+  .seating-work.comparing .card-head p { display: none; }
+  .seating-work.comparing .card-head { width: 100%; justify-content: space-between; }
+  .seating-work.comparing #plan-title { font-size: 16px; }
+  .seating-work.comparing .seating-view { justify-self: center; width: min(54%, 420px); z-index: 1; }
+  .seating-work .table-filters > .notice { padding: 4px 8px; font-size: 14px; overflow-wrap: anywhere; }
+  .seating-work .seating-view { grid-area: 1 / 1; width: min(62%, 420px); }
+  .seating-work .table-filters { grid-area: 2 / 1; margin: 0; gap: 2px; }
+  .seating-work .map-area { grid-area: 3 / 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+  .map-area > div, .map-area > section {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .seating-work .plan-pane > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  .map-area .hall-scroll { flex: 1; min-height: 0; overflow: hidden; }
+  .seating-work .hall-scroll .hall { min-width: 0; max-height: none; height: 100%; }
+  .seating-work .legend { grid-area: 4 / 1; margin: 0; font-size: 13px; }
+  .map-area .move-labels { flex: none; padding: 4px; }
+  .map-area .move-labels span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plan-pair:has(.move-labels) .live { padding-bottom: 44px; }
+  .plan-pair .move-labels { height: 44px; }
+  .seat-details .review { gap: 6px; padding: 12px; }
+  .seat-details .review h2 { font-size: 19px; line-height: 1.2; text-wrap: balance; }
+  .seat-details .review p { font-size: 14px; }
+  .seat-details .guest-changes { gap: 2px; margin: 0; }
+  .seat-details .guest-changes button {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    border-radius: 6px;
+    padding: 5px 6px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .seat-details .guest-changes button > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 6px; }
+  .seat-details .guest-changes button > svg:last-child { display: none; }
+  .seat-details .change-route { margin: 0; font-size: 13px; }
+  .seat-details .guest-changes button[data-kind="Moved"] { background: var(--primary-tint); border-color: var(--primary-line); }
+  .seat-details .guest-changes button:is(:hover, [aria-pressed=true]) { border-color: var(--primary); background: var(--primary-tint); }
 }

@@ -46,13 +46,14 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const [rosterOpen, setRosterOpen] = useState(false)
   const [addingGuests, setAddingGuests] = useState(false)
   const [reviewed, setReviewed] = useRemembered('reviewedPreview', false)
-  const [overview, setOverview] = useState(false)
+  const [overview, setOverview] = useState(hasComparisonSpace)
   const [view, setView] = useState<'published' | 'preview' | 'compare'>('compare')
   const wide = useSyncExternalStore(watchComparisonSpace, hasComparisonSpace)
   const [changeId, setChangeId] = useState<string | null>(null)
   const { seating, guests, tables } = event
   const [manualTable, setManualTable] = useRemembered<string | null>('inspectedTable', null)
   const [guestId, setGuestId] = useState<string | null>(null)
+  const details = useRef<HTMLDivElement>(null)
   const mapRef = useRef<HTMLDivElement>(null)
   const [hallBox, width] = useHallWidth()
   const setMap = useCallback((node: HTMLDivElement | null) => {
@@ -93,6 +94,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   const guestTable = guest && tables.find((t) => t.id === shownAssignment[guest.id])?.id
   const locatedTable = inspected ? undefined : guestTable
   const table = inspected || guest ? guestTable ?? null : manualTable
+  useEffect(() => {
+    if (details.current) details.current.scrollTop = 0
+  }, [table, preview, solving, inspected])
   const seated = shownGuests.filter((g) => shownAssignment[g.id]).length
   const names = new Map([...(plan?.guests ?? []), ...guests].map((g) => [g.id, g.name]))
   const arrivals: Record<string, number> = {}
@@ -146,7 +150,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
 
   function startPlan() {
     setOnlyChanges(false)
-    setOverview(false)
+    setOverview(wide)
     setManualTable(null)
     setGuestId(null)
     setChangeId(null)
@@ -211,7 +215,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             startPlan()
           } }} />
       )}
-    <div className={preview ? "split comparing" : "split"} data-changes-only={changedOnly}
+    <div className={preview ? "split seating-work comparing" : "split seating-work"} data-changes-only={changedOnly}
       onClickCapture={reveal ? () => setReviewed(true) : undefined}>
       <section className="card hall-card" aria-labelledby="plan-title">
         <div className="card-head">
@@ -242,13 +246,6 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             </div>
           </fieldset>
         )}
-        {publishedView && <p className="muted small-text">Published assignments shown on the current hall layout.</p>}
-        {inspected && (
-          <p className="notice" role="status">
-            {names.get(inspected)}: {from ?? 'New guest'} &rarr; {to ?? 'Departed'}
-            {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' A table is missing from the current hall.'}
-          </p>
-        )}
         <div id="table-filters" className="table-filters" data-expanded={filtersOpen}>
           <div className="pills" role="group" aria-label="Filter tables">
             {TABLE_FILTERS.map(({ id, label }) => (
@@ -273,6 +270,13 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               ? `${matches.size} of ${tables.length} tables match`
               : 'No tables match. Clear a filter to see more tables.')}
           </div>
+          {publishedView && <p className="muted small-text">Published assignments shown on the current hall layout.</p>}
+          {inspected && (
+            <p className="notice" role="status">
+              {names.get(inspected)}: {from ?? 'New guest'} &rarr; {to ?? 'Departed'}
+              {inspectedTables.length < new Set([from, to].filter(Boolean)).size && ' A table is missing from the current hall.'}
+            </p>
+          )}
           {missingNeeds && (
             <p className="muted small-text">This older plan did not record wheelchair needs. Seat availability filters are unavailable.</p>
           )}
@@ -280,7 +284,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             <p className="muted small-text">Availability uses published wheelchair needs and current table capacities.</p>
           )}
         </div>
-        <div className={comparing ? 'plan-pair' : undefined}>
+        <div className={comparing ? 'map-area plan-pair' : 'map-area'}>
           {comparing && plan && (
             <section className="plan-pane live" aria-label="Published map">
               <header><strong>Live for ushers</strong><span>Published v{plan.version} &middot; {plan.guests.length} guests</span></header>
@@ -331,65 +335,70 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           <div><dt>{places(tables) - seated === 1 ? 'seat available' : 'seats available'}</dt><dd data-testid="available">{places(tables) - seated}</dd></div>
         </dl>
 
-        {error && (
-          <div role="alert" className="card">
-            <p>{error}</p>
-            <button type="button" className="secondary" onClick={retry}>Check published roster again</button>
-          </div>
-        )}
-        {preview && changes && (
-          <section className="card moment review" aria-label="Review changes">
-            <h2>{summary(changes)}</h2>
-            <p>Publish to share this preview with ushers.</p>
-            {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
-            <GuestChanges changes={changes} before={plan.assignment} after={assignment}
-              names={names} selected={inspected} onSelect={inspect} />
-          </section>
-        )}
-        {solving ? (
-          <Solving started={run.started} guests={guests.length} />
-        ) : !guests.length ? (
-          <section className="card">
-            <h2>Add guests first</h2>
-            <p className="muted">There is nobody to seat yet.</p>
-            <a className="button primary wide" href={`${base}/guests`}><Users size={18} aria-hidden /> Add guests</a>
-          </section>
-        ) : (
-          <>
-            {blocked && <Blocked messages={blocked} base={base} kept={!!seating} />}
-            {run.state === 'failed' && (
-              <section className="card moment failed" role="alert">
-                <h2><TriangleAlert size={20} aria-hidden /> No seating this time</h2>
-                <p>{run.message}</p>
-              </section>
-            )}
-            {seating?.stale && !blocked && (
-              <div className="notice">
-                <CircleAlert size={18} aria-hidden />
-                <p>The hall, guests or rules changed since this plan was made. {plan ? 'Choose Replan & Compare to review the changes.' : 'Generate again to update it.'}</p>
-              </div>
-            )}
-            {!seating && run.state === 'idle' && (
-              <section className="card">
-                <h2>Ready to seat {guests.length} {guests.length === 1 ? 'guest' : 'guests'}</h2>
-                <p className="muted">SeatMap meets every rule and need first, then keeps as many families together as it can.</p>
-              </section>
-            )}
-            {current && !publishedView && <Result event={event} />}
-            {!plan && current && <button type="button" className="secondary wide" disabled={loading || !!error}
-              onClick={startPlan}><RefreshCw size={18} aria-hidden /> Generate again</button>}
-          </>
-        )}
-
         {seating && !solving && (
-          <TableGuests locks={event.locks} tables={tables} guests={shownGuests} assignment={shownAssignment} table={table} guest={guest?.id ?? null}
-            onGuest={(id) => { setGuestId(id); setChangeId(null); setManualTable(null) }}
-            onShowTable={locatedTable ? () => {
-              const marker = mapRef.current?.querySelector<SVGGElement>('.table.located')
-              marker?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-              marker?.focus({ preventScroll: true })
-            } : undefined} />
+          <GuestPicker label="Guest name" placeholder="Find a guest on the map" guests={shownGuests}
+            value={guest?.id ?? null} onChange={(id) => { setGuestId(id); setChangeId(null); setManualTable(null) }} />
         )}
+        <div ref={details} className="seat-details">
+          {error && (
+            <div role="alert" className="card">
+              <p>{error}</p>
+              <button type="button" className="secondary" onClick={retry}>Check published roster again</button>
+            </div>
+          )}
+          {seating && !solving && (table || guest) && (
+            <TableGuests locks={event.locks} tables={tables} guests={shownGuests} assignment={shownAssignment} table={table} guest={guest?.id ?? null}
+              onShowTable={locatedTable ? () => {
+                const marker = mapRef.current?.querySelector<SVGGElement>('.table.located')
+                marker?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                marker?.focus({ preventScroll: true })
+              } : undefined} />
+          )}
+          {preview && changes && (
+            <section className="card moment review" aria-label="Review changes">
+              <h2>{summary(changes)}</h2>
+              <p>Publish to update the usher roster.</p>
+              {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
+              <GuestChanges changes={changes} before={plan.assignment} after={assignment}
+                names={names} selected={inspected} onSelect={inspect} />
+            </section>
+          )}
+          {solving ? (
+            <Solving started={run.started} guests={guests.length} />
+          ) : !guests.length ? (
+            <section className="card">
+              <h2>Add guests first</h2>
+              <p className="muted">There is nobody to seat yet.</p>
+              <a className="button primary wide" href={`${base}/guests`}><Users size={18} aria-hidden /> Add guests</a>
+            </section>
+          ) : (
+            <>
+              {blocked && <Blocked messages={blocked} base={base} kept={!!seating} />}
+              {run.state === 'failed' && (
+                <section className="card moment failed" role="alert">
+                  <h2><TriangleAlert size={20} aria-hidden /> No seating this time</h2>
+                  <p>{run.message}</p>
+                </section>
+              )}
+              {seating?.stale && !blocked && (
+                <div className="notice">
+                  <CircleAlert size={18} aria-hidden />
+                  <p>The hall, guests or rules changed since this plan was made. {plan ? 'Choose Replan & Compare to review the changes.' : 'Generate again to update it.'}</p>
+                </div>
+              )}
+              {!seating && run.state === 'idle' && (
+                <section className="card">
+                  <h2>Ready to seat {guests.length} {guests.length === 1 ? 'guest' : 'guests'}</h2>
+                  <p className="muted">SeatMap meets every rule and need first, then keeps as many families together as it can.</p>
+                </section>
+              )}
+              {current && !publishedView && <Result event={event} />}
+              {!plan && current && <button type="button" className="secondary wide" disabled={loading || !!error}
+                onClick={startPlan}><RefreshCw size={18} aria-hidden /> Generate again</button>}
+            </>
+          )}
+
+        </div>
         {plan && !preview && (
           <footer className="review-actions">
             {(solving || error || loading || !guests.length) && (
@@ -498,11 +507,10 @@ type TableGuestsProps = {
   assignment: Assignment
   table: string | null
   guest: string | null
-  onGuest: (id: string | null) => void
   onShowTable?: () => void
 }
 
-function TableGuests({ locks, guests, tables, assignment, table, guest, onGuest, onShowTable }: TableGuestsProps) {
+function TableGuests({ locks, guests, tables, assignment, table, guest, onShowTable }: TableGuestsProps) {
   const info = tables.find((t) => t.id === table)
   const here = info ? guests.filter((g) => assignment[g.id] === info.id).sort((a, b) => a.household.localeCompare(b.household)) : []
 
@@ -516,12 +524,6 @@ function TableGuests({ locks, guests, tables, assignment, table, guest, onGuest,
           </p>
         )}
       </div>
-      <GuestPicker
-        label="Guest name"
-        guests={guests}
-        value={guest}
-        onChange={onGuest}
-      />
       {guest && !info && <p className="nothing" role="status">No table in this plan. Generate or replan to seat this guest.</p>}
       {onShowTable && <button type="button" className="secondary small" onClick={onShowTable}>Show {info?.id} on map</button>}
       {info && !here.length && <p className="nothing">This table is empty. Check guest needs or add a table lock in Rules.</p>}
