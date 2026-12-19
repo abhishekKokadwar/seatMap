@@ -1,4 +1,4 @@
-import { Accessibility, Minus, Plus } from 'lucide-react'
+import { Accessibility, Minus, Plus, UserRound } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
 import { H, layoutHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
@@ -11,14 +11,18 @@ const BOX = 50
 const TOP = 30
 const CHAIR_RING = 41
 
-function arrowPath(a: Point, b: Point, r: number): string {
+function moveRoute(a: Point, b: Point, r: number) {
   const [dx, dy] = [b.x - a.x, b.y - a.y]
   const len = Math.hypot(dx, dy)
   const [ux, uy] = [dx / len, dy / len]
   const start = { x: a.x + ux * r, y: a.y + uy * r }
   const end = { x: b.x - ux * (r + 6), y: b.y - uy * (r + 6) }
   const bend = { x: (a.x + b.x) / 2 + uy * 24, y: (a.y + b.y) / 2 - ux * 24 }
-  return `M ${start.x} ${start.y} Q ${bend.x} ${bend.y} ${end.x} ${end.y}`
+  const curve = `${start.x} ${start.y} Q ${bend.x} ${bend.y} ${end.x} ${end.y}`
+  return {
+    arrow: `M ${curve}`,
+    journey: `M ${a.x} ${a.y} L ${curve} L ${b.x} ${b.y}`,
+  }
 }
 
 function Landmark({ at: { x, y, w, h }, label, className }: { at: Rect; label: string; className: string }) {
@@ -239,15 +243,22 @@ export function Hall({
             )
           })}
 
-          {moves.map((m) => (
-            <path
-              key={m.id}
-              d={arrowPath(at[m.from], at[m.to], plan.radius)}
-              pathLength={1}
-              className="move-path"
-              markerEnd={`url(#${markerId})`}
-            />
-          ))}
+          {moves.map((m) => {
+            const { arrow, journey } = moveRoute(at[m.from], at[m.to], plan.radius)
+            const animate = moves.length === 1 && (reveal || inspectedTables.length === 2)
+            return (
+              <g key={m.id} aria-hidden="true" pointerEvents="none">
+                <path d={arrow} pathLength={1} className="move-path" markerEnd={`url(#${markerId})`} />
+                {animate && (
+                  <g className="guest-traveler" key={reveal ? 'reveal' : 'inspect'}
+                    style={{ offsetPath: `path("${journey}")` }}>
+                    <circle r="15" />
+                    <UserRound x={-10} y={-10} width={20} height={20} />
+                  </g>
+                )}
+              </g>
+            )
+          })}
 
           {[...changed].filter((id) => at[id]).map((id) => (
             <g key={id} transform={`translate(${at[id].x} ${at[id].y + plan.radius})`}>

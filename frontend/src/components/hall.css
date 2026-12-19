@@ -227,6 +227,36 @@
   animation: draw 420ms var(--ease) 320ms forwards;
 }
 
+.guest-traveler {
+  opacity: 0;
+  offset-anchor: 0 0;
+  offset-rotate: 0deg;
+  color: white;
+}
+
+.guest-traveler circle {
+  fill: var(--primary);
+  stroke: white;
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guest-traveler {
+    animation: follow-guest 950ms ease-in-out 180ms;
+  }
+
+  .hall.reveal .guest-traveler {
+    animation-delay: 680ms;
+    animation-duration: 1400ms;
+  }
+}
+
+@keyframes follow-guest {
+  0% { offset-distance: 0%; opacity: 0; }
+  12%, 85% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
 .arrowhead {
   fill: var(--gold);
 }
