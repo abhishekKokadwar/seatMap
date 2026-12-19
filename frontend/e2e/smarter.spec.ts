@@ -122,3 +122,20 @@ test('CSV upload validates rows, summarizes 396 guests and saves their needs', a
   expect(guests[0]).toMatchObject({ name: 'Shah, Meera', wheelchair: true })
   expect(guests.filter(g => g.prefers_warm)).toHaveLength(198)
 })
+
+test('saved Gemini extraction can be reviewed without using inference quota', async ({ page }) => {
+  await fakeAws(page)
+  const calls: string[] = []
+  page.on('request', request => {
+    if (/generativelanguage|\/imports/.test(request.url())) calls.push(request.url())
+  })
+  await newEventWithGuests(page)
+  await press(page, 'Paste or upload a list')
+  await press(page, 'Try a saved Gemini example')
+  await expect(page.getByText('Saved Gemini example', { exact: true })).toBeVisible()
+  await expect(page.getByText('4 new guests found')).toBeVisible()
+  await expect(page.locator('.import-counts dd')).toHaveText(['1', '1', '1', '1', '1', '1'])
+  await press(page, 'Add 4 guests')
+  await expect(page.getByRole('button', { name: 'Wheelchair: Mira Shah' })).toHaveAttribute('aria-pressed', 'true')
+  expect(calls).toEqual([])
+})

@@ -4,10 +4,11 @@ import { readGuestList } from '../lib/api'
 import { shrinkPhoto, toLines } from '../lib/readList'
 import { Spinner } from './ui'
 
-type Props = { text: string; onText: (text: string) => void }
+type Props = { gemini?: boolean; text: string; onText: (text: string) => void }
 
-/** Read a photographed or messy list with Claude on Amazon Bedrock. Nothing is added until the planner confirms. */
-export function PhotoReader({ text, onText }: Props) {
+/** Read a photographed or messy list with the configured reader. Nothing is added until the planner confirms. */
+export function PhotoReader({ gemini, text, onText }: Props) {
+  const [synthetic, confirmSynthetic] = useState(false)
   const [state, setState] = useState<{ reading: boolean; error?: string; unsure?: string[] }>({ reading: false })
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
@@ -29,7 +30,14 @@ export function PhotoReader({ text, onText }: Props) {
 
   return (
     <div className="photo-reader">
-      <div className="pills">
+      {gemini && (
+        <label>
+          <input type="checkbox" checked={synthetic} disabled={state.reading}
+            onChange={e => confirmSynthetic(e.target.checked)} />
+          I am using fictional data only. Gemini may use submissions to improve its products.
+        </label>
+      )}
+      {(!gemini || synthetic) && <div className="pills">
         <label className={`button secondary file${state.reading ? ' disabled' : ''}`}>
           <Camera size={18} aria-hidden /> Read a photo of a list
           <input
@@ -48,8 +56,10 @@ export function PhotoReader({ text, onText }: Props) {
             <Sparkles size={18} aria-hidden /> Tidy this text
           </button>
         )}
-      </div>
-      <p className="muted small-text">Handwritten lists, screenshots and chat messages work. Claude on Amazon Bedrock reads them; you check every guest before adding.</p>
+      </div>}
+      <p className="muted small-text">{gemini
+        ? 'Up to 20 fictional guests per request. Each photo selection or text cleanup uses Gemini quota.'
+        : 'Amazon Bedrock reads photos and messages. Review every guest before adding.'}</p>
       {state.reading && <p role="status"><Spinner /> Reading the list…</p>}
       {state.error && <p className="form-error" role="alert">{state.error}</p>}
       {!!state.unsure?.length && (

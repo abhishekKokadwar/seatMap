@@ -2,7 +2,7 @@ import type { ReadGuest } from './api'
 
 const quote = (cell: string) => (/[",]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell)
 
-/** Turn what Claude read into the "name, family, needs" lines the import preview understands. */
+/** Turn the extracted list into the "name, family, needs" lines the import preview understands. */
 export function toLines(guests: ReadGuest[]): string {
   return guests
     .map((g) => {
