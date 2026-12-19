@@ -139,3 +139,30 @@ test('presentation overlays use the recorded roster and return to seating for th
   await expect(page.locator('svg.hall')).toHaveAttribute('data-overlay', 'seating')
   await press(page, 'Exit presentation')
 })
+
+test('fullscreen comparison shows the measured trade-offs and preserves the draft', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/#/demo')
+  await press(page, 'Present')
+  await press(page, 'Generate seating')
+  const compare = page.getByRole('button', { name: 'Compare with simple planner' })
+  await expect(compare).toBeInViewport({ ratio: 1 })
+  await compare.click()
+  const dialog = page.getByRole('dialog', { name: 'Simple planner vs SeatMap' })
+  const { baseline, score } = scenario.v1
+  if (!baseline) throw new Error('Missing simple planner score')
+  for (const [label, key] of [
+    ['Close pairs seated apart', 'close_apart'],
+    ['Extra tables used by families', 'household_splits'],
+    ['Weighted penalty', 'total'],
+  ] as const) {
+    const row = dialog.getByRole('row').filter({ hasText: label })
+    await expect(row.getByRole('cell')).toHaveText([String(baseline[key]), String(score[key])])
+    await expect(row).toBeInViewport({ ratio: 1 })
+  }
+  await page.screenshot({ path: test.info().outputPath('comparison.png') })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await press(page, 'Publish v1')
+  await expect(compare).toHaveCount(0)
+})

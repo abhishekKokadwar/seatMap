@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { Quality } from './Quality'
 
@@ -8,7 +8,7 @@ it('says nobody sits among strangers and compares with a simple planner', () => 
   render(<Quality score={score} baseline={{ ...score, alone: 12, total: 100 }} />)
   expect(screen.getByText('Nobody sits among strangers')).toBeInTheDocument()
   expect(screen.getByText('1 close pair seated apart')).toBeInTheDocument()
-  expect(screen.getByText(/would leave 12 guests among strangers and miss 2.5× as many wishes/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Compare with simple planner' })).toBeVisible()
 })
 
 it('only claims a proof when the solver proved it', () => {
@@ -22,4 +22,24 @@ it('only claims a proof when the solver proved it', () => {
 it('shows nothing for seatings saved before scores existed', () => {
   const { container } = render(<Quality />)
   expect(container).toBeEmptyDOMElement()
+})
+
+it('reports the weighted difference honestly for ties, zero and worse scores', () => {
+  const original = HTMLDialogElement.prototype.showModal
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  try {
+    const view = (total: number) => <Quality score={{ ...score, total }} baseline={{ ...score, total: 1 }} />
+    const { rerender } = render(view(0))
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getByText('SeatMap scores 1 penalty point lower')).toBeVisible()
+    rerender(view(1))
+    expect(screen.getByText('Equal preference penalties')).toBeVisible()
+    rerender(view(12))
+    expect(screen.getByText('SeatMap scores 11 penalty points higher')).toBeVisible()
+    rerender(<Quality score={score} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  } finally {
+    if (original) HTMLDialogElement.prototype.showModal = original
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+  }
 })
