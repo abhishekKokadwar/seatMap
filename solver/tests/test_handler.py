@@ -7,6 +7,7 @@ import pytest
 
 from api.seatmap_core.budget import MAX_TIME_LIMIT
 from handler import handler, parse
+from seating.check import violations
 from seating.domain import Result
 
 EXAMPLE = json.loads((Path(__file__).parent / "data" / "worked_example.json").read_text())
@@ -60,6 +61,8 @@ def test_handler_repair_reports_moves_separately_from_preferences():
     result = roundtrip(EXAMPLE | {"previous": before})
     assert result["moves"] == 0 and result["minimum_moves_proven"]
     assert result["penalty"] == 1
+    assert result["hard_rule_violations"] == 0
+    assert result["solve_seconds"] >= 0
     assert roundtrip(EXAMPLE | {"previous": []})["status"] == "invalid"
 
 
@@ -84,7 +87,18 @@ def test_real_repair_of_the_published_demo():
     assert set(after) - set(previous) == set(scenario["late_rsvp"])
     assert [(t, after[g]) for g, t in previous.items() if after[g] != t] == [("T03", "T12")]
     assert result["moves"] == 1 and result["minimum_moves_proven"]
+    recorded = scenario["v2"]
+    assert not violations(parse(payload)[0], recorded["assignment"])
+    assert recorded["minimumMovesProven"] == result["minimum_moves_proven"]
+    assert (
+        recorded["moves"]
+        == result["moves"]
+        == sum(recorded["assignment"][g] != t for g, t in previous.items())
+    )
+    assert result["hard_rule_violations"] == 0
+    assert result["solve_seconds"] > 0
     blocked = roundtrip(payload | {"guests": guests, "previous": after})
+    assert "hard_rule_violations" not in blocked
     assert blocked["status"] == "infeasible" and blocked["assignment"] == {}
     assert any("wheelchair" in message for message in blocked["messages"])
 

@@ -9,7 +9,7 @@ export type Scenario = {
   /** Friend groups: college, office, neighbours. */
   relations: Relation[]
   v1: { assignment: Assignment; penalty: number; score: Score; baseline: Score | null }
-  v2: { assignment: Assignment; penalty: number; reasons: Record<string, string>; source: string }
+  v2: { moves: number; minimumMovesProven: boolean; assignment: Assignment; penalty: number; reasons: Record<string, string>; source: string }
   blocked: { messages: string[]; source: string }
   /** A clash no counting check can see, explained by the solver with fixes. */
   clash: { messages: string[]; conflicts: { rule: string; text: string }[]; fixes: { rule: string; text: string }[]; source: string }

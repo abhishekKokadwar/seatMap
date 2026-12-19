@@ -8944,6 +8944,8 @@
    "n3": "T12",
    "n4": "T12"
   },
+  "minimumMovesProven": true,
+  "moves": 1,
   "penalty": 984,
   "reasons": {
    "g035": "Made room at T03: Savitri Sharma must sit with her sister.",
