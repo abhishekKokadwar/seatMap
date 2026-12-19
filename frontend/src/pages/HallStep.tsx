@@ -1,12 +1,12 @@
 import { useRemembered } from '../lib/navigation'
-import { Check, Flame, Footprints, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
+import { Check, Flame, Footprints, Move, MousePointerClick, Trash2, WindArrowDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Hall, HallLegend } from '../components/Hall'
 import { NextLink } from '../components/NextLink'
 import { NumberStepper, Segmented, Switch } from '../components/ui'
 import { MAX_PLACES, MAX_TABLES, minimumTableCount, places, resizeTables, setPlaces, type Table } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
-import { layoutHall, nearDoor, nearest, type Dance, type HallSetup, type Side } from '../lib/layout'
+import { positionedHall, nearDoor, nearest, type Dance, type HallSetup, type Point, type Side } from '../lib/layout'
 import type { StepProps } from '../lib/step'
 
 const SIDES: { value: Side; label: string }[] = [
@@ -51,7 +51,19 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
     requestAnimationFrame(() => (editing ? editButton.current : heading.current)?.focus())
   }
 
-  const setHall = (change: Partial<HallSetup>) => update((e) => ({ ...e, hall: { ...e.hall, ...change } }))
+  const [moving, setMoving] = useState(false)
+  const automatic = ({ stage, entrance, dance }: HallSetup) => ({ stage, entrance, dance })
+  const setHall = (change: Partial<HallSetup>) => {
+    const apply = (e: typeof event) => ({ ...e, hall: { ...automatic(e.hall), ...change } })
+    if (hall.positions) updateWithUndo('Room changed and tables realigned', apply)
+    else update(apply)
+  }
+  const moveTable = (index: number, point: Point) => {
+    const id = tables[index].id
+    updateWithUndo(`${id} moved`, e => ({
+      ...e, hall: { ...e.hall, positions: { ...e.hall.positions, [id]: point } },
+    }))
+  }
   const toggle = (id: string) => {
     setEditing(false)
     setPicked((now) => {
@@ -65,7 +77,7 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
     setPicked((now) => (now.has(id) ? now : new Set(now).add(id)))
   }
   const [hallBox, width] = useHallWidth()
-  const plan = layoutHall(hall, tables.length)
+  const plan = positionedHall(hall, tables)
   const groups = [
     { label: 'All tables', ids: tables.map((t) => t.id) },
     { label: 'Nearest the stage', ids: nearest(hall.stage, plan).map((i) => tables[i].id) },
@@ -77,9 +89,10 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
   const minimum = minimumTableCount(event)
   const resize = (count: number) => {
     if (count < minimum) return
-    const change = (e: typeof event) => ({ ...e, tables: resizeTables(e.tables, count) })
+    const change = (e: typeof event) => ({ ...e, hall: automatic(e.hall), tables: resizeTables(e.tables, count) })
     const removed = tables.length - count
-    if (removed > 0) updateWithUndo(removed === 1 ? `${tables.at(-1)!.id} removed` : `${removed} tables removed`, change)
+    if (hall.positions) updateWithUndo('Table count changed and tables realigned', change)
+    else if (removed > 0) updateWithUndo(removed === 1 ? `${tables.at(-1)!.id} removed` : `${removed} tables removed`, change)
     else update(change)
   }
 
@@ -116,6 +129,10 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
         <div className="card-head">
           <h2 id="hall-title">Your hall</h2>
           <p className="muted">{tables.length} tables · {places(tables)} places</p>
+          <button type="button" className="pill" aria-pressed={moving} onClick={() => setMoving(!moving)}>
+            {moving ? <Check size={16} aria-hidden /> : <Move size={16} aria-hidden />}
+            {moving ? 'Done moving' : 'Move tables'}
+          </button>
         </div>
         <div className="pills layouts" role="group" aria-label="Hall layouts">
           {layouts.map(({ label, setup }) => {
@@ -123,15 +140,22 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
             return (
               <button key={label} type="button" className="pill" aria-pressed={active}
                 onClick={() => {
-                  if (!active) updateWithUndo('Hall layout changed', e => ({ ...e, hall: { ...e.hall, ...setup } }))
+                  if (!active) updateWithUndo('Hall layout changed', e => ({ ...e, hall: { ...setup } }))
                 }}>
                 {active && <Check size={14} aria-hidden />}{label}
               </button>
             )
           })}
+          {hall.positions && (
+            <button type="button" className="ghost small"
+              onClick={() => updateWithUndo('Table positions reset', e => ({ ...e, hall: automatic(e.hall) }))}>
+              Reset positions
+            </button>
+          )}
         </div>
         <div ref={hallBox}>
-          <Hall width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={selected} onToggle={toggle} onSweep={sweep} />
+          <Hall key={moving ? 'move' : 'select'} width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={moving ? undefined : selected}
+            onToggle={toggle} onSweep={sweep} onMoveTable={moving ? moveTable : undefined} />
         </div>
         {hasSelection && (
           <button ref={editButton} type="button" className="button secondary mobile-edit" aria-expanded={editing}
