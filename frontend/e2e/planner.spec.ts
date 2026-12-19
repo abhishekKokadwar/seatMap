@@ -541,6 +541,14 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(page.getByRole('alert')).toContainText('Check the wheelchair spaces')
   await expect(page.getByRole('button', { name: 'Publish v3' })).toBeHidden()
   expect(await roster(2)).toBe(second)
+  await expect(page.getByRole('button', { name: 'Update hall and retry' })).toBeDisabled()
+  await page.getByLabel('Which table has the venue approved?').selectOption('T01')
+  await press(page, 'Update T01 and retry')
+  await expect(page.getByRole('button', { name: 'Publish v3' })).toBeEnabled()
+  expect(await roster(2)).toBe(second)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Publish v3' })).toBeEnabled()
+  expect(await roster(2)).toBe(second)
 })
 
 test('table locks persist through reload, generation and repair', async ({ page }) => {
