@@ -1,3 +1,4 @@
+import { explainMove } from '../lib/explainMove'
 import { useRemembered } from '../lib/navigation'
 import { Check, CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -85,6 +86,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
   }, [guests, plan])
   const shownGuests = publishedView ? publishedGuests : guests
   const inspected = preview && changeId !== null ? changeId : null
+  const movement = changes?.moved.find(move => move.id === inspected)
+  const reasons = movement && plan ? explainMove(event, plan.assignment, assignment, movement) : []
   const from = inspected ? plan?.assignment[inspected] : undefined
   const to = inspected ? assignment[inspected] : undefined
   const inspectedTables = [...new Set([from, to].filter(
@@ -145,7 +148,11 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     setOverview(false)
     setFilters(new Set())
     setChangeId(changeId === id ? null : id)
-    if (changeId !== id) mapRef.current?.scrollIntoView?.({ block: 'center' })
+    if (changeId !== id) {
+      if (changes?.moved.some(move => move.id === id)) {
+        requestAnimationFrame(() => details.current?.querySelector('.move-reason')?.scrollIntoView?.({ block: 'nearest' }))
+      } else mapRef.current?.scrollIntoView?.({ block: 'center' })
+    }
   }
 
   function startPlan() {
@@ -345,6 +352,23 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               <p>{error}</p>
               <button type="button" className="secondary" onClick={retry}>Check published roster again</button>
             </div>
+          )}
+          {movement && reasons.length > 0 && (
+            <section className="card move-reason" aria-labelledby="why-title">
+              <h2 id="why-title">Why this move?</h2>
+              <strong>{names.get(movement.id)} &middot; {movement.from} &rarr; {movement.to}</strong>
+              <div role="status">
+                {reasons.map(reason => <p key={reason}>{reason}</p>)}
+              </div>
+              {seating?.minimumMovesProven && changes && (
+                <p className="muted small-text">
+                  {changes.moved.length === 1
+                    ? 'At least one guest had to move. Other choices may also work.'
+                    : `At least ${changes.moved.length} guests had to move. Other combinations may also work.`}
+                </p>
+              )}
+              <button className="link" type="button" onClick={() => inspect(movement.id)}>Back to changes</button>
+            </section>
           )}
           {seating && !solving && (table || guest) && (
             <TableGuests locks={event.locks} tables={tables} guests={shownGuests} assignment={shownAssignment} table={table} guest={guest?.id ?? null}

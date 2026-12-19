@@ -138,3 +138,27 @@ it('keeps the publish button disabled and identifies an in-flight update', () =>
   expect(action).toBeDisabled()
   expect(action).toHaveAccessibleDescription('Updating the live roster...')
 })
+
+it.each([true, false])('explains a move without assuming it was unique (minimum proven %s)', async proven => {
+  const event = newEvent({ name: 'Wedding', date: '', venue: '' }, 20)
+  const maya = newGuest('Maya')
+  const raj = newGuest('Raj')
+  const plan = { version: 1, guests: [maya], assignment: { [maya.id]: 'T01' } }
+  vi.mocked(usePublication).mockReturnValue({
+    plan, confirmed: null, publishing: false, loading: false, error: '', retry: vi.fn(), publish: vi.fn(),
+  })
+  const user = userEvent.setup()
+  render(<SeatingStep eventId="event" savedRev={1} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
+    event={{ ...event, guests: [maya, raj], apart: [[maya.id, raj.id]], seating: {
+      assignment: { [maya.id]: 'T02', [raj.id]: 'T01' }, baseVersion: 1, minimumMovesProven: proven,
+      seconds: 1, stale: false, status: 'feasible',
+    } }} />)
+  await user.click(screen.getByRole('button', { name: /Maya.*Why/ }))
+  const reason = screen.getByRole('region', { name: 'Why this move?' })
+  expect(reason).toHaveTextContent('Maya must sit apart from Raj')
+  expect(reason.textContent?.includes('At least one guest')).toBe(proven)
+  await user.click(screen.getByRole('button', { name: 'Back to changes' }))
+  expect(reason).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Raj.*Added/ }))
+  expect(screen.queryByText('Why this move?')).toBeNull()
+})
