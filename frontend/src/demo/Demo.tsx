@@ -1,3 +1,4 @@
+import { PlannerComparison } from '../components/Quality'
 import type { Overlay } from '../lib/overlays'
 import { PresentationButton } from '../components/PresentationButton'
 import {
@@ -245,6 +246,9 @@ export default function Demo() {
             )}
           </section>
 
+          {stage === 'drafted' && scenario.v1.baseline && (
+            <PlannerComparison score={scenario.v1.score} baseline={scenario.v1.baseline} />
+          )}
           <Lookup state={state} />
         </aside>
       </main>
