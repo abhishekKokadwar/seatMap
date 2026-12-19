@@ -1,103 +1,109 @@
 # SeatMap
 
-Constraint-optimised wedding seating. SeatMap seats 400+ guests with zero rule violations, explains impossible requests in plain words, and replans late RSVPs while moving as few seated guests as possible.
+**Winter wedding seating that adapts to late RSVPs.** SeatMap helps organizers seat families together, reserve accessible places and decide who actually needs to move when the guest list changes.
 
-Built for AWS Bharat Builds Winter Hacks. Project plan, constraint IDs and day targets: [WEDDING-SEATING-PLAN.md](WEDDING-SEATING-PLAN.md).
+[Open the guided demo](https://seatmap-tau.vercel.app/#/demo) · [Technical report (PDF)](docs/SeatMap-report.pdf) · [Developer guide](docs/development.md) · [CI runs](https://github.com/abhishekKokadwar/seatMap/actions/workflows/ci.yml)
 
-## How the engine works
+**YouTube walkthrough** · Link coming soon.
+<!-- Replace the line above with [Watch the SeatMap demo on YouTube](VIDEO_URL) after upload. -->
 
-1. **Validate**: reject malformed input, such as rules that name unknown guests.
-2. **Precheck**: catch common impossible cases early, such as more wheelchair users than wheelchair spaces, and explain them.
-3. **Solve**: OR-Tools CP-SAT finds a seating that meets every hard rule (H1-H9), then spends the remaining time lowering preference penalties (S1-S2).
-4. **Check**: an independent validator that shares no code with the solver re-checks the result.
+Built for AWS Bharat Builds Winter Hacks 2026.
 
-## Layout
+![SeatMap preview showing four arrivals, Rohan moving from T03 to T12, and version 1 still published](docs/assets/replan.png)
 
-| Path | Contents |
-|---|---|
-| `solver/seating/domain.py` | Guests, tables, rules and input validation |
-| `solver/seating/precheck.py` | Plain-English reasons for common impossible inputs |
-| `solver/seating/model.py` | OR-Tools CP-SAT model |
-| `solver/seating/check.py` | Independent validator and penalty score |
-| `solver/seating/fixtures.py` | 396-guest demo event |
-| `solver/tests/` | Constraint, brute-force, infeasibility, fallback, handler and scale tests |
-| `solver/handler.py`, `solver/Dockerfile` | AWS Lambda entry point and container image |
-| `solver/api/` | HTTP API: stores events, starts the workflow and returns its result |
-| `solver/template.yml` | AWS SAM template: solver and API functions, sign-in, Step Functions workflow, events and plans tables |
-| `solver/scripts/export_demo.py` | Writes the frontend demo scenario from solver output |
-| `frontend/` | Vite + React app: events, hall setup, guest list, rules and seating. `#/demo` plays a recorded example without signing in |
+## Four seats are free. Why does anyone have to move?
 
-## Develop
+In the guided wedding, the four free places are at T12. Savitri needs to sit with her sister Shanti, whose place is locked at a full T03. Leaving everyone in place cannot work. Moving Rohan to T12 makes room for Savitri, and the other three arrivals join Rohan at T12.
 
-Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
+**One move is enough, and zero is impossible.** That proves the movement minimum for this example. The organizer can inspect the change while ushers continue to use the published roster.
 
-```sh
-cd solver
-uv venv --python 3.12 .venv
-uv pip install --python .venv -r requirements-dev.txt
-.venv/Scripts/ruff check .      # .venv/bin/ on Linux and macOS
-.venv/Scripts/python -m pytest
+| Stage | Organizer sees | Usher roster |
+| --- | --- | --- |
+| Publish the first plan | 396 of 396 seated, four places available | v1 · 396 guests |
+| Four guests confirm | 396 of 400 seated | v1 stays live |
+| Review the replan | 400 seated, one returning guest moved | v1 until publication |
+| Publish v2, then request a ninth wheelchair space | Eight spaces available in the venue. The new request is blocked. | v2 · 400 guests |
+| Venue approves another space at T01 | Preview for 401 guests with no further moves | v2 until v3 is published |
+
+The [guided demo](frontend/src/demo/scenario.json) replays a saved solver scenario without signing in. Its starting layout deliberately groups the free places at T12. The signed-in planner submits live jobs to AWS. A fresh solve can select a different guest or table.
+
+## Plan a wedding
+
+1. **Hall** · Position tables, set ordinary seats and wheelchair spaces separately, then mark warmth, draughts and step-free routes. Overlays reflect the organizer’s settings.
+2. **Guests** · Upload a CSV or paste rows. Review counts, invalid rows and possible namesakes before adding people.
+3. **Rules** · Lock a table, keep companions together, separate guests or record who knows whom. A family label is a preference. A together rule is mandatory.
+4. **Seating** · Generate a draft, inspect tables and publish. A late RSVP opens a comparison where both maps share a zoom level. Search and CSV export in the usher roster use the published snapshot.
+
+![Temperature view of 40 tables, including 15 warm tables and six draughty tables](docs/assets/hall.png)
+
+**Try your own run.** Start an empty event and import [396 guests](docs/01-guests-396.csv), then [four arrivals](docs/02-late-rsvp-4.csv) and finally [one wheelchair request](docs/03-wheelchair-request-1.csv). Each file adds guests. The [setup instructions](docs/development.md#reproduce-the-wedding) cover table capacities and rules that CSV cannot encode.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    UI["Organizer · React + Vite on Vercel"] -->|Sign in| Auth["Amazon Cognito"]
+    UI -->|Bearer token| Gateway["Amazon API Gateway"]
+    Auth -.->|JWT issuer| Gateway
+    Gateway --> API["API Lambda · Python"]
+    API <-->|Event revisions and published roster| E[("DynamoDB · Events")]
+    API <-->|Start run and poll result| SF["AWS Step Functions"]
+    SF -->|Invoke| Solver["Solver Lambda · OR-Tools CP-SAT"]
+    ECR["Amazon ECR"] -.->|Container image| Solver
+    Solver -->|Checked result| Choice{"Valid seating?"}
+    Choice -->|Yes| P[("DynamoDB · Candidate plans")]
+    Choice -->|No| Reason["Return explanation to organizer"]
 ```
 
-### Frontend
+**Saving and publishing are separate operations.** Step Functions saves a valid candidate. Publication goes through the API, which rechecks the assignment and conditionally updates the event’s published snapshot. A stale preview cannot overwrite a newer version.
 
-Needs Node 24.
+<details>
+<summary>See the successful AWS execution graph</summary>
+
+![AWS Step Functions execution through Solve seating, Pick best, Seating found and Save plan](docs/assets/aws-workflow.png)
+
+The green path comes from a Step Functions execution export. An infeasible result can finish successfully through **Explain why not** without writing a candidate.
+
+</details>
+
+## How the solver decides
+
+- [Validate and precheck](solver/seating/precheck.py) guest IDs, capacity, eligibility and contradictory rules. An independent [checker](solver/api/seatmap_core/check.py) verifies hard rules and scores preferences.
+- [Generate](solver/seating/model.py) starts with checked candidate plans. CP-SAT searches for a valid seating when needed. Larger cases use neighborhood search to improve groups of tables within a time budget.
+- [Repair](solver/seating/repair.py) first tries to keep every returning guest in place. If moves are necessary, reducing movement takes priority over all six weighted preferences. SeatMap reports a proven minimum only when the search establishes it.
+- [Explain](solver/seating/explain.py) identifies conflicting requirements within the remaining budget. A timeout alone does not establish impossibility.
+
+![Blocked ninth wheelchair request, with the published roster protected and a retry action](docs/assets/recovery.png)
+
+## Measured results
+
+[CI run 50494077831](https://github.com/abhishekKokadwar/seatMap/actions/runs/50494077831) · [Raw measurements](docs/benchmarks/repair-ci.json)
+
+| Operation | Seated | Hard-rule violations | Duplicate assignments | Solver time |
+| --- | ---: | ---: | ---: | ---: |
+| Initial generation | 396 / 396 | 0 | 0 | 10.047 s |
+| Late RSVP repair | 400 / 400 | 0 | 0 | 0.583 s |
+
+The repair proved one move was necessary. These are timings for one CI run, excluding network and AWS orchestration. The initial plan was feasible. Its preference score was not proven optimal.
+
+A [separate synthetic benchmark](docs/benchmarks/results.md) compares SeatMap with a simple planner that places constrained guests first. On 400 guests across 42 tables, the number seated without anyone they knew fell from **54 to 2**. The weighted penalty fell from 1,522 to 748. Larger offline runs cover up to 2,000 guests. The hosted API limits requests to 1,000 guests, 100 tables and 256 KiB of serialized workflow input.
+
+## Run locally
+
+With Node.js 24 and npm, start the guided demo from the repository root.
 
 ```sh
 cd frontend
 npm ci
-cp .env.example .env.local   # then fill in the stack outputs
-npm run dev        # http://localhost:5173
-npm test           # unit and component tests
-npx playwright install chromium && npm run e2e
+npm run dev
 ```
 
-The browser tests answer sign-in and API calls themselves (`e2e/fakeAws.ts`), so they need no AWS account.
+Open [localhost:5173/#/demo](http://localhost:5173/#/demo). The guided route uses fictional data and needs no AWS credentials. For the signed-in planner, Python setup, CI checks, API routes and SAM deployment, see the [developer guide](docs/development.md).
 
-## Workflow on AWS
+## Data and optional imports
 
-Step Functions runs the solver and decides what happens to the result:
+CSV parsing runs in the browser. Once confirmed, guest data in the signed-in planner is saved to the event. The saved Gemini example uses fictional data and makes no inference request. Live text and photo extraction require separate provider configuration and review. Keep API keys on the server. Use fictional data only for the free-tier example.
 
-1. **Solve seating** calls the solver function, retrying transient AWS errors.
-2. **Seating found?** checks the status.
-3. **Save plan** writes a valid seating to DynamoDB, or **Explain why not** returns the reasons and saves nothing.
+## Project resources
 
-The input is the solver's JSON plus an `event_id`.
-
-A solve takes longer than a web request should, so the HTTP API starts a run and the client polls for the result:
-
-| Request | Response |
-|---|---|
-| `POST /seatings` with the workflow input | `202 {"id": "..."}` |
-| `GET /seatings/{id}` | `{"state": "running"}`, `{"state": "done", "result": {...}}` or `{"state": "failed"}` |
-| `GET /events` | Your events, summarised |
-| `GET /events/{id}` | `{"rev": 3, "event": {...}}` |
-| `PUT /events/{id}` with `{"rev": 3, "event": {...}}` | `{"rev": 4}`, or `409` if someone saved after revision 3. Use `rev` 0 for a new event |
-| `DELETE /events/{id}` | `{}` |
-
-Every request needs a Cognito access token (`Authorization: Bearer ...`); without one the API returns 401. Public sign-up is off, so an admin creates each user. Each user sees only their own events. The API also limits request rate, event size and solve time.
-
-## Deploy
-
-Needs Docker running, the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) and AWS credentials (`aws configure`).
-
-```sh
-cd solver
-sam build
-sam local invoke SolverFunction -e tests/data/worked_example.json   # run it locally first
-sam deploy --guided                                                 # stack: seatmap, region: ap-south-1
-sam remote invoke SolverFunction --stack-name seatmap --event-file tests/data/worked_example.json
-```
-
-Both invokes should return `"status": "optimal"` with `"penalty": 1`. `sam logs --stack-name seatmap` shows the function's logs, and `sam delete --stack-name seatmap` removes the deployment.
-
-Test the deployed workflow. CI runs these tests on `main` with a short-lived AWS login (`LiveTestRole`, whose ARN is the repository secret `AWS_LIVE_TEST_ROLE`). They test whatever is deployed, so after a deploy rerun them from the Actions tab or locally:
-
-```sh
-SEATMAP_STACK=seatmap .venv/Scripts/python -m pytest tests/test_workflow_aws.py
-```
-
-
-### Optional Bedrock import
-
-Set `VITE_BEDROCK_IMPORT=true` at frontend build time only after a live import returns the expected guests and needs. The default keeps photo reading and text cleanup hidden. Pasted rows and CSV uploads work locally either way. This switch controls visibility only. API authorization still applies.
+[Source layout and operations](docs/development.md) · [Project report](docs/SeatMap-report.pdf) · [Benchmark data](docs/benchmarks/results.json) · [Original design plan](WEDDING-SEATING-PLAN.md)
