@@ -46,6 +46,7 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
           <div className="empty">
             <h3>Add guests first</h3>
             <p className="muted">A rule connects two guests, so you need at least two on the list.</p>
+            <a className="button secondary" href={nextHref.replace(/seating$/, 'guests')}>Go to guest list</a>
           </div>
         ) : (
           <>
@@ -70,7 +71,7 @@ export function RulesStep({ event, update, updateWithUndo, nextHref }: StepProps
                 <GuestPicker label="Second guest" guests={event.guests} value={b} onChange={setB} />
               </div>
               {problem && <p className="form-error" role="alert">{problem}</p>}
-              {(!a || !b) && <small id="pair-hint" className="muted">Select two guests to add a rule.</small>}
+              {(!a || !b) && <small id="pair-hint" className="muted">{a || b ? 'Select the other guest to finish the rule.' : 'Select two guests to add a rule.'}</small>}
               <button className="secondary" aria-describedby={!a || !b ? 'pair-hint' : undefined} disabled={!a || !b || !!problem}>
                 <Plus size={18} aria-hidden /> Add rule
               </button>

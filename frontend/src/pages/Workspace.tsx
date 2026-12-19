@@ -1,3 +1,4 @@
+import { remember } from '../lib/recent'
 import { Navigation, useStepScroll } from '../lib/navigation'
 import { Armchair, ArrowLeft, Check, CloudAlert, LayoutGrid, Pencil, Scale, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -59,7 +60,7 @@ export function Workspace({ id, step }: { id: string; step?: string }) {
       <main className="page">
         <div className="notice error" role="alert">
           <p>{error}</p>
-          <button type="button" className="secondary small" onClick={reload}>Try again</button>
+          <button type="button" className="secondary small" onClick={reload}>Reload event</button>
           <a href="#/">All events</a>
         </div>
       </main>
@@ -77,6 +78,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
   const first = useRef(true)
   const [memory] = useState(() => new Map<string, unknown>())
   useStepScroll(step)
+  useEffect(() => remember(doc.id, step), [doc, step])
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -125,10 +127,10 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
     <>
       <div className="event-bar">
         <div className="event-head">
-          <a className="button secondary small back" href="#/"><ArrowLeft size={20} aria-hidden /> <span>All events</span></a>
+          <a className="back" title="All events" href="#/"><ArrowLeft size={17} aria-hidden /> <span>All events</span></a>
           <div className="event-title">
-            <h1>{event.name}</h1>
-            <button type="button" className="icon-button" aria-label="Edit event details" onClick={() => setEditing(true)}>
+            <h1 title={event.name}>{event.name}</h1>
+            <button type="button" className="icon-button" title="Edit event details" aria-label="Edit event details" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden />
             </button>
           </div>
@@ -137,7 +139,7 @@ function OpenEvent({ doc, step, onReload }: { doc: EventDoc; step: StepKey; onRe
         </div>
 
         <nav className="steps" aria-label="Event steps">
-          <span className="step-progress">Step {STEPS.findIndex((item) => item.key === step) + 1} of {STEPS.length}</span>
+          <span className="step-progress">Step {STEPS.findIndex((item) => item.key === step) + 1} of {STEPS.length} <b>{STEPS.find(item => item.key === step)?.label}</b></span>
           <ol>
             {STEPS.map(({ key, label, icon: Icon }) => (
               <li key={key}>
@@ -214,7 +216,7 @@ function SaveStatus({ state, onRetry }: { state: SaveState; onRetry: () => void 
       {state === 'failed' && (
         <>
           <CloudAlert size={16} aria-hidden /> Not saved
-          <button type="button" className="link" onClick={onRetry}>Retry</button>
+          <button type="button" className="link" onClick={onRetry}>Retry saving</button>
         </>
       )}
     </p>
@@ -227,6 +229,7 @@ function useSolver(doc: EventDoc) {
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
 
+  const revealed = useRef(false)
   const generate = useCallback(async (baseVersion?: number) => {
     abort.current?.abort()
     const { signal } = (abort.current = new AbortController())
@@ -244,7 +247,8 @@ function useSolver(doc: EventDoc) {
           baseVersion, minimumMovesProven: result.minimum_moves_proven,
           score: result.score, baseline: result.baseline,
         } }))
-        setRun({ state: 'idle', fresh: true })
+        setRun({ state: 'idle', fresh: !revealed.current })
+        revealed.current = true
       } else if (result.status === 'infeasible')
         setRun({ state: 'blocked', messages: result.messages, input: sent })
       else setRun({ state: 'failed', message: result.messages[0] ?? 'The solver ran out of time before finding a seating. Try again.' })

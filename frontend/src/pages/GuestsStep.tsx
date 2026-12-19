@@ -73,7 +73,7 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
             <ul className="guest-list" aria-label="Guests">
               {shown.map((g) => <GuestRow key={g.id} guest={g} onEdit={edit} onRemove={remove} />)}
             </ul>
-            {!shown.length && <p className="nothing">No guest matches. Try another name or clear the filter.</p>}
+            {!shown.length && <p className="nothing">No guest matches. Try another name or clear the filter. <button type="button" className="link" onClick={() => { setQuery(''); setNeed(null) }}>Show all guests</button></p>}
           </>
         ) : (
           <div className="empty">
@@ -141,9 +141,9 @@ function AddGuest({ full, onAdd }: { full: boolean; onAdd: (guest: Guest) => voi
     <form className="add-guest" onSubmit={submit}>
       <div className="field">
         <label htmlFor="new-name">Guest name</label>
-        <input ref={name} id="new-name" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Kamla Mehta"
+        <input ref={name} id="new-name" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Kamla Mehta" title="Up to 80 characters"
           aria-invalid={missing} aria-describedby={missing ? 'name-hint' : undefined}
-          onBlur={e => { if (e.target.value) setMissing(!e.target.value.trim()) }}
+          onBlur={e => setMissing(!e.target.value.trim())}
           onChange={e => { if (e.target.value.trim()) setMissing(false) }} />
         {missing && <small id="name-hint" className="form-error" role="alert">Enter the guest's name before adding them.</small>}
       </div>
@@ -207,7 +207,7 @@ const GuestRow = memo(function GuestRow({ guest, onEdit, onRemove }: RowProps) {
           {guest[key] && <Check className="need-check" size={14} strokeWidth={3} aria-hidden />}
         </button>
       ))}
-      <button type="button" className="icon-button" aria-label={`Remove ${name}`} onClick={() => onRemove(guest)}>
+      <button type="button" className="icon-button" title={`Remove ${name}`} aria-label={`Remove ${name}`} onClick={() => onRemove(guest)}>
         <Trash2 size={17} aria-hidden />
         <span className="mobile-caption">Remove</span>
       </button>

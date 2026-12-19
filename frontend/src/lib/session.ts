@@ -14,7 +14,10 @@ const listeners = new Set<() => void>()
 function set(next: Session | null) {
   session = next
   if (next) sessionStorage.setItem(KEY, JSON.stringify(next))
-  else sessionStorage.removeItem(KEY)
+  else {
+    sessionStorage.removeItem(KEY)
+    sessionStorage.removeItem('seatmap.recent')
+  }
   for (const notify of listeners) notify()
 }
 

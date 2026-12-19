@@ -5,6 +5,7 @@ import { loadPublished, publishPlan } from './api'
 export function usePublication(eventId: string) {
   const [plan, setPlan] = useState<Publication | null>(null)
   const [loading, setLoading] = useState(true)
+  const [publishing, setPublishing] = useState(false)
   const [confirmed, setConfirmed] = useState<number | null>(null)
   useEffect(() => {
     if (confirmed === null) return
@@ -26,6 +27,7 @@ export function usePublication(eventId: string) {
   async function publish(revision: number | null) {
     if (revision === null || loading) return
     setLoading(true)
+    setPublishing(true)
     try {
       const result = await publishPlan(eventId, revision, plan?.version)
       setPlan(result.publication)
@@ -33,6 +35,7 @@ export function usePublication(eventId: string) {
     } catch (e) {
       setError((e as Error).message)
     } finally {
+      setPublishing(false)
       setLoading(false)
     }
   }
@@ -42,5 +45,5 @@ export function usePublication(eventId: string) {
     setLoading(true)
     setAttempt((n) => n + 1)
   }
-  return { plan, loading, error, retry, publish, confirmed }
+  return { plan, loading, publishing, error, retry, publish, confirmed }
 }
