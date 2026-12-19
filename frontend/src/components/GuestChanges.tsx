@@ -31,7 +31,7 @@ export function GuestChanges({ changes, before, after, names, selected, onSelect
                   {to ? <>{kind} &middot; {from ?? 'New'} &rarr; {to}</> : <>Departed from {from}</>}
                 </span>
               </span>
-              <MapPin size={17} aria-hidden />
+              {kind === 'Moved' ? <span className="why-label">Why?</span> : <MapPin size={17} aria-hidden />}
             </button>
           </li>
         )

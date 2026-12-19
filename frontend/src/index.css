@@ -2293,3 +2293,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   .seat-details .guest-changes button[data-kind="Moved"] { background: var(--primary-tint); border-color: var(--primary-line); }
   .seat-details .guest-changes button:is(:hover, [aria-pressed=true]) { border-color: var(--primary); background: var(--primary-tint); }
 }
+
+.move-reason { border-color: var(--primary-line); overflow-wrap: anywhere; }
+.move-reason > strong, .why-label { color: var(--primary); }
+.move-reason [role=status] { display: grid; gap: 6px; }
+.move-reason button { justify-self: start; align-self: flex-start; min-height: 40px; }
+.why-label { font-size: 13px; font-weight: 650; text-decoration: underline; }
+@media (min-width: 1081px) and (min-height: 610px) {
+  .seat-details .guest-changes button[data-kind="Moved"] { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
