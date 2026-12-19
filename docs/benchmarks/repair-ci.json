@@ -1,0 +1,32 @@
+{
+  "budget_seconds_per_solve": 10,
+  "generate": {
+    "status": "feasible",
+    "solve_seconds": 10.047,
+    "guests_expected": 396,
+    "guests_seated": 396,
+    "selected_assignment_rows": 396,
+    "hard_rule_violations": 0,
+    "duplicate_guest_assignments": 0,
+    "preference_penalty": 894
+  },
+  "repair": {
+    "status": "optimal",
+    "solve_seconds": 0.583,
+    "guests_expected": 400,
+    "guests_seated": 400,
+    "selected_assignment_rows": 400,
+    "hard_rule_violations": 0,
+    "duplicate_guest_assignments": 0,
+    "preference_penalty": 912,
+    "existing_guests_moved": 1,
+    "minimum_moves_proven": true
+  },
+  "blocked": {
+    "status": "infeasible",
+    "solve_seconds": 0.001,
+    "messages": [
+      "9 guests need a wheelchair space; the venue has 8."
+    ]
+  }
+}

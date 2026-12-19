@@ -1,0 +1,397 @@
+Name,Family,Wheelchair,Step-free,Must be warm,No draught,Likes warmth
+"Aarav Agarwal","Agarwal",yes,no,no,no,yes
+"Kavya Agarwal","Agarwal",yes,no,no,no,no
+"Priya Agarwal","Agarwal",yes,no,no,no,yes
+"Tanvi Agarwal","Agarwal",yes,no,no,no,no
+"Gauri Bansal","Bansal",yes,no,no,no,yes
+"Om Bansal","Bansal",yes,no,no,no,no
+"Akash Bansal","Bansal",yes,no,no,no,yes
+"Meera Bansal","Bansal",yes,no,no,no,no
+"Kamla Mehta (Nani)","Mehta",no,no,no,yes,yes
+"Mohan Mehta (Nana)","Mehta",no,no,no,yes,no
+"Isha Bhatt","Mehta",no,no,no,no,yes
+"Rohit Bhatt","Mehta",no,no,no,no,no
+"Raj Mehta","Mehta 2",no,no,no,no,yes
+"Naina Chopra","Mehta 2",no,no,no,no,no
+"Sanya Chopra","Mehta 2",no,no,no,no,yes
+"Aditya Chopra","Mehta 2",no,no,no,no,no
+"Vikram Mehta","Mehta 3",no,no,no,no,yes
+"Yash Desai","Mehta 3",no,no,no,no,no
+"Ishaan Desai","Mehta 3",no,no,no,no,yes
+"Nikhil Desai","Mehta 3",no,no,no,no,no
+"Simran Gupta","Gupta",no,no,no,no,yes
+"Dev Gupta","Gupta",no,no,no,no,no
+"Nisha Gupta","Gupta",no,no,no,no,yes
+"Aditi Gupta","Gupta",no,no,no,no,no
+"Kiran Iyer","Iyer",no,no,no,no,yes
+"Rahul Iyer","Iyer",no,no,no,no,no
+"Varun Iyer","Iyer",no,no,no,no,yes
+"Harsh Iyer","Iyer",no,no,no,no,no
+"Pallavi Jain","Jain",no,no,no,no,yes
+"Ananya Jain","Jain",no,no,no,no,no
+"Mihir Jain","Jain",no,no,no,no,yes
+"Sahil Jain","Jain",no,no,no,no,no
+"Shanti Sharma","Sharma",no,no,no,no,yes
+"Vikram Chopra","Sharma",no,no,no,no,no
+"Tara Joshi","Sharma",no,no,no,no,yes
+"Rohan Verma","Sharma",no,no,no,no,no
+"Neha Kapoor","Kapoor",no,no,no,no,yes
+"Siddharth Kapoor","Kapoor",no,no,no,no,no
+"Anjali Kapoor","Kapoor",no,no,no,no,yes
+"Manav Kapoor","Kapoor",no,no,no,no,no
+"Aarav Khanna","Khanna",no,no,no,no,yes
+"Kavya Khanna","Khanna",no,no,no,no,no
+"Priya Khanna","Khanna",no,no,no,no,yes
+"Tanvi Khanna","Khanna",no,no,no,no,no
+"Gauri Kulkarni","Kulkarni",no,no,no,no,yes
+"Om Kulkarni","Kulkarni",no,no,no,no,no
+"Akash Kulkarni","Kulkarni",no,no,no,no,yes
+"Meera Kulkarni","Kulkarni",no,no,no,no,no
+"Riya Malhotra","Malhotra",no,no,no,no,yes
+"Vikram Malhotra","Malhotra",no,no,no,no,no
+"Isha Malhotra","Malhotra",no,no,no,no,yes
+"Rohit Malhotra","Malhotra",no,no,no,no,no
+"Arjun Menon","Menon",no,no,no,no,yes
+"Naina Menon","Menon",no,no,no,no,no
+"Sanya Menon","Menon",no,no,no,no,yes
+"Aditya Menon","Menon",no,no,no,no,no
+"Kriti Nair","Nair",no,no,no,no,yes
+"Yash Nair","Nair",no,no,no,no,no
+"Ishaan Nair","Nair",no,no,no,no,yes
+"Nikhil Nair","Nair",no,no,no,no,no
+"Simran Patel","Patel",no,no,no,no,yes
+"Dev Patel","Patel",no,no,no,no,no
+"Nisha Patel","Patel",no,no,no,no,yes
+"Aditi Patel","Patel",no,no,no,no,no
+"Kiran Rao","Rao",no,no,no,no,yes
+"Rahul Rao","Rao",no,no,no,no,no
+"Varun Rao","Rao",no,no,no,no,yes
+"Harsh Rao","Rao",no,no,no,no,no
+"Pallavi Reddy","Reddy",no,no,no,no,yes
+"Ananya Reddy","Reddy",no,no,no,no,no
+"Mihir Reddy","Reddy",no,no,no,no,yes
+"Sahil Reddy","Reddy",no,no,no,no,no
+"Zoya Saxena","Saxena",no,no,no,no,yes
+"Jay Saxena","Saxena",no,no,no,no,no
+"Tara Saxena","Saxena",no,no,no,no,yes
+"Diya Saxena","Saxena",no,no,no,no,no
+"Neha Sethi","Sethi",no,no,no,no,yes
+"Siddharth Sethi","Sethi",no,no,no,no,no
+"Anjali Sethi","Sethi",no,no,no,no,yes
+"Manav Sethi","Sethi",no,no,no,no,no
+"Aarav Shah","Shah",no,no,no,no,yes
+"Kavya Shah","Shah",no,no,no,no,no
+"Priya Shah","Shah",no,no,no,no,yes
+"Tanvi Shah","Shah",no,no,no,no,no
+"Gauri Sinha","Sinha",no,no,no,no,yes
+"Om Sinha","Sinha",no,no,no,no,no
+"Akash Sinha","Sinha",no,no,no,no,yes
+"Meera Sinha","Sinha",no,no,no,no,no
+"Riya Trivedi","Trivedi",no,no,no,no,yes
+"Vikram Trivedi","Trivedi",no,no,no,no,no
+"Isha Trivedi","Trivedi",no,no,no,no,yes
+"Rohit Trivedi","Trivedi",no,no,no,no,no
+"Arjun Verma","Verma",no,no,no,no,yes
+"Naina Verma","Verma",no,no,no,no,no
+"Sanya Verma","Verma",no,no,no,no,yes
+"Aditya Verma","Verma",no,no,no,no,no
+"Kriti Agarwal","Agarwal 2",no,no,no,no,yes
+"Yash Agarwal","Agarwal 2",no,no,no,no,no
+"Ishaan Agarwal","Agarwal 2",no,no,no,no,yes
+"Nikhil Agarwal","Agarwal 2",no,no,no,no,no
+"Simran Bansal","Bansal 2",no,no,no,no,yes
+"Dev Bansal","Bansal 2",no,no,no,no,no
+"Nisha Bansal","Bansal 2",no,no,no,no,yes
+"Aditi Bansal","Bansal 2",no,no,no,no,no
+"Kiran Bhatt","Bhatt",no,no,no,no,yes
+"Rahul Bhatt","Bhatt",no,no,no,no,no
+"Varun Bhatt","Bhatt",no,no,no,no,yes
+"Harsh Bhatt","Bhatt",no,no,no,no,no
+"Pallavi Chopra","Chopra",no,no,no,no,yes
+"Ananya Chopra","Chopra",no,no,no,no,no
+"Mihir Chopra","Chopra",no,no,no,no,yes
+"Sahil Chopra","Chopra",no,no,no,no,no
+"Zoya Desai","Desai",no,no,no,no,yes
+"Jay Desai","Desai",no,no,no,no,no
+"Tara Desai","Desai",no,no,no,no,yes
+"Diya Desai","Desai",no,no,no,no,no
+"Neha Gupta","Gupta 2",no,no,no,no,yes
+"Siddharth Gupta","Gupta 2",no,no,no,no,no
+"Anjali Gupta","Gupta 2",no,no,no,no,yes
+"Manav Gupta","Gupta 2",no,no,no,no,no
+"Aarav Iyer","Iyer 2",no,no,no,no,yes
+"Kavya Iyer","Iyer 2",no,no,no,no,no
+"Priya Iyer","Iyer 2",no,no,no,no,yes
+"Tanvi Iyer","Iyer 2",no,no,no,no,no
+"Gauri Jain","Jain 2",no,no,no,no,yes
+"Om Jain","Jain 2",no,no,no,no,no
+"Akash Jain","Jain 2",no,no,no,no,yes
+"Meera Jain","Jain 2",no,no,no,no,no
+"Riya Joshi","Joshi",no,no,no,no,yes
+"Vikram Joshi","Joshi",no,no,no,no,no
+"Isha Joshi","Joshi",no,no,no,no,yes
+"Rohit Joshi","Joshi",no,no,no,no,no
+"Arjun Kapoor","Kapoor 2",no,no,no,no,yes
+"Naina Kapoor","Kapoor 2",no,no,no,no,no
+"Sanya Kapoor","Kapoor 2",no,no,no,no,yes
+"Aditya Kapoor","Kapoor 2",no,no,no,no,no
+"Kriti Khanna","Khanna 2",no,no,no,no,yes
+"Yash Khanna","Khanna 2",no,no,no,no,no
+"Ishaan Khanna","Khanna 2",no,no,no,no,yes
+"Nikhil Khanna","Khanna 2",no,no,no,no,no
+"Simran Kulkarni","Kulkarni 2",no,no,no,no,yes
+"Dev Kulkarni","Kulkarni 2",no,no,no,no,no
+"Nisha Kulkarni","Kulkarni 2",no,no,no,no,yes
+"Aditi Kulkarni","Kulkarni 2",no,no,no,no,no
+"Kiran Malhotra","Malhotra 2",no,no,no,no,yes
+"Rahul Malhotra","Malhotra 2",no,no,no,no,no
+"Varun Malhotra","Malhotra 2",no,no,no,no,yes
+"Harsh Malhotra","Malhotra 2",no,no,no,no,no
+"Pallavi Menon","Menon 2",no,no,no,no,yes
+"Ananya Menon","Menon 2",no,no,no,no,no
+"Mihir Menon","Menon 2",no,no,no,no,yes
+"Sahil Menon","Menon 2",no,no,no,no,no
+"Zoya Nair","Nair 2",no,no,no,no,yes
+"Jay Nair","Nair 2",no,no,no,no,no
+"Tara Nair","Nair 2",no,no,no,no,yes
+"Diya Nair","Nair 2",no,no,no,no,no
+"Neha Patel","Patel 2",no,no,no,no,yes
+"Siddharth Patel","Patel 2",no,no,no,no,no
+"Anjali Patel","Patel 2",no,no,no,no,yes
+"Manav Patel","Patel 2",no,no,no,no,no
+"Aarav Rao","Rao 2",no,no,no,no,yes
+"Kavya Rao","Rao 2",no,no,no,no,no
+"Priya Rao","Rao 2",no,no,no,no,yes
+"Tanvi Rao","Rao 2",no,no,no,no,no
+"Gauri Reddy","Reddy 2",no,no,no,no,yes
+"Om Reddy","Reddy 2",no,no,no,no,no
+"Akash Reddy","Reddy 2",no,no,no,no,yes
+"Meera Reddy","Reddy 2",no,no,no,no,no
+"Riya Saxena","Saxena 2",no,no,no,no,yes
+"Vikram Saxena","Saxena 2",no,no,no,no,no
+"Isha Saxena","Saxena 2",no,no,no,no,yes
+"Rohit Saxena","Saxena 2",no,no,no,no,no
+"Arjun Sethi","Sethi 2",no,no,no,no,yes
+"Naina Sethi","Sethi 2",no,no,no,no,no
+"Sanya Sethi","Sethi 2",no,no,no,no,yes
+"Aditya Sethi","Sethi 2",no,no,no,no,no
+"Kriti Shah","Shah 2",no,no,no,no,yes
+"Yash Shah","Shah 2",no,no,no,no,no
+"Ishaan Shah","Shah 2",no,no,no,no,yes
+"Nikhil Shah","Shah 2",no,no,no,no,no
+"Simran Sinha","Sinha 2",no,no,no,no,yes
+"Dev Sinha","Sinha 2",no,no,no,no,no
+"Nisha Sinha","Sinha 2",no,no,no,no,yes
+"Aditi Sinha","Sinha 2",no,no,no,no,no
+"Kiran Trivedi","Trivedi 2",no,no,no,no,yes
+"Rahul Trivedi","Trivedi 2",no,no,no,no,no
+"Varun Trivedi","Trivedi 2",no,no,no,no,yes
+"Harsh Trivedi","Trivedi 2",no,no,no,no,no
+"Pallavi Verma","Verma 2",no,no,no,no,yes
+"Ananya Verma","Verma 2",no,no,no,no,no
+"Mihir Verma","Verma 2",no,no,no,no,yes
+"Sahil Verma","Verma 2",no,no,no,no,no
+"Zoya Agarwal","Agarwal 3",no,no,no,no,yes
+"Jay Agarwal","Agarwal 3",no,no,no,no,no
+"Tara Agarwal","Agarwal 3",no,no,no,no,yes
+"Diya Agarwal","Agarwal 3",no,no,no,no,no
+"Neha Bansal","Bansal 3",no,no,no,no,yes
+"Siddharth Bansal","Bansal 3",no,no,no,no,no
+"Anjali Bansal","Bansal 3",no,no,no,no,yes
+"Manav Bansal","Bansal 3",no,no,no,no,no
+"Aarav Bhatt","Bhatt 2",no,no,no,no,yes
+"Kavya Bhatt","Bhatt 2",no,no,no,no,no
+"Priya Bhatt","Bhatt 2",no,no,no,no,yes
+"Tanvi Bhatt","Bhatt 2",no,no,no,no,no
+"Gauri Chopra","Chopra 2",no,no,no,no,yes
+"Om Chopra","Chopra 2",no,no,no,no,no
+"Akash Chopra","Chopra 2",no,no,no,no,yes
+"Meera Chopra","Chopra 2",no,no,no,no,no
+"Riya Desai","Desai 2",no,no,no,no,yes
+"Vikram Desai","Desai 2",no,no,no,no,no
+"Isha Desai","Desai 2",no,no,no,no,yes
+"Rohit Desai","Desai 2",no,no,no,no,no
+"Arjun Gupta","Gupta 3",no,no,no,no,yes
+"Naina Gupta","Gupta 3",no,no,no,no,no
+"Sanya Gupta","Gupta 3",no,no,no,no,yes
+"Aditya Gupta","Gupta 3",no,no,no,no,no
+"Kriti Iyer","Iyer 3",no,no,no,no,yes
+"Yash Iyer","Iyer 3",no,no,no,no,no
+"Ishaan Iyer","Iyer 3",no,no,no,no,yes
+"Nikhil Iyer","Iyer 3",no,no,no,no,no
+"Simran Jain","Jain 3",no,no,no,no,yes
+"Dev Jain","Jain 3",no,no,no,no,no
+"Nisha Jain","Jain 3",no,no,no,no,yes
+"Aditi Jain","Jain 3",no,no,no,no,no
+"Kiran Joshi","Joshi 2",no,no,no,no,yes
+"Rahul Joshi","Joshi 2",no,no,no,no,no
+"Varun Joshi","Joshi 2",no,no,no,no,yes
+"Harsh Joshi","Joshi 2",no,no,no,no,no
+"Pallavi Kapoor","Kapoor 3",no,no,no,no,yes
+"Ananya Kapoor","Kapoor 3",no,no,no,no,no
+"Mihir Kapoor","Kapoor 3",no,no,no,no,yes
+"Sahil Kapoor","Kapoor 3",no,no,no,no,no
+"Zoya Khanna","Khanna 3",no,no,no,no,yes
+"Jay Khanna","Khanna 3",no,no,no,no,no
+"Tara Khanna","Khanna 3",no,no,no,no,yes
+"Diya Khanna","Khanna 3",no,no,no,no,no
+"Neha Kulkarni","Kulkarni 3",no,no,no,no,yes
+"Siddharth Kulkarni","Kulkarni 3",no,no,no,no,no
+"Anjali Kulkarni","Kulkarni 3",no,no,no,no,yes
+"Manav Kulkarni","Kulkarni 3",no,no,no,no,no
+"Aarav Malhotra","Malhotra 3",no,no,no,no,yes
+"Kavya Malhotra","Malhotra 3",no,no,no,no,no
+"Priya Malhotra","Malhotra 3",no,no,no,no,yes
+"Tanvi Malhotra","Malhotra 3",no,no,no,no,no
+"Gauri Menon","Menon 3",no,no,no,no,yes
+"Om Menon","Menon 3",no,no,no,no,no
+"Akash Menon","Menon 3",no,no,no,no,yes
+"Meera Menon","Menon 3",no,no,no,no,no
+"Riya Nair","Nair 3",no,no,no,no,yes
+"Vikram Nair","Nair 3",no,no,no,no,no
+"Isha Nair","Nair 3",no,no,no,no,yes
+"Rohit Nair","Nair 3",no,no,no,no,no
+"Arjun Patel","Patel 3",no,no,no,no,yes
+"Naina Patel","Patel 3",no,no,no,no,no
+"Sanya Patel","Patel 3",no,no,no,no,yes
+"Aditya Patel","Patel 3",no,no,no,no,no
+"Kriti Rao","Rao 3",no,no,no,no,yes
+"Yash Rao","Rao 3",no,no,no,no,no
+"Ishaan Rao","Rao 3",no,no,no,no,yes
+"Nikhil Rao","Rao 3",no,no,no,no,no
+"Simran Reddy","Reddy 3",no,no,no,no,yes
+"Dev Reddy","Reddy 3",no,no,no,no,no
+"Nisha Reddy","Reddy 3",no,no,no,no,yes
+"Aditi Reddy","Reddy 3",no,no,no,no,no
+"Kiran Saxena","Saxena 3",no,no,no,no,yes
+"Rahul Saxena","Saxena 3",no,no,no,no,no
+"Varun Saxena","Saxena 3",no,no,no,no,yes
+"Harsh Saxena","Saxena 3",no,no,no,no,no
+"Pallavi Sethi","Sethi 3",no,no,no,no,yes
+"Ananya Sethi","Sethi 3",no,no,no,no,no
+"Mihir Sethi","Sethi 3",no,no,no,no,yes
+"Sahil Sethi","Sethi 3",no,no,no,no,no
+"Zoya Shah","Shah 3",no,no,no,no,yes
+"Jay Shah","Shah 3",no,no,no,no,no
+"Tara Shah","Shah 3",no,no,no,no,yes
+"Diya Shah","Shah 3",no,no,no,no,no
+"Neha Sinha","Sinha 3",no,no,no,no,yes
+"Siddharth Sinha","Sinha 3",no,no,no,no,no
+"Anjali Sinha","Sinha 3",no,no,no,no,yes
+"Manav Sinha","Sinha 3",no,no,no,no,no
+"Aarav Trivedi","Trivedi 3",no,no,no,no,yes
+"Kavya Trivedi","Trivedi 3",no,no,no,no,no
+"Priya Trivedi","Trivedi 3",no,no,no,no,yes
+"Tanvi Trivedi","Trivedi 3",no,no,no,no,no
+"Gauri Verma","Verma 3",no,no,no,no,yes
+"Om Verma","Verma 3",no,no,no,no,no
+"Akash Verma","Verma 3",no,no,no,no,yes
+"Meera Verma","Verma 3",no,no,no,no,no
+"Riya Agarwal","Agarwal 4",no,no,no,no,yes
+"Vikram Agarwal","Agarwal 4",no,no,no,no,no
+"Isha Agarwal","Agarwal 4",no,no,no,no,yes
+"Rohit Agarwal","Agarwal 4",no,no,no,no,no
+"Arjun Bansal","Bansal 4",no,no,no,no,yes
+"Naina Bansal","Bansal 4",no,no,no,no,no
+"Sanya Bansal","Bansal 4",no,no,no,no,yes
+"Aditya Bansal","Bansal 4",no,no,no,no,no
+"Kriti Bhatt","Bhatt 3",no,no,no,no,yes
+"Yash Bhatt","Bhatt 3",no,no,no,no,no
+"Ishaan Bhatt","Bhatt 3",no,no,no,no,yes
+"Nikhil Bhatt","Bhatt 3",no,no,no,no,no
+"Simran Chopra","Chopra 3",no,no,no,no,yes
+"Dev Chopra","Chopra 3",no,no,no,no,no
+"Nisha Chopra","Chopra 3",no,no,no,no,yes
+"Aditi Chopra","Chopra 3",no,no,no,no,no
+"Kiran Desai","Desai 3",no,no,no,no,yes
+"Rahul Desai","Desai 3",no,no,no,no,no
+"Varun Desai","Desai 3",no,no,no,no,yes
+"Harsh Desai","Desai 3",no,no,no,no,no
+"Pallavi Gupta","Gupta 4",no,no,no,no,yes
+"Ananya Gupta","Gupta 4",no,no,no,no,no
+"Mihir Gupta","Gupta 4",no,no,no,no,yes
+"Sahil Gupta","Gupta 4",no,no,no,no,no
+"Zoya Iyer","Iyer 4",no,no,no,no,yes
+"Jay Iyer","Iyer 4",no,no,no,no,no
+"Tara Iyer","Iyer 4",no,no,no,no,yes
+"Diya Iyer","Iyer 4",no,no,no,no,no
+"Neha Jain","Jain 4",no,no,no,no,yes
+"Siddharth Jain","Jain 4",no,no,no,no,no
+"Anjali Jain","Jain 4",no,no,no,no,yes
+"Manav Jain","Jain 4",no,no,no,no,no
+"Aarav Joshi","Joshi 3",no,no,no,no,yes
+"Kavya Joshi","Joshi 3",no,no,no,no,no
+"Priya Joshi","Joshi 3",no,no,no,no,yes
+"Tanvi Joshi","Joshi 3",no,no,no,no,no
+"Gauri Kapoor","Kapoor 4",no,no,no,no,yes
+"Om Kapoor","Kapoor 4",no,no,no,no,no
+"Akash Kapoor","Kapoor 4",no,no,no,no,yes
+"Meera Kapoor","Kapoor 4",no,no,no,no,no
+"Riya Khanna","Khanna 4",no,no,no,no,yes
+"Vikram Khanna","Khanna 4",no,no,no,no,no
+"Isha Khanna","Khanna 4",no,no,no,no,yes
+"Rohit Khanna","Khanna 4",no,no,no,no,no
+"Arjun Kulkarni","Kulkarni 4",no,no,no,no,yes
+"Naina Kulkarni","Kulkarni 4",no,no,no,no,no
+"Sanya Kulkarni","Kulkarni 4",no,no,no,no,yes
+"Aditya Kulkarni","Kulkarni 4",no,no,no,no,no
+"Kriti Malhotra","Malhotra 4",no,no,no,no,yes
+"Yash Malhotra","Malhotra 4",no,no,no,no,no
+"Ishaan Malhotra","Malhotra 4",no,no,no,no,yes
+"Nikhil Malhotra","Malhotra 4",no,no,no,no,no
+"Simran Menon","Menon 4",no,no,no,no,yes
+"Dev Menon","Menon 4",no,no,no,no,no
+"Nisha Menon","Menon 4",no,no,no,no,yes
+"Aditi Menon","Menon 4",no,no,no,no,no
+"Kiran Nair","Nair 4",no,no,no,no,yes
+"Rahul Nair","Nair 4",no,no,no,no,no
+"Varun Nair","Nair 4",no,no,no,no,yes
+"Harsh Nair","Nair 4",no,no,no,no,no
+"Pallavi Patel","Patel 4",no,no,no,no,yes
+"Ananya Patel","Patel 4",no,no,no,no,no
+"Mihir Patel","Patel 4",no,no,no,no,yes
+"Sahil Patel","Patel 4",no,no,no,no,no
+"Zoya Rao","Rao 4",no,no,no,no,yes
+"Jay Rao","Rao 4",no,no,no,no,no
+"Tara Rao","Rao 4",no,no,no,no,yes
+"Diya Rao","Rao 4",no,no,no,no,no
+"Neha Reddy","Reddy 4",no,no,no,no,yes
+"Siddharth Reddy","Reddy 4",no,no,no,no,no
+"Anjali Reddy","Reddy 4",no,no,no,no,yes
+"Manav Reddy","Reddy 4",no,no,no,no,no
+"Aarav Saxena","Saxena 4",no,no,no,no,yes
+"Kavya Saxena","Saxena 4",no,no,no,no,no
+"Priya Saxena","Saxena 4",no,no,no,no,yes
+"Tanvi Saxena","Saxena 4",no,no,no,no,no
+"Gauri Sethi","Sethi 4",no,no,no,no,yes
+"Om Sethi","Sethi 4",no,no,no,no,no
+"Akash Sethi","Sethi 4",no,no,no,no,yes
+"Meera Sethi","Sethi 4",no,no,no,no,no
+"Riya Shah","Shah 4",no,no,no,no,yes
+"Vikram Shah","Shah 4",no,no,no,no,no
+"Isha Shah","Shah 4",no,no,no,no,yes
+"Rohit Shah","Shah 4",no,no,no,no,no
+"Arjun Sinha","Sinha 4",no,no,no,no,yes
+"Naina Sinha","Sinha 4",no,no,no,no,no
+"Sanya Sinha","Sinha 4",no,no,no,no,yes
+"Aditya Sinha","Sinha 4",no,no,no,no,no
+"Kriti Trivedi","Trivedi 4",no,no,no,no,yes
+"Yash Trivedi","Trivedi 4",no,no,no,no,no
+"Ishaan Trivedi","Trivedi 4",no,no,no,no,yes
+"Nikhil Trivedi","Trivedi 4",no,no,no,no,no
+"Simran Verma","Verma 4",no,no,no,no,yes
+"Dev Verma","Verma 4",no,no,no,no,no
+"Nisha Verma","Verma 4",no,no,no,no,yes
+"Aditi Verma","Verma 4",no,no,no,no,no
+"Kiran Agarwal","Agarwal 5",no,no,no,no,yes
+"Rahul Agarwal","Agarwal 5",no,no,no,no,no
+"Varun Agarwal","Agarwal 5",no,no,no,no,yes
+"Harsh Agarwal","Agarwal 5",no,no,no,no,no
+"Pallavi Bansal","Bansal 5",no,no,no,no,yes
+"Ananya Bansal","Bansal 5",no,no,no,no,no
+"Mihir Bansal","Bansal 5",no,no,no,no,yes
+"Sahil Bansal","Bansal 5",no,no,no,no,no
+"Zoya Bhatt","Bhatt 4",no,no,no,no,yes
+"Jay Bhatt","Bhatt 4",no,no,no,no,no
+"Tara Bhatt","Bhatt 4",no,no,no,no,yes
+"Diya Bhatt","Bhatt 4",no,no,no,no,no
