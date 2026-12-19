@@ -25,6 +25,7 @@ it('follows the selected guest across plans and clears the highlight for an unse
   )
   const { rerender } = render(withMayaAt('T04'))
   const search = screen.getByRole('combobox', { name: 'Guest name' })
+  expect(search.closest('.seat-details')).toBeNull()
   await user.type(search, 'maya{Enter}')
   await user.tab()
   expect(screen.getByRole('button', { name: /^T04:.*searched guest sits here/ })).toHaveClass('located')
