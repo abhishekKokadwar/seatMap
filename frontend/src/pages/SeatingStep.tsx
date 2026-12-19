@@ -1,3 +1,4 @@
+import { ReplanImpact } from '../components/ReplanImpact'
 import { explainMove } from '../lib/explainMove'
 import { useRemembered } from '../lib/navigation'
 import { Check, CircleAlert, CircleCheck, Lock, RefreshCw, Sparkles, TriangleAlert, UserPlus, Users } from 'lucide-react'
@@ -14,7 +15,7 @@ import { places, sameSolverInput, wishes, type Assignment, type Guest, type Wedd
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
 
-import { countSeated, diff, filterTables, summary, type TableFilter } from '../lib/plan'
+import { countSeated, diff, filterTables, moveProof, type TableFilter } from '../lib/plan'
 import type { Change } from '../lib/eventDoc'
 
 export type Run =
@@ -360,7 +361,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
               <div role="status">
                 {reasons.map(reason => <p key={reason}>{reason}</p>)}
               </div>
-              {seating?.minimumMovesProven && changes && (
+              {seating && changes && moveProof(changes, seating) && (
                 <p className="muted small-text">
                   {changes.moved.length === 1
                     ? 'At least one guest had to move. Other choices may also work.'
@@ -380,9 +381,7 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
           )}
           {preview && changes && (
             <section className="card moment review" aria-label="Review changes">
-              <h2>{summary(changes)}</h2>
-              <p>Publish to update the usher roster.</p>
-              {seating.minimumMovesProven && <p className="muted">Minimum number of moves confirmed.</p>}
+              <ReplanImpact changes={changes} unchanged={unchanged} result={seating} />
               <GuestChanges changes={changes} before={plan.assignment} after={assignment}
                 names={names} selected={inspected} onSelect={inspect} />
             </section>

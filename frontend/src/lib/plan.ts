@@ -52,6 +52,11 @@ export function diff(before: Assignment, after: Assignment): Diff {
   }
 }
 
+/** Only certify the actual diff against this publication, independent of preference optimality. */
+export function moveProof(changes: Diff, result: { moves?: number; minimumMovesProven?: boolean }) {
+  return result.minimumMovesProven === true && result.moves === changes.moved.length
+}
+
 export function summary({ added, moved, removed }: Diff): string {
   const parts = [
     `${added.length} added`,

@@ -2354,3 +2354,20 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   .event-head:has(.present) .save-state { order: 2; }
   .app:has(.present[aria-pressed=true]) .step-page .published-bar { position: static; }
 }
+
+.replan-impact { display: grid; gap: 9px; }
+.replan-impact .hero-line { color: var(--primary); text-wrap: balance; }
+.replan-impact dl {
+  display: flex;
+  margin: 0;
+  padding: 8px 0;
+  background: var(--surface-2);
+  border-radius: 10px;
+}
+.replan-impact dl div { flex: 1; display: flex; flex-direction: column-reverse; text-align: center; }
+.replan-impact dl div + div { border-left: 1px solid var(--border-strong); }
+.replan-impact dt { color: var(--muted); font-size: 13px; }
+.replan-impact dd { margin: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.replan-impact .proof { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.replan-impact .proof svg { flex: none; }
+.replan-impact .confirmed { color: var(--success); font-weight: 600; }
