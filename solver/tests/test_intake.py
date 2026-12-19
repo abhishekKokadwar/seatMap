@@ -120,3 +120,37 @@ def test_large_guest_budget_reaches_transport_within_lambda_window(monkeypatch):
         monkeypatch.setattr(api.beta.messages, "_post", intercept)
         with pytest.raises(RequestPrepared):
             intake.read_list(text="Maya Shah", api=api)
+
+
+def test_gemini_uses_one_request_and_validates_guest_fields(monkeypatch):
+    monkeypatch.setenv("GUEST_READER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "fake")
+    calls = []
+
+    def respond(payload, key):
+        import json
+
+        calls.append(payload)
+        text = json.dumps({"guests": [LIST.guests[2].model_dump()]})
+        return {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": text}]}}]}
+
+    monkeypatch.setattr(intake, "gemini_request", respond)
+    result = intake.handler({"image": {"media_type": "image/png", "data": "aGVsbG8="}})
+    assert result["guests"][0]["wheelchair"]
+    assert len(calls) == 1
+    assert calls[0]["contents"][0]["parts"][0]["inlineData"]["mimeType"] == "image/png"
+    assert intake.handler({"text": "a" * 2001})["status"] == "failed"
+    assert len(calls) == 1
+
+
+def test_gemini_quota_error_never_retries_or_falls_back(monkeypatch):
+    from unittest.mock import Mock
+
+    monkeypatch.setenv("GUEST_READER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "fake")
+    request = Mock(side_effect=OSError("quota"))
+    monkeypatch.setattr(intake, "gemini_request", request)
+    monkeypatch.setattr(intake, "client", lambda: pytest.fail("unexpected fallback"))
+    result = intake.handler({"text": "fictional"})
+    assert result["status"] == "failed" and "CSV" in result["message"]
+    request.assert_called_once()
