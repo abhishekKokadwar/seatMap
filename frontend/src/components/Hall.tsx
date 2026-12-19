@@ -1,9 +1,10 @@
 import { Accessibility, Minus, Plus, UserRound } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import type { Assignment, Guest, Table } from '../lib/event'
-import { H, layoutHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
+import { H, positionedHall, stretch, W, type HallSetup, type Point, type Rect } from '../lib/layout'
 import { capacity, countSeated, type Move } from '../lib/plan'
 import { frameTables, fullHall, MAX_SCALE, pan, zoom } from '../lib/camera'
+import { useTableDrag } from './useTableDrag'
 import './hall.css'
 
 // Each table is drawn in a fixed 100-unit box and scaled to the radius the layout gives it.
@@ -59,7 +60,7 @@ type Props = {
   matchingTables?: ReadonlySet<string>
   /** Makes tables clickable. */
   onToggle?: (id: string) => void
-  /** Also select tables that the mouse is dragged across. */
+  onMoveTable?: (index: number, point: Point) => void
   onSweep?: (id: string) => void
   zoomable?: boolean
   busy?: boolean
@@ -85,11 +86,16 @@ export function Hall({
   matchingTables,
   onToggle,
   onSweep,
+  onMoveTable,
   zoomable = false,
   busy = false,
 }: Props) {
   const markerId = useId()
-  const plan = useMemo(() => stretch(layoutHall(setup, tables.length), width), [setup, tables.length, width])
+  const base = useMemo(() => positionedHall(setup, tables), [setup, tables])
+  const plan = useMemo(() => stretch(base, width), [base, width])
+  const placement = useTableDrag(base, width, onMoveTable)
+  const moving = onMoveTable && placement.candidate
+  const destination = moving && { x: moving.point.x * width / W, y: moving.point.y }
   const counts = useMemo(() => countSeated(guests, assignment), [guests, assignment])
   const at = Object.fromEntries(tables.map((t, i) => [t.id, plan.points[i]]))
   const scale = plan.radius / BOX
@@ -160,9 +166,15 @@ export function Hall({
         <button type="button" className="ghost" disabled={!pannable} onClick={() => setManual(fullHall)}>Fit hall</button>
       </div>
     )}
+    {onMoveTable && (
+      <p className="move-hint" role="status" data-blocked={!!placement.message}>
+        {moving && <strong>{tables[moving.index].id} &middot; </strong>}
+        {placement.message || (moving ? 'Release to place here' : 'Drag a table or use arrow keys. Press Esc to cancel a drag.')}
+      </p>
+    )}
     <div className={zoomable ? 'hall-scroll interactive' : 'hall-scroll'}>
       <svg
-        className={`hall${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}${reveal && !manual ? ' reveal' : ''}`}
+        className={`hall${onMoveTable ? ' positioning' : ''}${busy ? ' busy' : ''}${stagger ? ' stagger' : ''}${reveal && !manual ? ' reveal' : ''}`}
         viewBox={`0 0 ${width} ${H}`}
         style={pannable ? { touchAction: 'none', cursor: 'grab' } : undefined}
         onPointerDown={beginDrag}
@@ -185,8 +197,17 @@ export function Hall({
           <Landmark at={plan.stage} label="Stage" className="landmark stage" />
           {plan.dance && <Landmark at={plan.dance} label="Dance floor" className="landmark dance" />}
 
+          {moving && destination && (
+            <g pointerEvents="none" aria-hidden="true">
+              <line className="placement-guide" x1={plan.points[moving.index].x} y1={plan.points[moving.index].y}
+                x2={destination.x} y2={destination.y} />
+              <circle className="table-origin" cx={plan.points[moving.index].x} cy={plan.points[moving.index].y} r={plan.radius} />
+            </g>
+          )}
+
           {tables.map((t, i) => {
-            const { x, y } = at[t.id]
+            const held = moving?.index === i
+            const { x, y } = held && destination && !moving.problem ? destination : at[t.id]
             const n = counts[t.id] ?? { seats: 0, spaces: 0 }
             const cap = capacity(t)
             const located = t.id === locatedTable
@@ -197,12 +218,12 @@ export function Hall({
             return (
               <g
                 key={t.id}
-                className={['table', ...state].filter(Boolean).join(' ')}
+                className={['table', held && 'held', ...state].filter(Boolean).join(' ')}
                 transform={`translate(${x} ${y})`}
                 style={{ '--i': i } as CSSProperties}
                 data-table={t.id}
                 aria-label={[seated ? `${t.id}: ${n.seats + n.spaces} of ${cap} places used` : `${t.id}: ${cap} places`, ...traits, dimmed && 'outside table filters', inspected && 'in selected change', located && 'searched guest sits here'].filter(Boolean).join(', ')}
-                {...controls(t.id)}
+                {...(onMoveTable ? placement.handlers(i) : controls(t.id))}
               >
                 <g className="table-body" transform={`scale(${scale})`}>
                   <circle r={BOX} className="halo" />
@@ -242,6 +263,10 @@ export function Hall({
               </g>
             )
           })}
+
+          {moving?.problem && destination && (
+            <circle className="blocked-drop" pointerEvents="none" cx={destination.x} cy={destination.y} r={plan.radius} />
+          )}
 
           {moves.map((m) => {
             const { arrow, journey } = moveRoute(at[m.from], at[m.to], plan.radius)

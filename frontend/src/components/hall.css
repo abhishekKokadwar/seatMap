@@ -366,3 +366,12 @@
   from { clip-path: inset(0 100% 0 0) fill-box; }
   to { clip-path: inset(0) fill-box; }
 }
+
+.positioning .table[role='button'] { cursor: grab; touch-action: none; }
+.positioning .table.held { cursor: grabbing; }
+.positioning .table.held .halo { stroke: var(--primary); fill: var(--primary-tint); }
+.placement-guide { stroke: var(--primary); stroke-dasharray: 4 5; stroke-width: 2; }
+.table-origin { fill: none; stroke: var(--primary); stroke-dasharray: 5 5; stroke-width: 2; }
+.blocked-drop { fill: #be123c22; stroke: #be123c; stroke-width: 3; }
+.move-hint { color: var(--muted); font-size: 14px; text-align: center; }
+.move-hint[data-blocked=true] { color: #ae1536; font-weight: 600; }
