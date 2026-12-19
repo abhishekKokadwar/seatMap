@@ -384,6 +384,8 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   const camera = (map: typeof previewMap) => map.locator('.camera').evaluate((el) => el.getAttribute('style'))
   const movedGuestRow = page.getByRole('region', { name: 'Review changes' }).getByRole('button', { name: /T03.*T12/ })
   await movedGuestRow.click()
+  await expect(previewMap.locator('.guest-traveler')).toHaveCount(1)
+  await expect(publishedMap.locator('.guest-traveler')).toHaveCount(0)
   const explanation = page.getByRole('region', { name: 'Why this move?' })
   await expect(explanation).toBeInViewport({ ratio: 1 })
   await expect(explanation).toContainText('Late One is newly seated at T03')
