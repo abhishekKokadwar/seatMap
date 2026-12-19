@@ -20,6 +20,12 @@ const DANCE: { value: Dance; label: string }[] = [
   { value: 'stage', label: 'By the stage' },
   { value: 'none', label: 'None' },
 ]
+const layouts = [
+  { label: 'Central dance floor', setup: { stage: 'top', entrance: 'bottom', dance: 'centre' } },
+  { label: 'Side stage', setup: { stage: 'left', entrance: 'right', dance: 'stage' } },
+  { label: 'Dinner only', setup: { stage: 'top', entrance: 'bottom', dance: 'none' } },
+] as const
+
 const TRAITS = [
   { key: 'warm', label: 'Warm', hint: 'Near a heater or away from doors', icon: <Flame size={18} aria-hidden /> },
   { key: 'draughty', label: 'Draughty', hint: 'Cold air reaches it', icon: <WindArrowDown size={18} aria-hidden /> },
@@ -110,6 +116,19 @@ export function HallStep({ event, update, updateWithUndo, nextHref }: StepProps)
         <div className="card-head">
           <h2 id="hall-title">Your hall</h2>
           <p className="muted">{tables.length} tables · {places(tables)} places</p>
+        </div>
+        <div className="pills layouts" role="group" aria-label="Hall layouts">
+          {layouts.map(({ label, setup }) => {
+            const active = hall.stage === setup.stage && hall.entrance === setup.entrance && hall.dance === setup.dance
+            return (
+              <button key={label} type="button" className="pill" aria-pressed={active}
+                onClick={() => {
+                  if (!active) updateWithUndo('Hall layout changed', e => ({ ...e, hall: { ...e.hall, ...setup } }))
+                }}>
+                {active && <Check size={14} aria-hidden />}{label}
+              </button>
+            )
+          })}
         </div>
         <div ref={hallBox}>
           <Hall width={width} setup={hall} tables={tables} guests={[]} assignment={{}} selected={selected} onToggle={toggle} onSweep={sweep} />
