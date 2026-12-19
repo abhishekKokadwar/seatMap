@@ -213,3 +213,5 @@
     text-align: center;
   }
 }
+
+.demo-proof { display: flex; align-items: center; gap: 6px; color: var(--success); font-weight: 600; }

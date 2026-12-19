@@ -41,6 +41,7 @@ test('replanning a late RSVP previews v2 without touching published v1', async (
   await expect(page.getByTestId('seated')).toHaveText('396 / 400')
 
   await press(page, 'Replan')
+  await expect(page.getByText('Minimum moves proven')).toBeVisible()
   await expect(page.getByRole('heading', { name: '4 added · 1 existing guest moved' })).toBeVisible()
   await expect(page.getByTestId('seated')).toHaveText('400 / 400')
   await expect(page.locator('[data-table].changed')).toHaveCount(2)
