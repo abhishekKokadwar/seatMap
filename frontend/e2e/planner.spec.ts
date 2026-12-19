@@ -749,3 +749,64 @@ test('guest validation keeps the input row aligned and the mobile error next to 
   await name.fill('Isha')
   await expect(form.getByRole('alert')).toHaveCount(0)
 })
+
+test('desktop hall blocks collisions and saves a dragged table across maps', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await fakeAws(page)
+  await signIn(page)
+  await press(page, 'Try the sample wedding')
+  await press(page, 'Move tables')
+  await page.evaluate(() => document.fonts.ready)
+  const table = page.locator('[data-table="T39"]')
+  const position = () => table.evaluate(el => {
+    const transform = (el as SVGGElement).transform.baseVal.getItem(0).matrix
+    return { x: transform.e * 1000 / el.closest('svg')!.viewBox.baseVal.width, y: transform.f }
+  })
+  const start = await position()
+  const travel = async (x: number, y: number) => {
+    const point = await table.evaluate((el, [x, y]) => {
+      const svg = el.closest('svg')!
+      const p = new DOMPoint(x * svg.viewBox.baseVal.width / 1000, y).matrixTransform(svg.getScreenCTM()!)
+      return { x: p.x, y: p.y }
+    }, [x, y])
+    await page.mouse.move(point.x, point.y, { steps: 8 })
+  }
+  const drag = async (x: number, y: number) => {
+    const origin = await position()
+    await travel(origin.x, origin.y)
+    await page.mouse.down()
+    await travel(x, y)
+  }
+  for (const [x, y, reason] of [[545, 615, 'another table'], [500, 390, 'dance floor'],
+    [500, 65, 'stage'], [500, 655, 'entrance'], [20, 340, 'inside']] as const) {
+    await drag(x, y)
+    await expect(page.locator('.move-hint')).toContainText(reason)
+    await expect(page.locator('.blocked-drop')).toBeVisible()
+    await page.mouse.up()
+    expect(await position()).toEqual(start)
+  }
+  await drag(180, 615)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  expect(await position()).toEqual(start)
+  await drag(180, 615)
+  await expect(page.locator('.placement-guide')).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('dragging.png') })
+  await page.mouse.up()
+  expect((await position()).x).toBeCloseTo(180, 0)
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('moved.png') })
+  await page.reload()
+  await expect(table).toBeVisible()
+  expect((await position()).x).toBeCloseTo(180, 0)
+  await step(page, /Seating/)
+  await expect(page.getByRole('heading', { name: 'Seating plan' })).toBeVisible()
+  expect((await position()).x).toBeCloseTo(180, 0)
+  await step(page, /Hall/)
+  await press(page, 'Reset positions')
+  expect((await position()).x).toBeCloseTo(start.x, 0)
+  await press(page, 'Undo')
+  expect((await position()).x).toBeCloseTo(180, 0)
+  await table.click()
+  await expect(table).toHaveAttribute('aria-pressed', 'true')
+})
