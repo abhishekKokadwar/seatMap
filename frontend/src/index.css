@@ -1713,6 +1713,11 @@ dialog::backdrop {
     align-items: stretch;
   }
 
+  /* In the stacked form the name error belongs immediately below its field. */
+  .add-guest #name-hint {
+    grid-row: 2;
+  }
+
   .guest-head {
     display: none;
   }

@@ -145,13 +145,13 @@ function AddGuest({ full, onAdd }: { full: boolean; onAdd: (guest: Guest) => voi
           aria-invalid={missing} aria-describedby={missing ? 'name-hint' : undefined}
           onBlur={e => setMissing(!e.target.value.trim())}
           onChange={e => { if (e.target.value.trim()) setMissing(false) }} />
-        {missing && <small id="name-hint" className="form-error" role="alert">Enter the guest's name before adding them.</small>}
       </div>
       <div className="field">
         <label htmlFor="new-family">Family <span className="optional">optional</span></label>
         <input ref={family} id="new-family" className="input" maxLength={80} autoComplete="off" placeholder="e.g. Mehta" />
       </div>
       <button className="secondary" disabled={full}><UserPlus size={18} aria-hidden /> Add guest</button>
+      {missing && <small id="name-hint" className="form-error" role="alert">Enter the guest's name before adding them.</small>}
       {full && <p className="form-error">SeatMap handles up to {MAX_GUESTS} guests per event.</p>}
     </form>
   )
