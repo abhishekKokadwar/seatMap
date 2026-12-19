@@ -125,3 +125,17 @@ test('fullscreen presentation survives replanning and browser exit preserves the
   await expect(page.getByRole('button', { name: 'Present', exact: true })).toBeVisible()
   await expect(page.getByText('v2 Preview', { exact: true })).toBeVisible()
 })
+
+test('presentation overlays use the recorded roster and return to seating for the next step', async ({ page }) => {
+  await page.goto('/#/demo')
+  await press(page, 'Present')
+  await press(page, 'Temperature')
+  await expect(page.locator('[data-layer-label="Warm"]')).toHaveCount(15)
+  await press(page, 'Generate seating')
+  await expect(page.locator('svg.hall')).toHaveAttribute('data-overlay', 'seating')
+  await press(page, 'Accessibility')
+  await expect(page.locator('[data-wheelchair="occupied"]')).toHaveCount(8)
+  await press(page, 'Publish v1')
+  await expect(page.locator('svg.hall')).toHaveAttribute('data-overlay', 'seating')
+  await press(page, 'Exit presentation')
+})

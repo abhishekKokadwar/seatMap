@@ -87,7 +87,10 @@ it.each([true, false, undefined])('uses the published wheelchair flag %s indepen
   expect(spaces).toHaveAttribute('aria-pressed', 'true')
   expect(spaces.querySelector('svg')).toBeInTheDocument()
   expect(table.classList.contains('dimmed')).toBe(guest.wheelchair)
+  await user.click(screen.getByRole('button', { name: 'Accessibility' }))
+  expect(table).toHaveTextContent(guest.wheelchair ? '0 free' : '1 free')
   await user.click(screen.getByRole('radio', { name: 'Published' }))
+  expect(table).toHaveTextContent(wheelchair === undefined ? '1 space' : wheelchair ? '0 free' : '1 free')
   if (wheelchair === undefined) {
     expect(spaces).toBeDisabled()
     expect(seats).toBeDisabled()

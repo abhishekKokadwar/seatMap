@@ -375,3 +375,55 @@
 .blocked-drop { fill: #be123c22; stroke: #be123c; stroke-width: 3; }
 .move-hint { color: var(--muted); font-size: 14px; text-align: center; }
 .move-hint[data-blocked=true] { color: #ae1536; font-weight: 600; }
+
+/* The ring stays available for selections, moves and search highlights. */
+.hall-layers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.hall-layers .legend { margin: 0; gap: 4px 12px; font-size: 13px; }
+.hall-layers .legend li { gap: 5px; }
+.layer-switch {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.layer-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  min-height: 34px;
+  border-radius: 9px;
+  padding: 4px 9px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.layer-switch button:hover { color: var(--ink); }
+.layer-switch button[aria-pressed=true] {
+  background: var(--surface);
+  border-color: var(--primary-line);
+  color: var(--primary);
+  box-shadow: 0 1px 3px #332c3a14;
+}
+.overlay-marker { color: #475569; --disc: #edf1f6; pointer-events: none; }
+.overlay-marker > circle { fill: var(--disc); stroke: currentColor; stroke-width: 1.6; transition: fill 180ms var(--ease); }
+.hall .overlay-marker text { fill: currentColor; font-size: 13px; font-weight: 600; }
+.hall .overlay-marker .overlay-id { font-size: 20px; font-weight: 750; }
+[data-layer-label="Warm"] .overlay-marker { color: #873709; --disc: #ffda98; }
+[data-layer-label="Draught"] .overlay-marker { color: #17488c; --disc: #c8e3ff; }
+[data-layer-label="Both"] .overlay-marker { color: #643c85; --disc: #efddff; }
+[data-route="Step-free"] .overlay-marker { color: #116040; --disc: #d2f1e1; }
+[data-route="Steps"] .overlay-marker { color: #953b27; --disc: #ffe6dc; }
+.swatch.steps { border: 2px dashed #953b27; }
+[data-wheelchair] .overlay-marker { color: #11458a; --disc: #bfdfff; }
+[data-wheelchair="occupied"] .overlay-marker { color: #3e4f69; --disc: #dfe6f0; }
+[data-route="Steps"] .overlay-marker > circle { stroke: #953b27; stroke-width: 3; stroke-dasharray: 6 3; }
