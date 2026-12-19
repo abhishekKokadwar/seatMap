@@ -2371,3 +2371,48 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
 .replan-impact .proof { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
 .replan-impact .proof svg { flex: none; }
 .replan-impact .confirmed { color: var(--success); font-weight: 600; }
+
+.guest-import { gap: 12px; padding-bottom: 0; }
+.import-files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.import-files input { max-width: 100%; }
+.import-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 0;
+}
+.import-counts div { display: flex; flex-direction: column-reverse; padding: 6px 10px; background: var(--surface); }
+.import-counts dt { font-size: 13px; color: var(--muted); }
+.import-counts dd { margin: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.import-preview ul, .import-errors { max-height: 22dvh; overflow: auto; overflow-wrap: anywhere; }
+.import-errors { color: #a61b21; font-weight: 600; }
+.guest-import .import-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  padding: 12px 24px;
+  margin-inline: -24px;
+  border-top: 1px solid var(--border);
+}
+
+.import-source { display: grid; align-content: start; min-width: 0; gap: 12px; }
+.import-placeholder { justify-content: center; color: var(--muted); }
+.import-placeholder svg { color: var(--primary); }
+.import-placeholder h3 { color: var(--ink); }
+@media (min-width: 980px) {
+  dialog:not(.rsvp-drawer):has(.guest-import) {
+    width: min(1020px, 94vw);
+  }
+  dialog:not(.rsvp-drawer) .guest-import {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 24px;
+  }
+  dialog:not(.rsvp-drawer) .import-preview { padding: 18px; overflow-wrap: anywhere; }
+  dialog:not(.rsvp-drawer) .import-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+  dialog:not(.rsvp-drawer) .import-actions button { width: min(100%, 260px); }
+}

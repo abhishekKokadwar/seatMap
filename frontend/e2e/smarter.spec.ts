@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { fakeAws } from './fakeAws'
 
@@ -83,4 +84,41 @@ test('same-name guests keep distinct needs after explicit review', async ({ page
   await expect(seats).toHaveCount(2)
   await expect(seats.nth(0)).toHaveAttribute('aria-pressed', 'false')
   await expect(seats.nth(1)).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('CSV upload validates rows, summarizes 396 guests and saves their needs', async ({ page }) => {
+  const { events } = await fakeAws(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await newEventWithGuests(page)
+  await press(page, 'Paste or upload a list')
+  const dialog = page.getByRole('dialog')
+  const upload = (csv: string) => dialog.locator('input[accept*="csv"]').setInputFiles({
+    name: 'wedding.csv', mimeType: 'text/csv', buffer: Buffer.from(csv),
+  })
+  await upload('Name,Family,Needs\nMeera,Shah,no wheelchair\n,Patel,warm')
+  await expect(dialog.getByRole('alert')).toContainText('Row 3 needs a guest name')
+  await expect(dialog.getByRole('button', { name: 'Add 1 guest' })).toBeDisabled()
+  const file = page.waitForEvent('download')
+  await dialog.getByText('Download CSV template').click()
+  const header = (await readFile(await (await file).path(), 'utf8')).trim()
+  const rows = Array.from({ length: 396 }, (_, i) => [
+    i === 0 ? '"Shah, Meera"' : 'Guest ' + i, 'Family ' + Math.floor(i / 4),
+    i < 8, i === 1, i === 2, i === 3, i % 2,
+  ].join(','))
+  await upload([header, ...rows].join('\r\n'))
+  await expect(dialog.getByRole('heading', { name: '396 new guests found' })).toBeVisible()
+  await expect(dialog.locator('dd')).toHaveText(['99', '8', '1', '1', '1', '198'])
+  await expect(dialog.getByRole('heading', { name: 'Paste or upload guests' })).toBeInViewport({ ratio: 1 })
+  await expect(dialog.getByRole('button', { name: 'Add 396 guests' })).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: test.info().outputPath('csv.png') })
+  await press(page, 'Review all 396 guests')
+  await expect(dialog.getByText('Guest 395', { exact: true })).toHaveCount(1)
+  await press(page, 'Add 396 guests')
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('396 of 396 guests shown')).toBeVisible()
+  const guests = [...events.values()][0].event.guests
+  expect(new Set(guests.map(g => g.id)).size).toBe(396)
+  expect(guests[0]).toMatchObject({ name: 'Shah, Meera', wheelchair: true })
+  expect(guests.filter(g => g.prefers_warm)).toHaveLength(198)
 })
