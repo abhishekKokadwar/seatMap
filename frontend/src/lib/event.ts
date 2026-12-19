@@ -46,6 +46,9 @@ export type Assignment = Record<string, string>
 
 export type SolverResult = {
   status: 'optimal' | 'feasible' | 'infeasible' | 'unknown' | 'invalid'
+  moves?: number
+  solve_seconds?: number
+  hard_rule_violations?: number
   minimum_moves_proven?: boolean
   assignment?: Assignment
   messages: string[]
@@ -56,6 +59,9 @@ export type SolverResult = {
 
 export type Seating = {
   baseVersion?: number
+  moves?: number
+  solveSeconds?: number
+  hardRuleViolations?: number
   minimumMovesProven?: boolean
   status: 'optimal' | 'feasible'
   assignment: Assignment

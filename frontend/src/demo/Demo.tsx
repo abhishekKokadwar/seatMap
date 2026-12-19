@@ -15,7 +15,7 @@ import { counters, initialState, step, stepOf, STEPS, type Action, type State } 
 import { Hall, HallLegend } from '../components/Hall'
 import { download } from '../lib/download'
 import type { HallSetup } from '../lib/layout'
-import { diff, findGuests, rosterCsv, summary } from '../lib/plan'
+import { diff, findGuests, moveProof, rosterCsv, summary } from '../lib/plan'
 import './demo.css'
 import { scenario } from './scenario'
 
@@ -184,6 +184,9 @@ export default function Demo() {
             <section className="card moment hero" aria-live="polite">
               <p className="eyebrow">v2 preview compared with published v1</p>
               <h2 className="hero-line">{summary(changes)}</h2>
+              {moveProof(changes, scenario.v2) && (
+                <p className="demo-proof"><ShieldCheck size={17} aria-hidden /> Minimum moves proven</p>
+              )}
               <ul className="changes">
                 {changes.moved.map((m) => (
                   <li key={m.id} className="moved">
@@ -206,7 +209,7 @@ export default function Demo() {
                 ))}
               </ul>
               <p className="muted">
-                The other {Object.keys(published.assignment).length - changes.moved.length} seated guests keep their seats.
+                The other {Object.keys(published.assignment).length - changes.moved.length - changes.removed.length} seated guests keep their seats.
               </p>
             </section>
           )}

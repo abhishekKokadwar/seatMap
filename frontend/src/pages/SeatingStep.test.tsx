@@ -150,7 +150,7 @@ it.each([true, false])('explains a move without assuming it was unique (minimum 
   const user = userEvent.setup()
   render(<SeatingStep eventId="event" savedRev={1} base="" run={{ state: 'idle' }} generate={vi.fn()} update={vi.fn()}
     event={{ ...event, guests: [maya, raj], apart: [[maya.id, raj.id]], seating: {
-      assignment: { [maya.id]: 'T02', [raj.id]: 'T01' }, baseVersion: 1, minimumMovesProven: proven,
+      assignment: { [maya.id]: 'T02', [raj.id]: 'T01' }, baseVersion: 1, moves: 1, minimumMovesProven: proven,
       seconds: 1, stale: false, status: 'feasible',
     } }} />)
   await user.click(screen.getByRole('button', { name: /Maya.*Why/ }))

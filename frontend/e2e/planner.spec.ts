@@ -277,6 +277,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
       const moved = guests.find((g) => seats[g.id] === 'T03' && !g.wheelchair)!
       seats[moved.id] = 'T12'
       seats[arrivals[0].id] = 'T03'
+      return { ...result, moves: 1, minimum_moves_proven: true, solve_seconds: 0.692, hard_rule_violations: 0 }
     }
     return result
   })
@@ -353,6 +354,11 @@ test('published v1 survives reload and four later confirmations', async ({ page 
   await expect(publishedMap).toContainText('Live for ushers')
   await expect(previewMap).toContainText('Awaiting publication')
   await expect(live).toContainText('395 unchanged')
+  const impact = page.getByRole('region', { name: 'Replan impact' })
+  await expect(impact).toContainText('Minimum proven')
+  await expect(impact).toContainText('0.69 s')
+  await expect(impact).toContainText('Rules broken')
+  await expect(impact).toContainText('395')
   for (const [width, height] of [[1200, 800], [1366, 768], [1536, 760], [1600, 1000]]) {
     await page.setViewportSize({ width, height })
     await expect(page.getByRole('combobox', { name: 'Guest name' })).toBeInViewport({ ratio: 1 })
@@ -363,6 +369,7 @@ test('published v1 survives reload and four later confirmations', async ({ page 
       await expect(pane.locator('svg.hall')).toBeInViewport({ ratio: 1 })
     }
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1)
+    await expect(impact).toBeInViewport({ ratio: 1 })
     if (width === 1366) await page.screenshot({ path: test.info().outputPath('laptop.png'), animations: 'disabled' })
   }
   const fixedSearch = page.getByRole('combobox', { name: 'Guest name' })

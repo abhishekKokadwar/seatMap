@@ -269,6 +269,8 @@ def main(out_path: str, metrics_path: str | None = None, budget: int = DEFAULT_T
         },
         "v2": {
             "assignment": v2,
+            "moves": repaired.moves,
+            "minimumMovesProven": repaired.minimum_moves_proven,
             "penalty": penalty(late, v2),
             "reasons": {
                 moved[0]: f"Made room at {STAY}: Savitri Sharma must sit with her sister.",

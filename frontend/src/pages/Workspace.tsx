@@ -246,6 +246,7 @@ function useSolver(doc: EventDoc) {
         // Edits made while it ran mean this seating already needs another look.
         doc.update((now) => ({ ...now, seating: {
           status, assignment, seconds, stale: !sameSolverInput(sent, now),
+          moves: result.moves, solveSeconds: result.solve_seconds, hardRuleViolations: result.hard_rule_violations,
           baseVersion, minimumMovesProven: result.minimum_moves_proven,
           score: result.score, baseline: result.baseline,
         } }))

@@ -1,5 +1,7 @@
 """AWS Lambda entry point: event JSON in, seating JSON out."""
 
+from time import perf_counter
+
 from api.seatmap_core.budget import DEFAULT_TIME_LIMIT, request_seconds
 from api.seatmap_core.input import parse_event
 from seating.check import score, violations
@@ -22,14 +24,17 @@ def parse(payload: dict) -> tuple[Event, float, int]:
 def handler(payload: dict, context=None) -> dict:
     try:
         event, limit, seed = parse(payload)
+        started = perf_counter()
         result = (
             repair(event, payload["previous"], limit)
             if "previous" in payload
             else solve(event, limit, seed)
         )
+        solve_seconds = perf_counter() - started
     except ValueError as e:
         return {"status": "invalid", "assignment": {}, "penalty": None, "messages": [str(e)]}
 
+    broken = []
     if result.status in ("feasible", "optimal") or result.assignment:
         broken = violations(event, result.assignment)
         if broken:
@@ -53,4 +58,6 @@ def handler(payload: dict, context=None) -> dict:
         response.update(conflicts=result.conflicts, fixes=result.fixes)
     if result.moves is not None:
         response.update(moves=result.moves, minimum_moves_proven=result.minimum_moves_proven)
+        if result.assignment:
+            response.update(solve_seconds=solve_seconds, hard_rule_violations=len(broken))
     return response
