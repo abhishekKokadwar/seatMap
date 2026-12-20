@@ -41,9 +41,11 @@ describe('links found by the reader', () => {
     expect(skipped).toEqual(found)
   })
 
-  it('prefer a new guest when the name is also on the list', () => {
-    const { links } = resolveLinks([{ a: 'Rohan Gill', b: 'Dadi', kind: 'knows' }], [...added, person('r2', 'Rohan Gill')], existing)
-    expect(links).toEqual([{ a: 'r2', b: 'd', kind: 'knows' }])
+  it.each([[existing], [[]]])('skips namesakes across lists and within a batch', (before) => {
+    const found = [{ a: 'Rohan Gill', b: 'Dadi', kind: 'knows' as const }]
+    const arrivals = [...added, person('r2', ' rohan  GILL ')]
+    if (!before.length) arrivals.push(person('r3', 'Rohan Gill'))
+    expect(resolveLinks(found, arrivals, before)).toEqual({ links: [], skipped: found })
   })
 
   it('become rules and wishes, skipping any that clash with rules already set', () => {
