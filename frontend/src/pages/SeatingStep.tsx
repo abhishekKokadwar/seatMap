@@ -16,6 +16,9 @@ import { PublishedRoster } from '../components/PublishedRoster'
 import { places, sameSolverInput, wishes, type Assignment, type Guest, type WeddingEvent } from '../lib/event'
 import { useHallWidth } from '../lib/hallWidth'
 import { NEEDS } from '../lib/needs'
+import { withLinks, type Link } from '../lib/links'
+import { applyFix, type Fix } from '../lib/fixes'
+import { ClashFixes } from '../components/ClashFixes'
 
 import { countSeated, diff, filterTables, moveProof, type TableFilter } from '../lib/plan'
 import type { Change } from '../lib/eventDoc'
@@ -23,7 +26,7 @@ import type { Change } from '../lib/eventDoc'
 export type Run =
   | { state: 'idle'; fresh?: boolean }
   | { state: 'solving'; started: number }
-  | { state: 'blocked'; messages: string[]; input: WeddingEvent }
+  | { state: 'blocked'; messages: string[]; fixes?: Fix[]; input: WeddingEvent }
   | { state: 'failed'; message: string }
 
 type Props = { eventId: string; savedRev: number | null; event: WeddingEvent; run: Run; generate: (version?: number) => void; update: (change: Change) => void; base: string }
@@ -169,8 +172,8 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
     generate(plan?.version)
   }
 
-  function addGuests(arrivals: Guest[]) {
-    update((now) => ({ ...now, guests: [...now.guests, ...arrivals] }))
+  function addGuests(arrivals: Guest[], links: Link[] = []) {
+    update((now) => withLinks({ ...now, guests: [...now.guests, ...arrivals] }, links))
     setAddingGuests(false)
   }
 
@@ -401,7 +404,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
             </section>
           ) : (
             <>
-              {blocked && <Blocked messages={blocked} base={base} kept={!!seating}>
+              {blocked && <Blocked messages={blocked} base={base} kept={!!seating}
+                fixes={run.state === 'blocked' ? run.fixes : undefined}
+                onFix={(rule) => { update((e) => applyFix(e, rule)); startPlan() }}>
                 <CapacityRecovery event={event} ready={savedRev !== null && !loading && !error && !publishing}
                   retry={table => {
                     update(now => ({ ...now, tables: now.tables.map(t => t.id === table.id ? table : t) }))
@@ -513,18 +518,21 @@ function Result({ event }: { event: WeddingEvent }) {
   )
 }
 
-function Blocked({ messages, base, kept, children }: { children: React.ReactNode; messages: string[]; base: string; kept: boolean }) {
+function Blocked({ messages, base, kept, fixes, onFix, children }: { messages: string[]; base: string; kept: boolean; fixes?: Fix[]; onFix: (rule: string) => void; children?: React.ReactNode }) {
+  // With fix buttons, the "Fix: ..." lines would repeat them.
+  const reasons = fixes?.length ? messages.filter((m) => !m.startsWith('Fix: ')) : messages
   return (
     <section className="card moment blocked" role="alert">
       <h2><CircleAlert size={22} aria-hidden /> These needs can’t all be met</h2>
-      {messages.length ? (
-        messages.map((m) => <p key={m} className="reason">{m}</p>)
+      {reasons.length ? (
+        reasons.map((m) => <p key={m} className="reason">{m}</p>)
       ) : (
         <p className="reason">Together, the rules and needs leave no valid seating. Try removing your newest rule.</p>
       )}
       <p>{kept && 'Your last seating plan is unchanged. '} {messages.some((m) => m.includes('wheelchair'))
         ? 'Check the wheelchair spaces with the venue and update the hall before retrying.'
         : 'Review the rules and hall before retrying.'}</p>
+      {!!fixes?.length && <ClashFixes fixes={fixes} onFix={onFix} />}
       {children}
       <div className="pills">
         <a className="pill" href={`${base}/hall`}>Change the hall</a>

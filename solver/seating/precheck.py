@@ -3,8 +3,12 @@
 from .domain import Event, eligible
 
 
+def _guests_need(n: int) -> str:
+    return "1 guest needs" if n == 1 else f"{n} guests need"
+
+
 def precheck(event: Event) -> list[str]:
-    name = {g.id: g.name or g.id for g in event.guests}
+    name = {g.id: (g.name or "").strip() or g.id for g in event.guests}
     guest = {g.id: g for g in event.guests}
     out = []
 
@@ -14,7 +18,7 @@ def precheck(event: Event) -> list[str]:
     ):
         demand = sum(g.wheelchair == wheel for g in event.guests)
         if demand > supply:
-            out.append(f"{demand} guests need {label}; the venue has {supply}.")
+            out.append(f"{_guests_need(demand)} {label}; the venue has {supply}.")
 
     warm = [t for t in event.tables if t.warm]
     for wheel, supply, label in (
@@ -23,7 +27,7 @@ def precheck(event: Event) -> list[str]:
     ):
         demand = sum(g.needs_warm and g.wheelchair == wheel for g in event.guests)
         if demand > supply:
-            out.append(f"{demand} guests need warm {label}; warm tables have {supply}.")
+            out.append(f"{_guests_need(demand)} warm {label}; warm tables have {supply}.")
 
     for g in event.guests:
         if not any(eligible(g, t, event.locks) for t in event.tables):
