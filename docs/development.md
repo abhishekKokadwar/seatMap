@@ -75,6 +75,31 @@ cd solver
 
 Compare the first output with [the archived repair metrics](benchmarks/repair-ci.json) and the second with [social benchmark results](benchmarks/results.md). Time-bounded search can produce different valid assignments. Check coverage, duplicates, violations and proof status before comparing times.
 
+## Source layout
+
+| Path | Contents |
+|---|---|
+| `solver/seating/domain.py` | Guests, tables, rules and input validation |
+| `solver/seating/precheck.py` | Plain-English reasons for common impossible inputs |
+| `solver/seating/greedy.py` | Fast starting seatings; keeps families together on big weddings |
+| `solver/seating/model.py` | OR-Tools CP-SAT model and the time-boxed search |
+| `solver/seating/explain.py` | Names the clashing rules and checks each fix before offering it |
+| `solver/seating/repair.py` | Late RSVPs with the fewest moves |
+| `solver/api/seatmap_core/check.py` | Independent validator and penalty score |
+| `solver/intake/` | Guest-list reader: Claude on Bedrock (or the opt-in Gemini example), lists passed through a private S3 bucket |
+| `solver/tests/` | Constraint, brute-force, fuzz, infeasibility, fallback, handler and scale tests |
+| `solver/template.yml` | AWS SAM template: functions, sign-in, Step Functions workflows, tables and the import bucket |
+| `solver/scripts/` | Demo export, benchmark, README hall picture, reader quality check |
+| `frontend/` | Vite + React app. `#/demo` plays a recorded example without signing in |
+
+## Workflow on AWS
+
+1. **Search in parallel** is a Map state that runs `PortfolioSize` solver Lambdas (default 1, up to 8), each with a different seed. **Pick best** keeps the lowest score and combines their proof bounds.
+2. **Seating found?** checks the status.
+3. **Save plan** writes a valid seating to DynamoDB, or **Explain why not** returns the clashing rules and checked fixes and saves nothing.
+
+Guest lists and photos for the reader go to a private S3 bucket. The reader deletes each one once read, and a one-day lifecycle rule removes anything left over, so Step Functions history only ever holds a key.
+
 ## Deploy the backend
 
 Use a dedicated AWS identity, AWS CLI, SAM CLI and a running Docker engine. Deployment provisions billable resources. Check the target account and region locally. Run each command only after the previous one succeeds.
