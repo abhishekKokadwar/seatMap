@@ -138,33 +138,40 @@ def tidy(found: GuestList, known: list[str] = ()) -> dict:
     one guest, new or already on the event; a name two guests share is left out.
     """
     guests = []
-    new: dict[str, str] = {}
+    names: dict[str, str] = {}
     ambiguous = set()
+
+    def register(name: str):
+        key = " ".join(name.split()).casefold()
+        if key in names:
+            ambiguous.add(key)
+        names[key] = name
+
+    for name in known:
+        register(name)
+    repeated = False
     for g in found.guests:
         name = " ".join(g.name.split())
         if not name:
             continue
         if len(guests) >= MAX_GUESTS:
             raise ValueError("Split the list into smaller groups before importing.")
-        key = name.casefold()
-        if key in new:
-            ambiguous.add(key)
-        new[key] = name
+        register(name)
+        repeated |= name.casefold() in ambiguous
         guests.append(g.model_dump() | {"name": name, "household": g.household.strip()})
-    warnings = ["Repeated names kept separately. Review each person's needs."] if ambiguous else []
-    existing: dict[str, list[str]] = {}
-    for n in known:
-        existing.setdefault(" ".join(n.split()).casefold(), []).append(n)
-    names = {k: v[0] for k, v in existing.items() if len(v) == 1}
-    names |= new
+    warnings = ["Repeated names kept separately. Review each person's needs."] if repeated else []
+    skipped = set()
     for key in ambiguous:
         names.pop(key, None)
 
     def pairs_of(found_pairs, limit):
         kept, done = [], set()
         for p in found_pairs:
-            a = names.get(" ".join(p.a.split()).casefold())
-            b = names.get(" ".join(p.b.split()).casefold())
+            keys = [" ".join(n.split()).casefold() for n in (p.a, p.b)]
+            if ambiguous.intersection(keys):
+                skipped.add(f"{p.a} ({p.kind}) {p.b}")
+                continue
+            a, b = (names.get(k) for k in keys)
             if a and b and a != b and frozenset((a, b)) not in done and len(kept) < limit:
                 done.add(frozenset((a, b)))
                 kept.append({"a": a, "b": b, "kind": p.kind})
@@ -176,6 +183,8 @@ def tidy(found: GuestList, known: list[str] = ()) -> dict:
         p for p in pairs_of(found.knows, MAX_RULES) if frozenset((p["a"], p["b"])) not in ruled
     ]
     unsure = warnings + [u for u in found.unsure if u.strip()][:10]
+    if skipped:
+        unsure.append("Shared names. Check and add these in Rules: " + "; ".join(sorted(skipped)))
     return {"guests": guests, "knows": knows, "rules": rules, "unsure": unsure}
 
 

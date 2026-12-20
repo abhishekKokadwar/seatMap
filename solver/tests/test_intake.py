@@ -59,7 +59,8 @@ def test_reads_text_and_tidies_the_answer():
     assert not result["guests"][1]["wheelchair"]
     assert result["knows"] == []  # A name alone cannot identify which Raj.
     assert "Repeated names" in result["unsure"][0]
-    assert result["unsure"][1:] == ["Line 4 is smudged"]
+    assert result["unsure"][1] == "Line 4 is smudged"
+    assert "Shared names" in result["unsure"][2]
     assert messages.sent["model"] == intake.TEXT_MODEL
     assert messages.sent["output_format"] is GuestList
     assert messages.sent["output_config"] == {"effort": "low"}
@@ -305,3 +306,18 @@ def test_the_stored_request_passes_known_names_through(monkeypatch):
     s3 = FakeS3({"imports/r/request.json": json.dumps(request)})
     intake.handler({"key": "imports/r"}, s3=s3)
     assert "Meera Shah" in messages.sent["messages"][0]["content"][1]["text"]
+
+
+def test_namesake_arrival_never_inherits_a_rule_or_wish():
+    found = GuestList.model_validate(
+        {
+            "guests": [{"name": "Meera Shah", "wheelchair": True}, {"name": "Dadi"}],
+            "rules": [{"a": "Dadi", "b": "Meera Shah", "kind": "together"}],
+            "knows": [{"a": "Meera Shah", "b": "Ravi"}, {"a": "Dadi", "b": "Ravi"}],
+        }
+    )
+    result = intake.tidy(found, [" MEERA  shah ", "Ravi"])
+    assert len(result["guests"]) == 2 and result["guests"][0]["wheelchair"]
+    assert result["rules"] == []
+    assert result["knows"] == [{"a": "Dadi", "b": "Ravi", "kind": "knows"}]
+    assert "Meera Shah" in result["unsure"][-1]

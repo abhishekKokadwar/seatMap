@@ -95,6 +95,7 @@ jobs:
       - run: pytest tests/test_workflow_aws.py -v
         env:
           SEATMAP_STACK: seatmap
+          SEATMAP_SITE_ORIGIN: https://seatmap-tau.vercel.app
 
   frontend:
     runs-on: ubuntu-latest

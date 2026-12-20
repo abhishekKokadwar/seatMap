@@ -206,3 +206,23 @@ def test_events_require_sign_in(outputs):
     with pytest.raises(urllib.error.HTTPError) as e:
         call(f"{outputs['SeatingApiUrl']}/events")
     assert e.value.code == 401
+
+
+def test_site_can_preflight_authorized_requests(outputs):
+    origin = os.environ.get("SEATMAP_SITE_ORIGIN")
+    if not origin:
+        pytest.skip("set SEATMAP_SITE_ORIGIN to check the deployed website")
+    request = urllib.request.Request(
+        outputs["SeatingApiUrl"].rstrip("/") + "/seatings",
+        method="OPTIONS",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert response.headers["Access-Control-Allow-Origin"] == origin
+        assert "POST" in response.headers["Access-Control-Allow-Methods"]
+        allowed = response.headers["Access-Control-Allow-Headers"].lower().split(",")
+        assert {"authorization", "content-type"} <= {header.strip() for header in allowed}

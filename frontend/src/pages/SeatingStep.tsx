@@ -223,9 +223,9 @@ export function SeatingStep({ eventId, savedRev, update, event, run, generate, b
       )}
       {addingGuests && plan && (
         <ImportDialog existing={guests} onClose={() => setAddingGuests(false)} onImport={addGuests}
-          rsvp={{ tables, version: plan.version, compare: (rows) => {
+          rsvp={{ tables, version: plan.version, compare: (rows, links) => {
             // EventDoc applies edits synchronously before generate reads the guest list.
-            addGuests(rows)
+            addGuests(rows, links)
             startPlan()
           } }} />
       )}

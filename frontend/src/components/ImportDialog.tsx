@@ -17,7 +17,7 @@ type Props = {
   existing: Guest[]
   onImport: (guests: Guest[], links: Link[]) => void
   onClose: () => void
-  rsvp?: { tables: Table[]; version: number; compare: (guests: Guest[]) => void }
+  rsvp?: { tables: Table[]; version: number; compare: (guests: Guest[], links: Link[]) => void }
 }
 
 export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
@@ -193,7 +193,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
         )}
         <div className="import-actions">
           {rsvp && (
-            <button type="button" className="primary wide" disabled={blocked} onClick={() => rsvp.compare(guests)}>
+            <button type="button" className="primary wide" disabled={blocked} onClick={() => rsvp.compare(guests, links)}>
               Add &amp; Compare
             </button>
           )}

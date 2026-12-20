@@ -16,13 +16,15 @@ export const LINK_WORDS: Record<LinkKind, string> = {
 const key = (name: string) => name.split(/\s+/).filter(Boolean).join(' ').toLowerCase()
 
 /**
- * Match names to guests, new ones first. A name that two existing guests share is not
+ * Match across the whole guest list. A name that two guests share is not
  * guessed: the link is left out and reported, so the planner can add it by hand.
  */
 export function resolveLinks(found: FoundLink[], added: Guest[], existing: Guest[]) {
   const ids = new Map<string, string | null>()
-  for (const g of existing) ids.set(key(g.name), ids.has(key(g.name)) ? null : g.id)
-  for (const g of added) ids.set(key(g.name), g.id)
+  for (const g of [...existing, ...added]) {
+    const name = key(g.name)
+    ids.set(name, ids.has(name) ? null : g.id)
+  }
   const links: Link[] = []
   const skipped: FoundLink[] = []
   for (const f of found) {
