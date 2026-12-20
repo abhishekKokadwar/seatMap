@@ -2416,3 +2416,55 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outli
   dialog:not(.rsvp-drawer) .import-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
   dialog:not(.rsvp-drawer) .import-actions button { width: min(100%, 260px); }
 }
+
+/* Rules and wishes the reader found (FoundLinks), inside the import preview. */
+.found-links h4 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.import-preview .found-links li {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.import-preview .found-links li span {
+  color: var(--ink);
+}
+
+.import-preview .found-links li em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+.import-preview .found-links li.firm em {
+  color: var(--primary);
+}
+
+/* One-click fixes for clashing rules (ClashFixes), inside the "can't all be met" card. */
+.clash-fixes h3 {
+  margin: 4px 0 8px;
+  font-size: 15px;
+}
+
+.clash-fixes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clash-fixes button {
+  width: 100%;
+  height: auto;
+  padding-block: 10px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+
+.clash-fixes button svg {
+  flex: none;
+}

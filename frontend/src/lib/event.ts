@@ -55,6 +55,8 @@ export type SolverResult = {
   score?: Score
   /** The same counts for a simple planner: needs first, then households in list order. */
   baseline?: Score
+  /** When rules clash: changes the solver has checked would make a seating possible. */
+  fixes?: { rule: string; text: string }[]
 }
 
 export type Seating = {
