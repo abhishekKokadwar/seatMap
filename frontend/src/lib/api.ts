@@ -30,7 +30,8 @@ async function call<T>(method: string, path: string, body?: unknown, signal?: Ab
   if (reply.ok) return reply.json()
   if (reply.status === 401) endSession()
   const { error } = await reply.json().catch(() => ({}))
-  if (reply.status === 429) throw new ApiError(429, 'SeatMap is busy. Wait a few seconds, then try again.')
+  // API Gateway's throttle sends no error text; the daily read allowance does.
+  if (reply.status === 429) throw new ApiError(429, error ?? 'SeatMap is busy. Wait a few seconds, then try again.')
   throw new ApiError(reply.status, error ?? 'Something went wrong on our side. Try again in a moment.')
 }
 
@@ -78,11 +79,19 @@ export type ReadGuest = {
   prefers_warm: boolean
 }
 export type ReadList =
-  | { status: 'done'; guests: ReadGuest[]; knows: { a: string; b: string; kind: string }[]; unsure: string[] }
+  | {
+      status: 'done'
+      guests: ReadGuest[]
+      knows: { a: string; b: string; kind: 'close' | 'knows' | 'avoid' }[]
+      rules?: { a: string; b: string; kind: 'together' | 'apart' }[]
+      unsure: string[]
+    }
   | { status: 'failed'; message: string }
 
+type ReadInput = ({ text: string } | { image: { media_type: string; data: string } }) & { known?: string[] }
+
 /** The configured reader processes a photo or messy text; the planner reviews before adding. */
-export async function readGuestList(input: { text: string } | { image: { media_type: string; data: string } }, signal: AbortSignal): Promise<ReadList> {
+export async function readGuestList(input: ReadInput, signal: AbortSignal): Promise<ReadList> {
   const { id } = await call<{ id: string }>('POST', '/imports', input, signal)
   const deadline = Date.now() + GIVE_UP_MS
   while (Date.now() < deadline) {

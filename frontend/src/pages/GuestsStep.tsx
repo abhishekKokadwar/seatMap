@@ -6,6 +6,7 @@ import { ImportDialog } from '../components/ImportDialog'
 import { NextLink } from '../components/NextLink'
 import { MAX_GUESTS, newGuest, places, removeGuest, type Guest, type Need } from '../lib/event'
 import { NEEDS } from '../lib/needs'
+import { withLinks } from '../lib/links'
 import type { StepProps } from '../lib/step'
 
 export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProps) {
@@ -112,8 +113,8 @@ export function GuestsStep({ event, update, updateWithUndo, nextHref }: StepProp
         <ImportDialog
           existing={guests}
           onClose={() => setImporting(false)}
-          onImport={(added) => {
-            updateWithUndo(`${added.length} guests added`, (e) => ({ ...e, guests: [...added, ...e.guests] }))
+          onImport={(added, links) => {
+            updateWithUndo(`${added.length} guests added`, (e) => withLinks({ ...e, guests: [...added, ...e.guests] }, links))
             setImporting(false)
           }}
         />

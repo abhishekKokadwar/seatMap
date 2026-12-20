@@ -23,7 +23,7 @@ function seatInOrder({ guests, tables, locks = {} }: Pick<WeddingEvent, 'guests'
 
 /** Stand in for Cognito and the SeatMap API, so browser tests need no AWS account. */
 /** Stands in for Claude on Bedrock: a photo reads as two guests, text as one per line. */
-function readList(input: { text?: string; image?: { data: string } }) {
+function readList(input: { text?: string; image?: { data: string }; known?: string[] }) {
   const none = { household: '', wheelchair: false, needs_accessible: false, needs_draught_free: false, needs_warm: false, prefers_warm: false }
   if (input.image) {
     return {
@@ -36,11 +36,27 @@ function readList(input: { text?: string; image?: { data: string } }) {
       unsure: ['The last line is smudged.'],
     }
   }
+  if (input.text?.startsWith('Dadi')) {
+    // A spoken sentence: two new guests, rules that point at guests already on the event.
+    return {
+      status: 'done',
+      guests: [
+        { ...none, name: 'Dadi', household: 'Sharma', wheelchair: true },
+        { ...none, name: 'Vikram Chopra', household: 'Chopra' },
+      ],
+      knows: [{ a: 'Vikram Chopra', b: 'Dadi', kind: 'knows' }],
+      rules: [
+        { a: 'Dadi', b: 'Meera Shah', kind: 'together' },
+        { a: 'Vikram Chopra', b: 'Rohan Gill', kind: 'apart' },
+      ],
+      unsure: ["What is Dadi's name?"],
+    }
+  }
   const names = (input.text ?? '').split(/\n|,/).map((n) => n.trim()).filter(Boolean)
   return { status: 'done', guests: names.map((name) => ({ ...none, name })), knows: [], unsure: [] }
 }
 
-export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 'guests' | 'tables'> & { repair: boolean; baseVersion?: number }, result: SolverResult) => SolverResult) {
+export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 'guests' | 'tables' | 'together' | 'apart'> & { repair: boolean; baseVersion?: number }, result: SolverResult) => SolverResult) {
   const events = new Map<string, { rev: number; event: WeddingEvent }>()
   const publications = new Map<string, Publication>()
   const runs = new Map<string, SolverResult>()
@@ -67,6 +83,8 @@ export async function fakeAws(page: Page, simulate?: (event: Pick<WeddingEvent, 
     if (kind === 'imports') {
       if (method === 'GET') return reply(route, 200, { state: 'done', result: imports.get(id) })
       const input = request.postDataJSON()
+      if (input.text === 'one list too many')
+        return reply(route, 429, { error: 'You have read 30 lists today. Type the rest in, or try tomorrow.' })
       imports.set(`read-${imports.size}`, readList(input))
       return reply(route, 202, { id: `read-${imports.size - 1}` })
     }

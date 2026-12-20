@@ -3,24 +3,45 @@ Transform: AWS::Serverless-2016-10-31
 Description: SeatMap seating solver
 
 Parameters:
-  BedrockModel:
+  BedrockPhotoModel:
     Type: String
     Default: anthropic.claude-opus-5-5
-    Description: Claude model on Amazon Bedrock that reads guest lists
-  BedrockFallbackModel:
+    Description: Claude model on Amazon Bedrock that reads photographed guest lists
+  BedrockTextModel:
+    Type: String
+    Default: anthropic.claude-haiku-5-5
+    Description: Claude model on Amazon Bedrock that reads typed or spoken guest lists
+  BedrockPhotoFallbackModel:
     Type: String
     Default: anthropic.claude-opus-4-8
-    Description: Model that retries a guest list the main model declines
+    Description: Used for photos only if the account has not been granted the photo model
+  BedrockTextFallbackModel:
+    Type: String
+    Default: anthropic.claude-haiku-4-5
+    Description: Used for text only if the account has not been granted the text model
   SolverMemory:
     Type: Number
     Default: 3008
     Description: MB per solver Lambda. 10240 gives 6 vCPUs, if the account's quota allows it
+  SiteOrigin:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^https://[A-Za-z0-9.-]+(:[0-9]+)?$"
+    Description: Where the website is hosted, e.g. https://main.d1abc.amplifyapp.com (no trailing slash). Empty allows only localhost.
+  ImportsPerDay:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    Description: Guest lists one planner can have read by Claude per day (each read costs money)
   PortfolioSize:
     Type: Number
     Default: 1
     MinValue: 1
     MaxValue: 8
     Description: Solver Lambdas that search in parallel with different seeds
+
+Conditions:
+  HasSite: !Not [!Equals [!Ref SiteOrigin, ""]]
 
 Resources:
   SolverFunction:
@@ -55,6 +76,8 @@ Resources:
       KeySchema:
         - { AttributeName: owner, KeyType: HASH }
         - { AttributeName: event_id, KeyType: RANGE }
+      # Only the daily read counters carry this attribute; events never expire.
+      TimeToLiveSpecification: { AttributeName: expires, Enabled: true }
 
   SeatingWorkflow:
     Type: AWS::Serverless::StateMachine
@@ -161,18 +184,64 @@ Resources:
       Timeout: 120
       Environment:
         Variables:
-          BEDROCK_MODEL: !Ref BedrockModel
-          BEDROCK_FALLBACK_MODEL: !Ref BedrockFallbackModel
+          BEDROCK_PHOTO_MODEL: !Ref BedrockPhotoModel
+          BEDROCK_TEXT_MODEL: !Ref BedrockTextModel
+          BEDROCK_PHOTO_FALLBACK_MODEL: !Ref BedrockPhotoFallbackModel
+          BEDROCK_TEXT_FALLBACK_MODEL: !Ref BedrockTextFallbackModel
+          IMPORT_BUCKET: !Ref ImportBucket
       Policies:
         - Statement:
             - Effect: Allow
+              # The Bedrock Mantle endpoint (AnthropicBedrockMantle) needs only this action,
+              # and only for the four models the reader may call.
               Action: bedrock-mantle:CreateInference
               Resource: !Sub arn:${AWS::Partition}:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/default
               Condition:
                 StringEquals:
                   bedrock-mantle:Model:
-                    - !Ref BedrockModel
-                    - !Ref BedrockFallbackModel
+                    - !Ref BedrockPhotoModel
+                    - !Ref BedrockTextModel
+                    - !Ref BedrockPhotoFallbackModel
+                    - !Ref BedrockTextFallbackModel
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+              Resource: !Sub ${ImportBucket.Arn}/imports/*
+
+  # Guest lists and photos wait here instead of in Step Functions history, which keeps
+  # execution input and output for 90 days. The reader deletes each upload once read,
+  # and anything left over expires after a day.
+  ImportBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      LifecycleConfiguration:
+        Rules:
+          - Id: ForgetGuestLists
+            Status: Enabled
+            Prefix: imports/
+            ExpirationInDays: 1
+
+  ImportBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ImportBucket
+      PolicyDocument:
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt ImportBucket.Arn, !Sub "${ImportBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: "false" } }
 
   ImportWorkflow:
     Type: AWS::Serverless::StateMachine
@@ -191,8 +260,8 @@ Resources:
             Resource: arn:aws:states:::lambda:invoke
             Arguments:
               FunctionName: ${ImportArn}
-              # The owner stays in the execution input for access checks; Claude never sees it.
-              Payload: "{% $sift($states.input, function($v, $k) { $k != 'owner' }) %}"
+              # Only the upload's key passes through here, never the list or photo itself.
+              Payload: "{% {'key': $states.input.key} %}"
             Output: "{% $states.result.Payload %}"
             Retry:
               - ErrorEquals:
@@ -230,6 +299,7 @@ Resources:
         AllowOrigins:
           - http://localhost:5173
           - http://localhost:4173
+          - !If [HasSite, !Ref SiteOrigin, !Ref AWS::NoValue]
         AllowMethods: [GET, POST, PUT, DELETE]
         AllowHeaders: [authorization, content-type]
       Auth:
@@ -263,6 +333,8 @@ Resources:
         Variables:
           STATE_MACHINE_ARN: !Ref SeatingWorkflow
           IMPORT_MACHINE_ARN: !Ref ImportWorkflow
+          IMPORT_BUCKET: !Ref ImportBucket
+          IMPORTS_PER_DAY: !Ref ImportsPerDay
           EVENTS_TABLE: !Ref EventsTable
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref EventsTable }
@@ -279,6 +351,9 @@ Resources:
             - Effect: Allow
               Action: states:DescribeExecution
               Resource: !Sub arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${ImportWorkflow.Name}:*
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub ${ImportBucket.Arn}/imports/*
       Events:
         Start:
           Type: HttpApi

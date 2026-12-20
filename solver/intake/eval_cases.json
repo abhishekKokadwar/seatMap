@@ -1,0 +1,146 @@
+[
+  {
+    "id": "clean-lines",
+    "text": "Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair",
+    "guests": [
+      {"name": "Kamla Mehta", "household": "Mehta", "needs_draught_free": true},
+      {"name": "Raj Mehta", "household": "Mehta"},
+      {"name": "Harish Kapoor", "household": "Kapoor", "wheelchair": true}
+    ]
+  },
+  {
+    "id": "whatsapp-paste",
+    "text": "[12/12/26, 9:41 pm] Asha: confirmed so far 🙏\n[12/12/26, 9:41 pm] Asha: Sunil Verma and his wife Rekha Verma\n[12/12/26, 9:42 pm] Asha: Pooja Nair\n[12/12/26, 9:43 pm] Ravi: also my colleague Imran Sheikh 👍\n[12/12/26, 9:44 pm] Asha: ok noted",
+    "guests": [
+      {"name": "Sunil Verma", "household": "Verma"},
+      {"name": "Rekha Verma", "household": "Verma"},
+      {"name": "Pooja Nair"},
+      {"name": "Imran Sheikh"}
+    ],
+    "absent": ["Asha", "Ravi"],
+    "knows": [["Sunil Verma", "Rekha Verma", "close"]]
+  },
+  {
+    "id": "hinglish-rule-to-existing-guest",
+    "text": "Dadi bhi aa rahi hai, unko wheelchair chahiye, aur unko Meera Shah ke saath hi bithana hai.",
+    "known": ["Meera Shah", "Rohan Gill"],
+    "guests": [{"name": "Dadi", "wheelchair": true}],
+    "rules": [["Dadi", "Meera Shah", "together"]],
+    "unsure_mentions": ["Dadi"]
+  },
+  {
+    "id": "keep-apart",
+    "text": "Vikram Chopra is coming. Please keep him away from Rohan Gill, they had a big fight at Diwali.",
+    "known": ["Rohan Gill"],
+    "guests": [{"name": "Vikram Chopra"}],
+    "rules": [["Vikram Chopra", "Rohan Gill", "apart"]]
+  },
+  {
+    "id": "ambiguous-name",
+    "text": "Dadi must sit with Meera.",
+    "known": ["Meera Shah", "Meera Iyer"],
+    "guests": [{"name": "Dadi"}],
+    "rules": [],
+    "unsure_mentions": ["Meera"]
+  },
+  {
+    "id": "family-count",
+    "text": "Kapoor family (3)\nSingh family - 2 people",
+    "count": 5
+  },
+  {
+    "id": "crossed-out-and-cancelled",
+    "text": "Anil Gupta (not coming)\n~~Sunita Rao~~\nDeepak Rao\nMeena Rao",
+    "guests": [
+      {"name": "Deepak Rao", "household": "Rao"},
+      {"name": "Meena Rao", "household": "Rao"}
+    ],
+    "absent": ["Anil Gupta", "Sunita Rao"]
+  },
+  {
+    "id": "excel-with-header",
+    "text": "Name\tFamily\tNotes\nLata Joshi\tJoshi\tneeds wheelchair\nVinod Joshi\tJoshi\t\nGeeta Pillai\tPillai\tfeels cold easily",
+    "guests": [
+      {"name": "Lata Joshi", "household": "Joshi", "wheelchair": true},
+      {"name": "Vinod Joshi", "household": "Joshi"},
+      {"name": "Geeta Pillai", "household": "Pillai", "needs_warm": true}
+    ]
+  },
+  {
+    "id": "needs-in-plain-words",
+    "text": "Nanaji (Mohan Lal) walks with a stick, keep him near the exit. Bua (Kusum) gets cold easily, no AC near her please. Chhaya likes a bit of warmth but it's not a must.",
+    "guests": [
+      {"name": "Mohan Lal", "needs_accessible": true},
+      {"name": "Kusum", "needs_draught_free": true},
+      {"name": "Chhaya", "prefers_warm": true}
+    ]
+  },
+  {
+    "id": "friend-group",
+    "text": "College friends: Ravi Kumar, Sunil Das, Kiran Rao",
+    "guests": [{"name": "Ravi Kumar"}, {"name": "Sunil Das"}, {"name": "Kiran Rao"}],
+    "knows": [["Ravi Kumar", "Sunil Das", "knows"], ["Ravi Kumar", "Kiran Rao", "knows"], ["Sunil Das", "Kiran Rao", "knows"]]
+  },
+  {
+    "id": "couple",
+    "text": "Arjun Malhotra and his fiancée Tara Sen (please seat them together if possible)",
+    "guests": [{"name": "Arjun Malhotra"}, {"name": "Tara Sen"}],
+    "knows": [["Arjun Malhotra", "Tara Sen", "close"]]
+  },
+  {
+    "id": "spoken-run-on",
+    "text": "okay so from my side Priya Menon is coming with her husband Anand Menon and Anand uses a wheelchair and then my boss Mr Kulkarni and Priya must not sit at the same table as Mr Kulkarni",
+    "guests": [
+      {"name": "Priya Menon", "household": "Menon"},
+      {"name": "Anand Menon", "household": "Menon", "wheelchair": true},
+      {"name": "Mr Kulkarni"}
+    ],
+    "rules": [["Priya Menon", "Mr Kulkarni", "apart"]]
+  },
+  {
+    "id": "repeated-names",
+    "text": "Neha Bose\nArun Bose\nNeha Bose\nneha bose",
+    "count": 4,
+    "unsure_mentions": ["Repeated"]
+  },
+  {
+    "id": "plus-ones",
+    "text": "Rahul Jain + wife\nSameer Ali + 1",
+    "count": 4,
+    "unsure_mentions": ["name"]
+  },
+  {
+    "id": "children",
+    "text": "Mehta family: Raj, Kamla and their 2 kids",
+    "count": 4
+  },
+  {
+    "id": "not-attending",
+    "text": "Uncle Prakash can't make it unfortunately. Aunty Shobha will come alone.",
+    "count": 1,
+    "absent": ["Prakash", "Uncle Prakash"]
+  },
+  {
+    "id": "soft-dislike-is-not-a-rule",
+    "text": "Priya Shah and Neha Kapoor don't really get along, but it's fine if they end up together.",
+    "guests": [{"name": "Priya Shah"}, {"name": "Neha Kapoor"}],
+    "rules": [],
+    "knows": [["Priya Shah", "Neha Kapoor", "avoid"]]
+  },
+  {
+    "id": "devanagari-names",
+    "text": "राम शर्मा\nसीता शर्मा",
+    "count": 2
+  },
+  {
+    "id": "together-firm",
+    "text": "Grandpa Hari Prasad needs his son Gopal Prasad beside him at all times.",
+    "guests": [{"name": "Hari Prasad"}, {"name": "Gopal Prasad"}],
+    "rules": [["Hari Prasad", "Gopal Prasad", "together"]]
+  },
+  {
+    "id": "long-list",
+    "long": 120,
+    "count": 120
+  }
+]

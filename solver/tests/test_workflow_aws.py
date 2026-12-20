@@ -81,7 +81,10 @@ def test_impossible_seating_is_explained_and_not_saved(outputs, payload, saved_p
     out = run(outputs, payload)
 
     assert out["status"] == "infeasible"
-    assert out["messages"] == ["2 guests need a wheelchair space; the venue has 1."]
+    assert out["messages"][0] == "2 guests need a wheelchair space; the venue has 1."
+    # Small events also get fixes the solver has checked, passed through to the app.
+    assert all(m.startswith("Fix: ") for m in out["messages"][1:])
+    assert out["fixes"] and all(f["rule"].startswith("spaces:") for f in out["fixes"])
     assert saved_plans() == []
 
 

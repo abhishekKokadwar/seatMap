@@ -253,7 +253,7 @@ function useSolver(doc: EventDoc) {
         setRun({ state: 'idle', fresh: !revealed.current })
         revealed.current = true
       } else if (result.status === 'infeasible')
-        setRun({ state: 'blocked', messages: result.messages, input: sent })
+        setRun({ state: 'blocked', messages: result.messages, fixes: result.fixes, input: sent })
       else setRun({ state: 'failed', message: result.messages[0] ?? 'The solver ran out of time before finding a seating. Try again.' })
     } catch (e) {
       if (!signal.aborted) setRun({ state: 'failed', message: (e as Error).message })

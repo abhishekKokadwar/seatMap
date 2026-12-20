@@ -1,0 +1,10 @@
+# Media stays on this computer: source footage, recordings, voice files and renders.
+source/
+recordings/
+audio/
+build/
+*.mp4
+*.mp3
+*.wav
+*.mkv
+*.mov

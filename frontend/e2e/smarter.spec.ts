@@ -139,3 +139,80 @@ test('saved Gemini extraction can be reviewed without using inference quota', as
   await expect(page.getByRole('button', { name: 'Wheelchair: Mira Shah' })).toHaveAttribute('aria-pressed', 'true')
   expect(calls).toEqual([])
 })
+
+test('a spoken or typed sentence becomes guests and rules, reviewed before adding', async ({ page }) => {
+  await fakeAws(page)
+  await newEventWithGuests(page)
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Meera Shah, Shah\nRohan Gill, Gill')
+  await press(page, 'Add 2 guests')
+
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Dadi needs a wheelchair and must sit with Meera. Keep Vikram away from Rohan.')
+  const sent = page.waitForRequest((r) => r.url().endsWith('/imports') && r.method() === 'POST')
+  await press(page, 'Tidy this text')
+  expect((await sent).postDataJSON().known).toEqual(expect.arrayContaining(['Meera Shah', 'Rohan Gill']))
+
+  const found = page.getByRole('list', { name: 'Rules and wishes found' })
+  await expect(found).toContainText('Dadi must sit with Meera Shah · rule')
+  await expect(found).toContainText('Vikram Chopra must be kept apart from Rohan Gill · rule')
+  await expect(found).toContainText('Vikram Chopra knows Dadi · wish')
+  await expect(page.getByText("Please check: What is Dadi's name?")).toBeVisible()
+  await press(page, 'Leave out: Vikram Chopra knows Dadi')
+  await expect(found).not.toContainText('knows')
+  await press(page, 'Add 2 guests')
+
+  await page.getByRole('link', { name: 'Next: seating rules' }).click()
+  const rules = page.getByRole('list', { name: 'Rules' })
+  await expect(rules).toContainText('Dadi')
+  await expect(rules).toContainText('Meera Shah')
+  await expect(rules).toContainText('Vikram Chopra')
+  await expect(rules.getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'Who knows whom' })).toHaveCount(0)
+})
+
+test('a rule clash comes with checked fixes that apply in one click', async ({ page }) => {
+  await fakeAws(page, (input, result) =>
+    input.apart.length
+      ? {
+          status: 'infeasible',
+          messages: [
+            'These rules can’t all hold together: Vikram Chopra and Rohan Gill must sit apart; Vikram Chopra is locked to T01.',
+            'Fix: allow Vikram Chopra and Rohan Gill at the same table.',
+          ],
+          fixes: [{ rule: `apart:${input.apart[0][0]}:${input.apart[0][1]}`, text: 'allow Vikram Chopra and Rohan Gill at the same table' }],
+        }
+      : result,
+  )
+  await newEventWithGuests(page)
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Meera Shah, Shah\nRohan Gill, Gill')
+  await press(page, 'Add 2 guests')
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('Dadi needs a wheelchair and must sit with Meera. Keep Vikram away from Rohan.')
+  await press(page, 'Tidy this text')
+  await press(page, 'Add 2 guests')
+  await page.getByRole('link', { name: 'Next: seating rules' }).click()
+  await page.getByRole('link', { name: 'Next: seating' }).click()
+  await press(page, /Generate seating/)
+
+  const card = page.getByRole('alert').filter({ hasText: 'These needs can’t all be met' })
+  await expect(card).toContainText('Vikram Chopra and Rohan Gill must sit apart')
+  await expect(card).not.toContainText('Fix: allow') // shown as a button instead
+  const sent = page.waitForRequest((r) => r.url().endsWith('/seatings') && r.method() === 'POST')
+  await press(page, 'Allow Vikram Chopra and Rohan Gill at the same table, then seat again')
+  expect((await sent).postDataJSON().apart).toEqual([])
+  await expect(card).toHaveCount(0)
+  await page.getByRole('link', { name: /Rules/ }).first().click()
+  await expect(page.getByRole('list', { name: 'Rules' }).getByRole('listitem')).toHaveCount(1)
+})
+
+test('the daily reading allowance is explained, not shown as an outage', async ({ page }) => {
+  await fakeAws(page)
+  await newEventWithGuests(page)
+  await press(page, 'Paste or upload a list')
+  await page.getByLabel(/One guest per line/).fill('one list too many')
+  await press(page, 'Tidy this text')
+  await expect(page.getByRole('alert')).toHaveText('You have read 30 lists today. Type the rest in, or try tomorrow.')
+  await expect(page.getByLabel(/One guest per line/)).toHaveValue('one list too many')
+})

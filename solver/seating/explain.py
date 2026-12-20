@@ -4,6 +4,7 @@ Every rule a person set (companions, separations, locks, needs) and every table 
 gets an on/off switch. CP-SAT reports a set of switches that cannot all be on together;
 dropping rules one at a time then shrinks that set until every rule left is needed for the
 clash. A fix is only offered after the whole event has been solved with it applied.
+`explain_focused` does the same among the guests with rules or needs, for big weddings.
 """
 
 import time
@@ -42,7 +43,7 @@ class Explanation:
 
 def rules(event: Event) -> dict[str, str]:
     """Rule id -> plain sentence, for every rule that can take part in a clash."""
-    name = {g.id: g.name or g.id for g in event.guests}
+    name = {g.id: (g.name or "").strip() or g.id for g in event.guests}
     out = {}
     for a, b in event.together:
         out[f"together:{a}:{b}"] = f"{name[a]} must sit with {name[b]}"
@@ -62,7 +63,7 @@ def rules(event: Event) -> dict[str, str]:
 
 
 def fix_text(event: Event, rule: str) -> str:
-    name = {g.id: g.name or g.id for g in event.guests}
+    name = {g.id: (g.name or "").strip() or g.id for g in event.guests}
     kind, *ids = rule.split(":")
     if kind == "together":
         return f"let {name[ids[0]]} and {name[ids[1]]} sit at different tables"
@@ -231,3 +232,50 @@ def explain(event: Event, *, deadline: float | None = None) -> Explanation:
         fixes=fixes,
         minimal=minimal,
     )
+
+
+FOCUSED_MAX_RULES = 8  # a longer list reads as noise, not as a reason
+
+
+def explain_focused(event: Event, *, deadline: float | None = None) -> Explanation | None:
+    """Explain a clash among the guests that have rules or needs, then prove fixes on the
+    whole event. Small and fast on big weddings, where the whole-event search runs out of time.
+
+    A clash found among some guests is a clash for the whole event: more guests only take more
+    seats. A fix is offered only when a complete seating of the whole event, with that fix
+    applied, passes the independent checker. Returns None when the clash needs everyone
+    (for example, more guests than seats), so the caller can fall back.
+    """
+    from .check import violations  # check imports the domain only; keep this module light
+    from .greedy import greedy
+
+    now = time.monotonic()
+    deadline = now + EXPLAIN_SECONDS if deadline is None else min(deadline, now + EXPLAIN_SECONDS)
+    focus = {g for pair in [*event.together, *event.apart] for g in pair} | set(event.locks)
+    focus |= {
+        g.id
+        for g in event.guests
+        if g.wheelchair or any(getattr(g, attr) for attr, _ in NEEDS.values())
+    }
+    if not focus or len(focus) == len(event.guests):
+        return None
+    sub = replace(
+        event,
+        guests=[g for g in event.guests if g.id in focus],
+        relations=[],
+        locks={g: t for g, t in event.locks.items() if g in focus},
+    )
+    why = explain(sub, deadline=now + (deadline - now) * 0.6)
+    if not why.conflicts or len(why.conflicts) > FOCUSED_MAX_RULES:
+        return None
+    fixes = []
+    for conflict in why.conflicts:
+        if len(fixes) >= MAX_FIXES or time.monotonic() >= deadline:
+            break
+        relaxed = relax(event, conflict["rule"])
+        for social in (True, False):
+            seat = greedy(relaxed, social=social)
+            if seat is not None and not violations(relaxed, seat):
+                fixes.append({"rule": conflict["rule"], "text": fix_text(event, conflict["rule"])})
+                break
+    return Explanation(conflicts=why.conflicts, fixes=fixes, minimal=why.minimal)

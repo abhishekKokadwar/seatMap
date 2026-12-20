@@ -158,18 +158,24 @@ def test_proven_clash_passes_original_deadline_to_explanation(monkeypatch, mode)
     from seating import model
     from seating.explain import Explanation
 
-    observed = []
+    observed, focused = [], []
 
     def record(event, *, deadline):
         observed.append(deadline)
         return Explanation()
 
+    def nothing_focused(event, *, deadline=None):
+        focused.append(deadline)
+        return None  # the quick search found nothing, so the whole-event search runs
+
     monkeypatch.setattr(model, "explain", record)
+    monkeypatch.setattr(model, "explain_focused", nothing_focused)
     before = model.time.monotonic()
     result = solve(clash(), 2) if mode == "generate" else repair(clash(), {}, 2)
     after = model.time.monotonic()
     assert result.status == "infeasible" and result.messages == [model.NO_SEATING]
     assert len(observed) == 1 and before + 2 <= observed[0] <= after + 2
+    assert focused and all(d is not None and d <= after + 2 for d in focused)
 
 
 def test_expired_explanation_does_not_build_or_solve(monkeypatch):

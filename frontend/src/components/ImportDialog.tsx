@@ -7,13 +7,15 @@ import { MAX_GUESTS, type Guest, type Table } from '../lib/event'
 import { importCounts, parseGuests } from '../lib/importGuests'
 import { NEEDS } from '../lib/needs'
 import { PhotoReader } from './PhotoReader'
+import { FoundLinks } from './FoundLinks'
+import { resolveLinks, type FoundLink, type Link } from '../lib/links'
 import { Dialog } from './ui'
 
 const EXAMPLE = 'Kamla Mehta, Mehta, no draught\nRaj Mehta, Mehta\nHarish Kapoor, Kapoor, wheelchair, likes warmth'
 
 type Props = {
   existing: Guest[]
-  onImport: (guests: Guest[]) => void
+  onImport: (guests: Guest[], links: Link[]) => void
   onClose: () => void
   rsvp?: { tables: Table[]; version: number; compare: (guests: Guest[]) => void }
 }
@@ -39,6 +41,8 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
   const counts = useMemo(() => importCounts(guests), [guests])
   const room = rsvp && remainingPlaces(rsvp.tables, [...existing, ...guests])
   const tooMany = existing.length + guests.length > MAX_GUESTS
+  const [found, setFound] = useState<FoundLink[]>([])
+  const { links, skipped } = useMemo(() => resolveLinks(found, guests, existing), [found, guests, existing])
 
   const blocked = reading || !guests.length || tooMany || errors.length > 0 || !!fileError ||
     (unknown.length > 0 && !accepted) || (duplicates > 0 && !reviewed)
@@ -122,7 +126,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
             </div>
           )}
           {!exampleOpen && (gemini || import.meta.env.VITE_BEDROCK_IMPORT === 'true') &&
-            <PhotoReader gemini={gemini} text={text} onText={setText} />}
+            <PhotoReader gemini={gemini} text={text} onText={setText} known={existing.map((g) => g.name)} onFound={setFound} />}
         </div>
         {!text.trim() && !rsvp && (
           <div className="import-preview import-placeholder">
@@ -184,6 +188,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
                 {expanded ? 'Show first 5 guests' : 'Review all ' + guests.length + ' guests'}
               </button>
             )}
+            <FoundLinks links={found.filter((f) => !skipped.includes(f))} skipped={skipped} onRemove={(l) => setFound(found.filter((f) => f !== l))} />
           </section>
         )}
         <div className="import-actions">
@@ -192,7 +197,7 @@ export function ImportDialog({ existing, onImport, onClose, rsvp }: Props) {
               Add &amp; Compare
             </button>
           )}
-          <button type="button" className={rsvp ? 'secondary wide' : 'primary wide'} disabled={blocked} onClick={() => onImport(guests)}>
+          <button type="button" className={rsvp ? 'secondary wide' : 'primary wide'} disabled={blocked} onClick={() => onImport(guests, links)}>
             {guests.length ? `Add ${guests.length} ${guests.length === 1 ? 'guest' : 'guests'}` : 'Add guests'}
           </button>
         </div>
