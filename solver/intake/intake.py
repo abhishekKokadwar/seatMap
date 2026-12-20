@@ -12,16 +12,27 @@ from typing import Literal
 import anthropic
 from pydantic import BaseModel, Field
 
-MODEL = os.environ.get("BEDROCK_MODEL", "anthropic.claude-opus-5-5")
-FALLBACK_MODEL = os.environ.get("BEDROCK_FALLBACK_MODEL", "anthropic.claude-opus-4-8")
+# Handwriting is the hard case, so photos get the stronger model; typed or spoken text is
+# easy, so it gets the cheap one. Both are template parameters, so either can change on deploy.
+PHOTO_MODEL = os.environ.get("BEDROCK_PHOTO_MODEL", "anthropic.claude-opus-5-5")
+TEXT_MODEL = os.environ.get("BEDROCK_TEXT_MODEL", "anthropic.claude-haiku-5-5")
+# Bedrock grants Opus 5.5 and Haiku 5.5 per account. If that step was missed, these
+# models are open to every account, so reading still works (they are only used then).
+PHOTO_FALLBACK = os.environ.get("BEDROCK_PHOTO_FALLBACK_MODEL", "anthropic.claude-opus-4-8")
+TEXT_FALLBACK = os.environ.get("BEDROCK_TEXT_FALLBACK_MODEL", "anthropic.claude-haiku-4-5")
+NO_EFFORT = ("haiku-4-5",)  # older models reject output_config.effort
 REGION = os.environ.get("BEDROCK_REGION", os.environ.get("AWS_REGION", "us-east-1"))
 MAX_TEXT = 40_000
 MAX_IMAGE_CHARS = 200_000  # base64; the browser shrinks photos well below this
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
 MAX_GUESTS = 1000
+MAX_KNOWN = 1000  # names already on the event, so rules can point at them
+MAX_RULES = 200
+BUCKET = os.environ.get("IMPORT_BUCKET", "")
 
 PROMPT = """This is a wedding guest list, as a photo of a handwritten or printed list, a \
-screenshot, or text pasted from a chat or spreadsheet. List every guest who will attend.
+screenshot, text pasted from a chat or spreadsheet, or a few sentences typed or spoken by the \
+planner, possibly mixing Hindi and English. List every guest who will attend.
 
 - One entry per person, even for identical names. Keep their needs separate.
 - "Sharma family (4)" with no names becomes "Sharma 1" to "Sharma 4".
@@ -30,10 +41,19 @@ screenshot, or text pasted from a chat or spreadsheet. List every guest who will
 - Needs only when the list says so: wheelchair (uses a wheelchair), needs_accessible (step-free \
 or near the exit, walking difficulty), needs_draught_free (elderly or unwell, away from doors \
 or AC), needs_warm (must be warm), prefers_warm (would like warmth).
-- knows: pairs of guests from different households that the list groups together, such as \
-"college friends: Ravi, Sunil, Kiran". Use the exact names you wrote.
+- A guest named only by a relation ("Dadi", "Mama ji") keeps that as the name, with the \
+household when the text gives it, and gets an unsure note asking for the real name.
+- knows: pairs the text links, using the exact names you wrote. kind "close" for couples, best \
+friends or "very close"; "knows" for people the list groups together, such as "college \
+friends: Ravi, Sunil, Kiran"; "avoid" when they would rather not share a table.
+- rules: only what the text says firmly. kind "together" for "must sit with", "keep X with Y", \
+"needs her son beside her"; "apart" for "keep away from", "not at the same table", "they \
+fight". When unsure whether it is firm, use knows/avoid instead.
+- Rules and pairs may name guests already on the event (listed below, if any). Use those names \
+exactly. If a name could mean more than one guest, do not guess: leave the pair out and add an \
+unsure note naming the options, such as "Which Meera: Meera Shah or Meera Iyer?".
 - unsure: short notes on anything you could not read or decide, in plain English.
-Leave out crossed-out names. Never invent guests."""
+Leave out crossed-out names. Never invent guests, and never list an existing guest again."""
 
 
 class Guest(BaseModel):
@@ -49,35 +69,54 @@ class Guest(BaseModel):
 class Pair(BaseModel):
     a: str
     b: str
-    kind: Literal["close", "knows"] = "knows"
+    kind: Literal["close", "knows", "avoid"] = "knows"
+
+
+class Rule(BaseModel):
+    a: str
+    b: str
+    kind: Literal["together", "apart"]
 
 
 class GuestList(BaseModel):
     guests: list[Guest]
     knows: list[Pair] = []
+    rules: list[Rule] = []
     unsure: list[str] = []
 
 
 def client():
-    """Bedrock with a client-side fallback if the main model declines."""
+    """Bedrock Mantle. The reader picks the model per input and falls back itself."""
     return anthropic.AnthropicBedrockMantle(
         aws_region=REGION,
         # One request within the 120s Lambda window. The SDK default estimates
         # time from max_tokens and rejects large output budgets before sending.
         timeout=100.0,
         max_retries=0,
-        middleware=[anthropic.BetaRefusalFallbackMiddleware([{"model": FALLBACK_MODEL}])],
     )
 
 
-def content(text: str | None, image: dict | None) -> list[dict]:
+def check_known(known) -> list[str]:
+    if known is None:
+        return []
+    if not isinstance(known, list) or len(known) > MAX_KNOWN:
+        raise ValueError(f"known must be a list of at most {MAX_KNOWN} names")
+    if not all(isinstance(n, str) and 0 < len(n) <= 100 for n in known):
+        raise ValueError("known names must be 1 to 100 characters")
+    return known
+
+
+def content(text: str | None, image: dict | None, known: list[str] = ()) -> list[dict]:
     """The user message, after checking what the browser sent."""
     if bool(text) == bool(image):
         raise ValueError("send either text or one image")
+    prompt = [{"type": "text", "text": PROMPT}]
+    if known:
+        prompt.append({"type": "text", "text": "Already on the event:\n" + "\n".join(known)})
     if text is not None:
         if not isinstance(text, str) or len(text) > MAX_TEXT:
             raise ValueError(f"text must be at most {MAX_TEXT} characters")
-        return [{"type": "text", "text": PROMPT}, {"type": "text", "text": text}]
+        return [*prompt, {"type": "text", "text": text}]
     if not isinstance(image, dict) or image.get("media_type") not in IMAGE_TYPES:
         raise ValueError("the photo must be JPEG, PNG or WebP")
     data = image.get("data")
@@ -88,14 +127,18 @@ def content(text: str | None, image: dict | None) -> list[dict]:
             "type": "image",
             "source": {"type": "base64", "media_type": image["media_type"], "data": data},
         },
-        {"type": "text", "text": PROMPT},
+        *prompt,
     ]
 
 
-def tidy(found: GuestList) -> dict:
-    """Names are display labels. Never infer identity or merge accessibility needs."""
+def tidy(found: GuestList, known: list[str] = ()) -> dict:
+    """Names are display labels. Never infer identity or merge accessibility needs.
+
+    Repeated names stay separate guests. Pairs and rules keep only names that point at exactly
+    one guest, new or already on the event; a name two guests share is left out.
+    """
     guests = []
-    names: dict[str, str] = {}
+    new: dict[str, str] = {}
     ambiguous = set()
     for g in found.guests:
         name = " ".join(g.name.split())
@@ -104,45 +147,70 @@ def tidy(found: GuestList) -> dict:
         if len(guests) >= MAX_GUESTS:
             raise ValueError("Split the list into smaller groups before importing.")
         key = name.casefold()
-        if key in names:
+        if key in new:
             ambiguous.add(key)
-        names[key] = name
+        new[key] = name
         guests.append(g.model_dump() | {"name": name, "household": g.household.strip()})
-    for key in ambiguous:
-        del names[key]
     warnings = ["Repeated names kept separately. Review each person's needs."] if ambiguous else []
-    knows, pairs = [], set()
-    for p in found.knows:
-        a, b = (
-            names.get(" ".join(p.a.split()).casefold()),
-            names.get(" ".join(p.b.split()).casefold()),
-        )
-        if a and b and a != b and frozenset((a, b)) not in pairs:
-            pairs.add(frozenset((a, b)))
-            knows.append({"a": a, "b": b, "kind": p.kind})
-    return {
-        "guests": guests,
-        "knows": knows,
-        "unsure": warnings + [u for u in found.unsure if u.strip()][:10],
-    }
+    existing: dict[str, list[str]] = {}
+    for n in known:
+        existing.setdefault(" ".join(n.split()).casefold(), []).append(n)
+    names = {k: v[0] for k, v in existing.items() if len(v) == 1}
+    names |= new
+    for key in ambiguous:
+        names.pop(key, None)
+
+    def pairs_of(found_pairs, limit):
+        kept, done = [], set()
+        for p in found_pairs:
+            a = names.get(" ".join(p.a.split()).casefold())
+            b = names.get(" ".join(p.b.split()).casefold())
+            if a and b and a != b and frozenset((a, b)) not in done and len(kept) < limit:
+                done.add(frozenset((a, b)))
+                kept.append({"a": a, "b": b, "kind": p.kind})
+        return kept
+
+    rules = pairs_of(found.rules, MAX_RULES)
+    ruled = {frozenset((r["a"], r["b"])) for r in rules}
+    knows = [
+        p for p in pairs_of(found.knows, MAX_RULES) if frozenset((p["a"], p["b"])) not in ruled
+    ]
+    unsure = warnings + [u for u in found.unsure if u.strip()][:10]
+    return {"guests": guests, "knows": knows, "rules": rules, "unsure": unsure}
 
 
-def read_list(text: str | None = None, image: dict | None = None, api=None) -> dict:
-    message = content(text, image)
+def ask(api, model: str, message: list[dict]):
+    effort = {} if any(m in model for m in NO_EFFORT) else {"output_config": {"effort": "low"}}
+    return api.beta.messages.parse(
+        model=model,
+        max_tokens=32000,
+        messages=[{"role": "user", "content": message}],
+        output_format=GuestList,
+        **effort,
+    )
+
+
+def read_list(
+    text: str | None = None, image: dict | None = None, api=None, known: list[str] | None = None
+) -> dict:
+    known = check_known(known)
+    message = content(text, image, known)
     api = api or client()
-    with anthropic.BetaFallbackState():
-        reply = api.beta.messages.parse(
-            model=MODEL,
-            max_tokens=32000,
-            output_config={"effort": "low"},
-            messages=[{"role": "user", "content": message}],
-            output_format=GuestList,
-        )
+    models = (PHOTO_MODEL, PHOTO_FALLBACK) if image else (TEXT_MODEL, TEXT_FALLBACK)
+    reply = None
+    for model in models:
+        try:
+            reply = ask(api, model, message)
+            break
+        except (anthropic.PermissionDeniedError, anthropic.NotFoundError):
+            continue  # not granted to this account; try the next model
+    if reply is None:
+        return {"status": "failed", "message": "Reading lists isn't switched on yet. Type them in."}
     if reply.stop_reason == "refusal":
         return {"status": "failed", "message": "This list could not be read. Try typing it in."}
     if reply.stop_reason == "max_tokens" or reply.parsed_output is None:
         return {"status": "failed", "message": "The list is too long to read at once. Split it."}
-    return {"status": "done", **tidy(reply.parsed_output)}
+    return {"status": "done", **tidy(reply.parsed_output, known)}
 
 
 def gemini_request(payload: dict, key: str) -> dict:
@@ -220,11 +288,33 @@ and together or apart rules that the organizer must set manually. Omit knows."""
         }
 
 
-def handler(event: dict, context=None) -> dict:
-    """Step Functions task: {text} or {image: {media_type, data}} -> proposed guests."""
+def storage():
+    import boto3  # in the Lambda runtime; imported here so tests need no AWS setup
+
+    return boto3.client("s3")
+
+
+def handler(event: dict, context=None, s3=None) -> dict:
+    """Step Functions task: {key} -> reads {key}/request.json, writes {key}/result.json.
+
+    The list or photo never passes through Step Functions, and is deleted once read.
+    Only the status goes back, so execution history holds no guest names either.
+    """
+    key = event["key"]
+    s3 = s3 or storage()
+    sent = json.loads(s3.get_object(Bucket=BUCKET, Key=f"{key}/request.json")["Body"].read())
+    s3.delete_object(Bucket=BUCKET, Key=f"{key}/request.json")
     try:
         if os.getenv("GUEST_READER") == "gemini":
-            return read_gemini(event.get("text"), event.get("image"))
-        return read_list(event.get("text"), event.get("image"))
+            found = read_gemini(sent.get("text"), sent.get("image"))
+        else:
+            found = read_list(sent.get("text"), sent.get("image"), known=sent.get("known"))
     except ValueError as exc:
-        return {"status": "failed", "message": str(exc)}
+        found = {"status": "failed", "message": str(exc)}
+    s3.put_object(
+        Bucket=BUCKET,
+        Key=f"{key}/result.json",
+        Body=json.dumps(found),
+        ContentType="application/json",
+    )
+    return {"status": found["status"]}
