@@ -33,5 +33,5 @@ it('blocks both RSVP actions until row errors are corrected and unrecognized nee
   expect(action).toBeEnabled()
   fireEvent.change(source, { target: { value: 'Meera,Shah,step-free and warm' } })
   fireEvent.click(action)
-  expect(compare).toHaveBeenCalledWith([expect.objectContaining({ needs_accessible: true, needs_warm: true })])
+  expect(compare).toHaveBeenCalledWith([expect.objectContaining({ needs_accessible: true, needs_warm: true })], [])
 })
