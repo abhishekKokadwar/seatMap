@@ -7,6 +7,7 @@ Neither backtracks, so either may fail on a tight event and return None.
 """
 
 from collections import deque
+from itertools import chain
 
 from .domain import Event, eligible
 
@@ -30,14 +31,41 @@ def greedy(event: Event, social: bool = True) -> dict[str, str] | None:
 
     for a, b in event.together:
         parent[root(a)] = root(b)
-    groups: dict[str, list[str]] = {}
+    parts: dict[str, list[str]] = {}  # groups the rules require
     for g in guests:
-        groups.setdefault(root(g), []).append(g)
+        parts.setdefault(root(g), []).append(g)
 
     apart: dict[str, set[str]] = {g: set() for g in guests}
     for a, b in event.apart:
         apart[a].add(b)
         apart[b].add(a)
+
+    by_household: dict[str, list[str]] = {}
+    for g in event.guests:
+        if g.household:
+            by_household.setdefault(g.household, []).append(g.id)
+
+    if social:
+        # Seat a family as one unit when one table can take it whole; placing members one
+        # by one scatters families once tables fill, and search rarely has time to undo that.
+        largest = max((t.seats + t.wheelchair_spaces for t in event.tables), default=0)
+        for members in by_household.values():
+            roots = {root(g) for g in members}
+            block = list(chain.from_iterable(parts[r] for r in roots))
+            locked = {event.locks[g] for g in block if g in event.locks}
+            if (
+                len(roots) > 1
+                and len(block) <= largest
+                and len(locked) <= 1
+                and not any(apart[g].intersection(block) for g in block)
+            ):
+                first = root(members[0])
+                for r in roots:
+                    parent[root(r)] = first
+    units: dict[str, list[list[str]]] = {}  # each unit, as the required groups it joins
+    for r, part in parts.items():
+        units.setdefault(root(r), []).append(part)
+    groups = {r: list(chain.from_iterable(us)) for r, us in units.items()}
 
     w = event.weights
     like: dict[str, dict[str, int]] = {g: {} for g in guests}
@@ -46,10 +74,6 @@ def greedy(event: Event, social: bool = True) -> dict[str, str] | None:
         like[a][b] = like[a].get(b, 0) + points
         like[b][a] = like[b].get(a, 0) + points
 
-    by_household: dict[str, list[str]] = {}
-    for g in event.guests:
-        if g.household:
-            by_household.setdefault(g.household, []).append(g.id)
     for members in by_household.values():
         for i, a in enumerate(members):
             for b in members[i + 1 :]:
@@ -81,9 +105,16 @@ def greedy(event: Event, social: bool = True) -> dict[str, str] | None:
     else:
         # A careful person seats guests with needs first, then everyone in list order.
         order.sort(key=lambda grp: not _constrained(grp, guests, event))
-    for group in order:
+    pending = deque(order)
+    while pending:
+        group = pending.popleft()
         options = [t for t in tables if fits(group, t)]
         if not options:
+            split = units.get(root(group[0]), [])
+            if social and len(split) > 1:  # the family won't fit whole: seat its groups apart
+                units[root(group[0])] = []
+                pending.extendleft(reversed(split))
+                continue
             return None
         if social:
             best = max(options, key=lambda t: (gain(group, t), seats[t] + spaces[t]))

@@ -10,7 +10,7 @@ from api.seatmap_core.budget import DEFAULT_TIME_LIMIT
 
 from .check import penalty, violations
 from .domain import Event, Result, eligible, validate
-from .explain import explain
+from .explain import explain, explain_focused
 from .greedy import greedy
 from .lns import improve
 from .precheck import precheck
@@ -38,11 +38,36 @@ def read_assignment(solver, variables) -> tuple[dict[str, str], tuple[str, ...]]
 
 
 def infeasible(event: Event, deadline: float) -> Result:
-    """A proven-impossible event, with the clashing rules named when they can be found."""
-    why = explain(event, deadline=deadline)
+    """A proven-impossible event, with the clashing rules named when they can be found.
+
+    The focused search (guests with rules or needs) answers in well under a second on a big
+    wedding; the whole-event search is the fallback when the clash needs everyone.
+    """
+    focused = explain_focused(event, deadline=deadline)
+    why = focused if focused is not None and focused.fixes else explain(event, deadline=deadline)
+    if not why.conflicts and focused is not None:
+        why = focused
     return Result(
         "infeasible",
         messages=why.messages() or [NO_SEATING],
+        conflicts=why.conflicts,
+        fixes=why.fixes,
+    )
+
+
+def _with_fixes(event: Event, problems: list[str], deadline: float) -> Result:
+    """A clash the quick checks caught. On events small enough to explain in time, also find
+    the rules involved and fixes the solver has checked, so the planner can fix it in one click."""
+    if deadline - time.monotonic() < 0.5:
+        return Result("infeasible", messages=problems)
+    why = explain_focused(event, deadline=deadline)
+    if why is None:
+        if len(event.guests) * len(event.tables) > LARGE:
+            return Result("infeasible", messages=problems)
+        why = explain(event, deadline=deadline)
+    return Result(
+        "infeasible",
+        messages=problems + [f"Fix: {f['text']}." for f in why.fixes],
         conflicts=why.conflicts,
         fixes=why.fixes,
     )
@@ -66,7 +91,7 @@ def solve(event: Event, time_limit: float = DEFAULT_TIME_LIMIT, seed: int = 0) -
     deadline = started + time_limit
     validate(event)
     if problems := precheck(event):
-        return Result("infeasible", messages=problems)
+        return _with_fixes(event, problems, deadline)
 
     if time.monotonic() >= deadline:
         return Result("unknown", messages=[TIMED_OUT])
@@ -74,6 +99,18 @@ def solve(event: Event, time_limit: float = DEFAULT_TIME_LIMIT, seed: int = 0) -
     starts = [s for s in (greedy(event), greedy(event, social=False)) if s is not None]
     starts = [s for s in starts if not violations(event, s)]
     start = min(starts, key=lambda s: penalty(event, s), default=None)
+    if start is None:
+        # The quick starts failed: maybe a clash among the guests with rules. Proving that on
+        # those guests alone takes well under a second, and proves it for the whole wedding.
+        half = time.monotonic() + (deadline - time.monotonic()) * 0.5
+        why = explain_focused(event, deadline=half) if half - time.monotonic() >= 0.25 else None
+        if why is not None and why.conflicts:
+            return Result(
+                "infeasible",
+                messages=why.messages() or [NO_SEATING],
+                conflicts=why.conflicts,
+                fixes=why.fixes,
+            )
     pairs = sum(eligible(g, t, event.locks) for g in event.guests for t in event.tables)
     if start is not None and pairs > HUGE:
         # Building one model this size alone takes many seconds: search the whole budget.
